@@ -1,0 +1,2 @@
+ALTER TABLE "ContactChannelProposal" ADD COLUMN "reviewedByUserId" UUID
+    REFERENCES "AppUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

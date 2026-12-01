@@ -1,0 +1,55 @@
+name: Foundation CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: assam_ci
+          POSTGRES_PASSWORD: isolated_ci_password
+          POSTGRES_DB: assam_tea_mandi_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U assam_ci -d assam_tea_mandi_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DEPLOYMENT_ENV: test
+      WEB_BASE_URL: http://localhost:3000
+      API_BASE_URL: http://localhost:4000
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+      DATABASE_URL: postgresql://assam_ci:isolated_ci_password@localhost:5432/assam_tea_mandi_ci
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm contracts:check
+      - run: pnpm typecheck
+      - run: pnpm db:validate
+      - run: pnpm db:deploy
+      - run: pnpm db:check
+      - run: pnpm db:status
+      - run: pnpm test:unit
+      - run: pnpm test:integration
+      - run: pnpm build
+      - run: pnpm --filter @assam/web exec playwright install --with-deps chromium webkit
+      - run: pnpm --filter @assam/api test:web

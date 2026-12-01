@@ -1,0 +1,94 @@
+.drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline: auto 0;
+  width: min(100%, 26rem);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding-inline: max(1.125rem, env(safe-area-inset-left))
+    max(1.125rem, env(safe-area-inset-right));
+  padding-block: env(safe-area-inset-top) max(1rem, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.drawer::backdrop {
+  background: rgb(14 35 29 / 62%);
+}
+
+.modernHeader {
+  background: #fff;
+  border-bottom: 1px solid #dce6de;
+  color: #064526;
+}
+
+@media (min-width: 64rem) {
+  .modernHeader > div {
+    min-height: 5.125rem;
+  }
+}
+
+.modernHeader nav a:last-child {
+  border-radius: 0.625rem;
+}
+
+.modernHeader nav > div > a:last-child {
+  background: #064526;
+  color: #fff;
+  border-color: #064526;
+}
+
+.modernDrawer {
+  inset-block: 0 auto;
+  height: auto;
+  max-height: 100dvh;
+  background: #fff;
+  color: #064526;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  border-radius: 0 0 0 1rem;
+}
+
+.drawerActions {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.drawerActions a {
+  justify-content: space-between;
+  padding-inline: 0.75rem;
+  border: 1px solid #aabbb0;
+  border-radius: 0.625rem;
+}
+
+.drawerActions a:last-child {
+  background: #064526;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .modernDrawer[open] {
+    animation: drawer-enter 160ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(0.75rem);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+:global(html):has(.drawer[open][data-stable-gutter]) {
+  scrollbar-gutter: stable;
+}
+
+:global(body):has(.drawer[open]) {
+  overflow: hidden;
+}

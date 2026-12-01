@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@import '../../../../packages/config/ui-theme.css';
+
+@theme {
+  --color-forest: #183f35;
+  --color-leaf: #77a17a;
+  --color-paper: #f6f7f0;
+  --color-sage: #e1ebdd;
+  --color-clay: #c17b48;
+  --color-honey: #f0bd62;
+  --font-sans: 'DM Sans Variable', Arial, sans-serif;
+  --font-display: var(--atm-display);
+}

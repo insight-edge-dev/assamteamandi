@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": ".cache/openapi" },
+  "include": ["src/**/*.ts", "scripts/export-openapi.ts"],
+  "exclude": ["test", "dist", "node_modules", ".cache"]
+}

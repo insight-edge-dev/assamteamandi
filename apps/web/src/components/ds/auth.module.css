@@ -1,0 +1,336 @@
+/* Account entry layout: sign-in, registration, verification, recovery, contact continuation. */
+
+.page {
+  padding-block: clamp(0.75rem, 2.5vw, 1.75rem) clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+
+.card {
+  display: grid;
+  margin-top: 0.5rem;
+}
+
+.formSide {
+  min-width: 0;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin-bottom: 1.25rem;
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.steps li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps li[data-state='current'] {
+  color: var(--ds-text);
+  font-weight: 650;
+}
+
+.steps li[data-state='current'] > span:first-child {
+  border-color: var(--ds-forest-900);
+  background: var(--ds-forest-900);
+  color: #fff;
+}
+
+.steps li[data-state='done'] {
+  color: var(--ds-forest-800);
+}
+
+.steps li[data-state='done'] > span:first-child {
+  border-color: var(--ds-leaf-200);
+  background: var(--ds-leaf-100);
+}
+
+.title {
+  max-width: 22ch;
+  font-family: var(--ds-font-brand);
+  font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  font-stretch: 96%;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 46ch;
+  margin-top: 0.65rem;
+  color: var(--ds-text-2);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.body {
+  margin-top: 1.5rem;
+}
+
+.photoSide {
+  display: none;
+}
+
+.mobileNote {
+  display: flex;
+  gap: 0.55rem;
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.mobileNote svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+@media (min-width: 40rem) {
+  .card {
+    max-width: 36rem;
+    padding: 2rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-panel);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-1);
+  }
+
+  .mobileNote {
+    max-width: 36rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page {
+    max-width: 66rem;
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .formSide {
+    padding: clamp(2.25rem, 3.5vw, 3.25rem);
+  }
+
+  .formSide > * {
+    max-width: 30rem;
+  }
+
+  .photoSide {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 34rem;
+    background: var(--ds-forest-950);
+    isolation: isolate;
+  }
+
+  .photo {
+    z-index: -2;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+
+  .photoSide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      rgb(3 26 18 / 0%) 30%,
+      rgb(3 26 18 / 78%) 72%,
+      rgb(3 26 18 / 92%)
+    );
+  }
+
+  .photoCopy {
+    display: grid;
+    gap: 1rem;
+    padding: 2rem;
+    color: var(--ds-on-dark);
+  }
+
+  .photoTitle {
+    font-family: var(--ds-font-brand);
+    font-size: 1.375rem;
+    font-weight: 620;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .photoCopy ul {
+    display: grid;
+    gap: 0.7rem;
+    color: var(--ds-on-dark-2);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .photoCopy li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.6rem;
+  }
+
+  .photoCopy svg {
+    margin-top: 0.1rem;
+    color: var(--ds-gold-400);
+  }
+
+  .mobileNote {
+    display: none;
+  }
+}
+
+/* ---------- Form composition ---------- */
+
+.form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.submit {
+  width: 100%;
+  min-height: 3rem;
+  font-size: 0.9688rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ds-line);
+  font-size: 0.875rem;
+}
+
+.links a,
+.links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--ds-text);
+  font: inherit;
+  font-weight: 560;
+  text-decoration: underline;
+  text-decoration-color: var(--ds-line-strong);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.links a[data-primary] {
+  font-weight: 650;
+  text-decoration-color: currentcolor;
+}
+
+.note {
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ds-text-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ds-line);
+}
+
+/* "Check your inbox" and similar waiting states. */
+.pending {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.85rem;
+  background: var(--ds-canvas);
+}
+
+.pending > span {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: var(--ds-leaf-100);
+  color: var(--ds-forest-800);
+}
+
+.pending h2 {
+  font-family: var(--ds-font-brand);
+  font-size: 1.0625rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.pending p {
+  margin-top: 0.2rem;
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+}
+
+.skeleton {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover,
+  .links a:hover,
+  .links button:hover {
+    color: var(--ds-forest-800);
+    text-decoration-color: currentcolor;
+  }
+}

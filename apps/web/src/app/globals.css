@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+@import '../../../../packages/config/ui-theme.css';
+
+:root {
+  --brand-forest: #183f35;
+  --brand-leaf: #77a17a;
+  --brand-paper: #f6f7f0;
+  --brand-sage: #e1ebdd;
+  --brand-clay: #c17b48;
+  --brand-honey: #f0bd62;
+  --marketplace-width: 80rem;
+  --marketplace-gutter: clamp(1rem, 3.6vw, 2rem);
+  --marketplace-section: clamp(2.25rem, 5.5vw, 5rem);
+  --marketplace-display: clamp(2.25rem, 1.25rem + 4.2vw, 5rem);
+
+  /* R5.1 Marketplace tokens, shared by every public route (S61B). */
+  --paper: #f6f7f0;
+  --panel: #e7eddf;
+  --canopy: #d0ddc1;
+  --ink: #12251d;
+  --muted: #526258;
+  --rule: #c5cfc0;
+  --outline: #748a77;
+  --action: #e2eebd;
+  --focus: #246150;
+  --white: #fff;
+  --heritage: #183f35;
+  --gold: #b07a1e;
+  --gold-soft: #f8f2e0;
+  --gold-rule: #e6cf96;
+  --display: 'Source Space Grotesk', 'Outfit Variable', system-ui, sans-serif;
+  --radius: 1rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /*
+   * 2026 design system (S65 Gate 1). Derived from the official logo:
+   * wordmark green #083818, emblem field #084828, leaf greens #287808,
+   * golden bud #f8d888. Cool neutrals carry product surfaces.
+   */
+  --ds-canvas: #f4f7f5;
+  --ds-surface: #ffffff;
+  --ds-fill: #edf2ee;
+  --ds-fill-strong: #e2e9e4;
+  --ds-line: #dbe3dd;
+  --ds-line-strong: #bccac0;
+  --ds-text: #0c1a13;
+  --ds-text-2: #42534a;
+  --ds-text-3: #5f6f66;
+  --ds-forest-950: #06281a;
+  --ds-forest-900: #0a3a24;
+  --ds-forest-800: #0d4a2d;
+  --ds-forest-700: #145d39;
+  --ds-leaf-600: #2b7a1f;
+  --ds-leaf-500: #4a9a2c;
+  --ds-leaf-200: #cfe6c2;
+  --ds-leaf-100: #e7f3df;
+  --ds-gold-500: #e2b03c;
+  --ds-gold-400: #efc764;
+  --ds-gold-100: #fbf2d8;
+  --ds-gold-ink: #6e5112;
+  --ds-straw-100: #f6efdf;
+  --ds-straw-ink: #6b5729;
+  --ds-bark-100: #f1e8df;
+  --ds-bark-ink: #5b3b22;
+  --ds-on-dark: #f2f7f3;
+  --ds-on-dark-2: #b9cbbf;
+  --ds-focus: #1c6b45;
+  --ds-emblem-field: #014725; /* exact field colour of reverse.png */
+  --ds-font-brand:
+    'Bricolage Grotesque Variable', 'Instrument Sans Variable', system-ui,
+    sans-serif;
+  --ds-font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+  /* Radius rule: controls 10px, cards 16px, panels 24px, chips full. */
+  --ds-r-control: 0.625rem;
+  --ds-r-card: 1rem;
+  --ds-r-panel: 1.5rem;
+  --ds-shadow-1: 0 1px 2px rgb(6 40 26 / 6%);
+  --ds-shadow-2:
+    0 1px 2px rgb(6 40 26 / 5%), 0 12px 32px -16px rgb(6 40 26 / 22%);
+  --ds-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--heritage);
+}
+
+::selection {
+  background: var(--action);
+  color: var(--ink);
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+:where(a, button, summary, [role='button']) {
+  touch-action: manipulation;
+}
+
+:where(a) {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: from-font;
+}
+
+/* Tailwind v4 CSS-first theme. Separators use border-forest/20. */
+@theme inline {
+  --color-forest: var(--brand-forest);
+  --color-leaf: var(--brand-leaf);
+  --color-paper: var(--brand-paper);
+  --color-sage: var(--brand-sage);
+  --color-clay: var(--brand-clay);
+  --color-honey: var(--brand-honey);
+  --font-sans: 'DM Sans Variable', Arial, sans-serif;
+  --font-display: var(--atm-display);
+  --color-surface: var(--atm-surface);
+  --color-ink: var(--atm-ink);
+  --color-muted-ink: color-mix(
+    in srgb,
+    var(--brand-forest) 82%,
+    var(--brand-paper)
+  );
+  --color-inverse: var(--brand-forest);
+  --color-inverse-ink: var(--brand-paper);
+  --color-inverse-rule: color-mix(
+    in srgb,
+    var(--brand-paper) 30%,
+    var(--brand-forest)
+  );
+  --color-control-border: color-mix(
+    in srgb,
+    var(--brand-forest) 65%,
+    var(--brand-paper)
+  );
+  --color-focus-light: var(--brand-forest);
+  --color-focus-dark: var(--brand-honey);
+  --radius-control: 0.625rem;
+  --spacing-target: 2.75rem;
+}
+
+.ui-wordmark {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-wordmark picture {
+  width: clamp(7.25rem, 37vw, 10.6rem);
+}

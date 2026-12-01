@@ -1,0 +1,40 @@
+{
+  "name": "assam-tea-mandi",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "setup:local": "node scripts/setup-local.mjs",
+    "dev": "pnpm db:generate && pnpm --parallel --filter @assam/web --filter @assam/api dev",
+    "build": "pnpm db:generate && pnpm -r build",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm db:generate && pnpm -r typecheck",
+    "test": "pnpm test:unit && pnpm test:integration && pnpm test:web",
+    "test:unit": "pnpm db:generate && pnpm --filter @assam/api test",
+    "test:integration": "pnpm db:generate && pnpm --filter @assam/api test:integration",
+    "test:web": "pnpm db:generate && pnpm --filter @assam/api build && pnpm --filter @assam/web build && pnpm --filter @assam/api test:web",
+    "db:generate": "pnpm --filter @assam/api db:generate",
+    "db:seed": "pnpm --filter @assam/api db:seed",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:validate": "pnpm --filter @assam/api db:validate",
+    "db:check": "pnpm --filter @assam/api db:check",
+    "db:status": "pnpm --filter @assam/api db:status",
+    "db:migrate": "pnpm --filter @assam/api db:migrate",
+    "db:deploy": "pnpm --filter @assam/api db:deploy",
+    "contracts:generate": "pnpm db:generate && pnpm --filter @assam/api openapi:export && pnpm --filter @assam/contracts generate",
+    "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts/openapi.json packages/contracts/src/generated/api.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.2"
+  }
+}

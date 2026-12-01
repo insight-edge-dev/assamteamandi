@@ -1,0 +1,73 @@
+.editorialTitle,
+.tradeTitle {
+  font-family: var(--font-display);
+  font-weight: 550;
+  letter-spacing: -0.034em;
+  line-height: 1.03;
+  text-wrap: balance;
+}
+
+.editorialTitle {
+  font-size: clamp(2.65rem, 5.25vw, 5.125rem);
+}
+
+.editorialSearch {
+  container-type: inline-size;
+  max-width: 37rem;
+}
+
+.editorialSearch > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 27rem) {
+  .editorialSearch > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.tradeTitle {
+  font-size: clamp(2.65rem, 5.35vw, 5rem);
+  text-wrap: pretty;
+}
+
+.tradeMasthead {
+  border-top: 1px solid color-mix(in srgb, var(--brand-leaf) 55%, transparent);
+  background: color-mix(in srgb, var(--brand-forest) 84%, black);
+  color: var(--brand-paper);
+}
+
+.tradeSearch {
+  margin-top: 1.5rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--brand-paper) 30%, transparent);
+}
+
+.tradeSearch input {
+  border-color: var(--brand-paper);
+}
+
+.tradeSearch input:focus-visible,
+.tradeSearch button:focus-visible {
+  outline-color: var(--brand-honey);
+}
+
+.tradeSearch button {
+  background: var(--brand-honey);
+  color: var(--brand-forest);
+}
+
+.tradeSearch button:disabled {
+  background: var(--brand-sage);
+}
+
+.catalogCards article > p {
+  text-wrap: pretty;
+}
+
+@media (hover: hover) {
+  .tradeSearch button:enabled:hover {
+    background: color-mix(in srgb, var(--brand-honey) 78%, var(--brand-paper));
+  }
+}

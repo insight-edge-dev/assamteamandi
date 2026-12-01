@@ -1,0 +1,239 @@
+/* ---------- Garden to grade ---------- */
+
+.process {
+  display: grid;
+  gap: 0;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-bottom: 1.4rem;
+}
+
+/* Vertical connector on narrow screens. */
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 3.6rem;
+  bottom: 0.2rem;
+  left: 1.75rem;
+  width: 1px;
+  background: var(--outline);
+  opacity: 0.55;
+}
+
+.glyphWrap {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.9rem;
+  background: var(--white);
+  color: var(--heritage);
+}
+
+.glyph {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.step h3 {
+  color: var(--ink);
+  font: 620 1.1rem / 1.2 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.step h3::before {
+  counter-increment: step;
+  content: counter(step) ' ';
+  margin-right: 0.3rem;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.step p {
+  max-width: 34ch;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.stepLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.stepLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 680;
+}
+
+@media (min-width: 44rem) {
+  .process {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+  }
+
+  .step {
+    grid-template-columns: 1fr;
+    padding-bottom: 0;
+  }
+
+  .step:not(:last-child)::before {
+    display: none;
+  }
+}
+
+@media (min-width: 72rem) {
+  .process {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* Horizontal connector between glyphs. */
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1.75rem;
+    left: 4.25rem;
+    right: -0.5rem;
+    height: 1px;
+    background: var(--outline);
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Brahmaputra stations ---------- */
+
+.river {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.river figcaption {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.riverTrack {
+  position: relative;
+}
+
+.riverLine {
+  display: none;
+}
+
+.stations {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+/* Narrow screens: the river runs vertically from the first to the last station. */
+.stations::before {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: calc(0.525rem - 3.5px);
+  width: 7px;
+  background: #c7dccb;
+}
+
+.stations a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.dot {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--heritage);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@media (min-width: 44rem) {
+  .riverLine {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 7.5rem;
+  }
+
+  .stations {
+    grid-template-columns: repeat(var(--stations), minmax(0, 1fr));
+  }
+
+  .stations::before {
+    display: none;
+  }
+
+  .stations a {
+    flex-direction: column;
+    justify-content: start;
+    gap: 0.9rem;
+    min-height: 7.5rem;
+    margin: 0;
+    padding-top: calc(3.75rem - 0.6rem);
+    text-align: center;
+  }
+
+  .dot {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stations a:hover span:last-child,
+  .stepLinks a:hover {
+    text-decoration: underline;
+  }
+
+  .stepLinks a:hover {
+    background: var(--action);
+  }
+
+  .stations a:hover .dot {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+  }
+}
+
+/* The district being viewed. */
+.stations a[aria-current='page'] {
+  font-weight: 750;
+}
+
+.stations a[aria-current='page'] .dot {
+  border-color: var(--gold, #b07a1e);
+  background: var(--gold-soft, #f8f2e0);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--gold, #b07a1e) 25%, transparent);
+}

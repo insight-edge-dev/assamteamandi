@@ -1,0 +1,21 @@
+@font-face {
+  font-family: 'Source Space Grotesk';
+  src: url('./assets/space-grotesk.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --atm-paper: #f6f7f0;
+  --atm-surface: #fff;
+  --atm-panel: #e7eddf;
+  --atm-ink: #12251d;
+  --atm-muted: #526258;
+  --atm-border: #c5cfc0;
+  --atm-control-border: #748a77;
+  --atm-focus: #246150;
+  --atm-action: #183f35;
+  --atm-gold-soft: #f8f2e0;
+  --atm-display: 'Source Space Grotesk', 'Outfit Variable', system-ui, sans-serif;
+}

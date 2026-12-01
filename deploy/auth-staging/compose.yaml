@@ -1,0 +1,24 @@
+name: assam-tea-mandi-auth-staging
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: assam_auth_staging
+      POSTGRES_DB: assam_auth_staging
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a dedicated staging database password}
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - auth_staging_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -h 127.0.0.1 -U assam_auth_staging -d assam_auth_staging',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  auth_staging_pgdata:
