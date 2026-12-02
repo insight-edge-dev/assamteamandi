@@ -8,20 +8,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default async function Page() {
-  const regions = await getTaxonomy()
-    .then((taxonomy) =>
-      taxonomy.regions.filter((region) => region.countryCode === 'IN'),
-    )
-    .catch(() => []);
+  const taxonomy = await getTaxonomy().catch(() => null);
+  const regions =
+    taxonomy?.regions.filter((region) => region.countryCode === 'IN') ?? [];
   return (
     <>
       <StudioPageHeader
         glyph="applications"
         eyebrow="Manufacturer Studio"
         title="Bring your tea business to the marketplace."
-        lede="Start a private company draft. Your profile will appear publicly only after review and approval."
+        lede="Manage the businesses linked to your account, or start a private draft. A profile appears publicly only after review and approval."
       />
-      <StudioStart regions={regions} />
+      <StudioStart regions={regions} businessRoles={taxonomy?.roles ?? []} />
     </>
   );
 }

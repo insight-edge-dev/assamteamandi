@@ -29,9 +29,13 @@ test('manufacturer studio remains private and explains account access', async ({
       name: 'Bring your tea business to the marketplace.',
     }),
   ).toBeVisible();
+  // S70: guests never see the create form or its entry points.
   await expect(
     page.getByRole('button', { name: 'Create private draft' }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /^(Create|Add) business$/ }),
+  ).toHaveCount(0);
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
   );

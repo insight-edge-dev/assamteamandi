@@ -133,6 +133,8 @@ async function newActor(browser: Browser) {
 
 async function prepareApplication(owner: Page, company: string) {
   await owner.goto(`${web}/studio`);
+  // S70: a first-time manufacturer opens the create form explicitly.
+  await owner.getByRole('button', { name: 'Create business' }).click();
   await owner.getByLabel('Public business name').fill(company);
   await owner.getByLabel('Registered legal name').fill(`${company} Pvt Ltd`);
   await owner.getByLabel('City', { exact: true }).fill('Guwahati');
