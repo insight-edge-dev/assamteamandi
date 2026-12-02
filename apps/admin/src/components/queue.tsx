@@ -97,20 +97,47 @@ export function countNoun(count: number, noun: string) {
 }
 
 /** Dates arrive as ISO strings; show the calendar date only when present. */
-export function QueueDate({ value }: { value: string | null | undefined }) {
+/** Relative age for queue scanning ("4 days ago"), computed at request time. */
+function ageOf(date: Date) {
+  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days} days ago`;
+  const months = Math.floor(days / 30);
+  return months === 1 ? '1 month ago' : `${months} months ago`;
+}
+
+export function QueueDate({
+  value,
+  age = false,
+}: {
+  value: string | null | undefined;
+  /** Also show how long ago, for queue rows. */
+  age?: boolean;
+}) {
   if (!value) return <span className={styles.muted}>Not recorded</span>;
   const date = new Date(value);
   if (Number.isNaN(date.getTime()))
     return <span className={styles.muted}>Not recorded</span>;
+  const label = date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  if (!age)
+    return (
+      <time dateTime={value} className={styles.date}>
+        {label}
+      </time>
+    );
   return (
-    <time dateTime={value} className={styles.date}>
-      {date.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata',
-      })}
-    </time>
+    <span className={styles.dateStack}>
+      <time dateTime={value} className={styles.date}>
+        {label}
+      </time>
+      <span className={styles.age}>{ageOf(date)}</span>
+    </span>
   );
 }
 
@@ -526,5 +553,48 @@ export function CompareTable({
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Case layout for review detail pages: evidence and comparison in the main
+ * column, case facts, the decision and history in a sticky right rail.
+ */
+export function CaseLayout({
+  children,
+  rail,
+}: {
+  children: ReactNode;
+  rail: ReactNode;
+}) {
+  return (
+    <div className={styles.case}>
+      <div className={styles.caseMain}>{children}</div>
+      <aside className={styles.caseRail} aria-label="Case summary and decision">
+        {rail}
+      </aside>
+    </div>
+  );
+}
+
+export function CaseFacts({
+  title = 'Case',
+  facts,
+}: {
+  title?: string;
+  facts: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <section className={styles.caseFacts} aria-label={title}>
+      <p className={styles.caseFactsTitle}>{title}</p>
+      <dl>
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

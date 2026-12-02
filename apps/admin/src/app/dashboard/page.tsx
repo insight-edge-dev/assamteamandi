@@ -25,83 +25,14 @@ type Queue = {
   total: number | null;
   /** Lower is reviewed first: publication and trust decisions lead. */
   priority: number;
+  /** What stays true while items wait. */
   why: string;
+  /** Distribution colour token. */
+  tone: string;
 };
 
-/** Decorative: an empty tray with a single leaf, for clear queues. */
-function QueueClearArt() {
-  return (
-    <svg
-      viewBox="0 0 160 110"
-      fill="none"
-      stroke="var(--ds-forest-800)"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      className={styles.art}
-    >
-      <ellipse
-        cx="80"
-        cy="98"
-        rx="54"
-        ry="5"
-        fill="var(--ds-leaf-100)"
-        stroke="none"
-      />
-      <path d="M30 62h100l-10 30H40z" fill="#fff" />
-      <path d="M30 62l14-20h72l14 20" fill="var(--ds-gold-100)" />
-      <path d="M62 62c0 8 8 12 18 12s18-4 18-12" />
-      <path d="M80 44c0-10 4-18 11-24" />
-      <path
-        d="M83 33c-7-1-12-6-12-13 7 0 12 5 12 13Z"
-        fill="var(--ds-leaf-200)"
-      />
-      <path d="M88 26c6-3 12-2 15 3-6 3-11 2-15-3Z" fill="var(--ds-leaf-100)" />
-    </svg>
-  );
-}
-
-function QueueLink({
-  queue,
-  first = false,
-}: {
-  queue: Queue;
-  first?: boolean;
-}) {
-  const { label, detail, href, Icon, total, why } = queue;
-  return (
-    <li>
-      <Link
-        href={href}
-        className={styles.queue}
-        data-busy={total ? '' : undefined}
-        data-first={first ? '' : undefined}
-      >
-        <span className={styles.queueIcon}>
-          <Icon size={20} aria-hidden="true" />
-        </span>
-        <span className={styles.queueText}>
-          <strong>{label}</strong>
-          <span>{detail}</span>
-          {total ? <span className={styles.why}>{why}</span> : null}
-        </span>
-        <span className={styles.count}>
-          {total === null ? (
-            <span className={styles.unavailable}>Unavailable</span>
-          ) : (
-            <>
-              <strong>{total}</strong>
-              <span>pending</span>
-            </>
-          )}
-        </span>
-        <ArrowRight size={16} aria-hidden="true" className={styles.arrow} />
-      </Link>
-    </li>
-  );
-}
+const priorityLabel = (priority: number) =>
+  priority <= 2 ? 'High' : priority <= 4 ? 'Normal' : 'Low';
 
 export default async function Dashboard() {
   const admin = await currentAdmin();
@@ -137,6 +68,17 @@ export default async function Dashboard() {
       total: applications,
       priority: 1,
       why: 'Companies stay unpublished until decided.',
+      tone: 'var(--ds-forest-800)',
+    },
+    {
+      label: 'Verification cases',
+      detail: 'Supporting documents awaiting a decision',
+      href: '/verifications',
+      Icon: SealCheck,
+      total: verifications,
+      priority: 2,
+      why: 'Trust badge requested by a published business.',
+      tone: 'var(--ds-gold-500)',
     },
     {
       label: 'Profile and contact changes',
@@ -146,6 +88,7 @@ export default async function Dashboard() {
       total: changes,
       priority: 3,
       why: 'Approved values stay live meanwhile.',
+      tone: 'var(--ds-leaf-500)',
     },
     {
       label: 'Teas awaiting review',
@@ -155,6 +98,7 @@ export default async function Dashboard() {
       total: products,
       priority: 4,
       why: 'New listings stay private until decided.',
+      tone: 'var(--ds-mint-500)',
     },
     {
       label: 'Media awaiting review',
@@ -164,6 +108,7 @@ export default async function Dashboard() {
       total: media,
       priority: 5,
       why: 'Files stay private until checked.',
+      tone: 'var(--ds-copper-500)',
     },
     {
       label: 'Rates awaiting review',
@@ -173,15 +118,7 @@ export default async function Dashboard() {
       total: rates,
       priority: 6,
       why: 'Informational quotes; validity dates apply.',
-    },
-    {
-      label: 'Verification cases',
-      detail: 'Supporting documents awaiting a decision',
-      href: '/verifications',
-      Icon: SealCheck,
-      total: verifications,
-      priority: 2,
-      why: 'Trust signal requested by a published business.',
+      tone: 'var(--ds-amber-500)',
     },
     {
       label: 'Articles in editorial review',
@@ -191,100 +128,176 @@ export default async function Dashboard() {
       total: articles,
       priority: 7,
       why: 'Editorial content; no supplier waits.',
+      tone: 'var(--ds-stone-300)',
     },
   ];
   const known = queues.filter((queue) => queue.total !== null);
   const waiting = known.reduce((sum, queue) => sum + (queue.total ?? 0), 0);
   const allKnown = known.length === queues.length;
-  const attention = queues
-    .filter((queue) => (queue.total ?? 0) > 0)
-    .sort((a, b) => a.priority - b.priority);
-  const unknown = queues.filter((queue) => queue.total === null);
-  const clear = queues.filter((queue) => queue.total === 0);
+  const busy = queues.filter((queue) => (queue.total ?? 0) > 0);
+  const ordered = [...queues].sort((a, b) => {
+    const rank = (q: Queue) => (q.total === null ? 1 : q.total > 0 ? 0 : 2);
+    return rank(a) - rank(b) || a.priority - b.priority;
+  });
+  const top = busy.sort((a, b) => a.priority - b.priority)[0];
+  const today = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Kolkata',
+  });
 
   return (
     <AdminShell admin={admin}>
       <header className={styles.head}>
-        <p className={styles.eyebrow}>Dashboard</p>
-        <h1 className={styles.title}>Good to see you, {admin.fullName}.</h1>
-        <p className={styles.lede}>Your administrator access is active.</p>
+        <div className={styles.headText}>
+          <p className={styles.eyebrow}>Operations · {today}</p>
+          <h1 className={styles.title}>Good to see you, {admin.fullName}.</h1>
+        </div>
+        <p className={styles.identity}>
+          <ShieldCheck size={16} weight="fill" aria-hidden="true" />
+          Administrator grant confirmed by the API
+        </p>
       </header>
 
-      <section className={styles.summary} aria-labelledby="workload-heading">
-        <div>
-          <h2 id="workload-heading" className={styles.summaryTitle}>
-            {allKnown
-              ? waiting === 0
-                ? 'All review queues are clear'
-                : `${waiting} ${waiting === 1 ? 'item is' : 'items are'} waiting for review`
-              : 'Pending review workload'}
-          </h2>
-          <p className={styles.summaryNote}>
-            Live counts from each review queue. Every decision is made and
-            recorded on its own review page.
-            {!allKnown && ' Some counts could not be loaded right now.'}
-          </p>
+      <section className={styles.workload} aria-labelledby="workload-heading">
+        <div className={styles.workloadFigure}>
+          <p className={styles.bigNumber}>{allKnown ? waiting : '—'}</p>
+          <div>
+            <h2 id="workload-heading" className={styles.workloadTitle}>
+              {allKnown
+                ? waiting === 0
+                  ? 'All review queues are clear'
+                  : `${waiting === 1 ? 'item requires' : 'items require'} a decision`
+                : 'Pending review workload'}
+            </h2>
+            <p className={styles.workloadNote}>
+              Live counts from each review queue. Every decision is made and
+              recorded on its own review page.
+              {!allKnown && ' Some counts could not be loaded right now.'}
+            </p>
+          </div>
+          {top && (
+            <Link href={top.href} className={styles.startCta}>
+              Start with {top.label.toLowerCase()}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
         </div>
-        {allKnown && waiting === 0 && <QueueClearArt />}
+        {waiting > 0 && (
+          <div className={styles.distribution}>
+            <div
+              className={styles.bar}
+              role="img"
+              aria-label={busy.map((q) => `${q.label}: ${q.total}`).join(', ')}
+            >
+              {busy.map((queue) => (
+                <span
+                  key={queue.label}
+                  style={{
+                    flexGrow: queue.total ?? 0,
+                    background: queue.tone,
+                  }}
+                />
+              ))}
+            </div>
+            <ul className={styles.legend} aria-hidden="true">
+              {busy.map((queue) => (
+                <li key={queue.label}>
+                  <span
+                    className={styles.swatch}
+                    style={{ background: queue.tone }}
+                  />
+                  {queue.label}
+                  <strong>{queue.total}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
-      {attention.length > 0 && (
-        <section aria-labelledby="attention-heading" className={styles.group}>
-          <h2 id="attention-heading" className={styles.groupTitle}>
-            Needs attention
+      <section className={styles.board} aria-labelledby="queues-heading">
+        <div className={styles.boardHead}>
+          <h2 id="queues-heading" className={styles.boardTitle}>
+            Review queues
           </h2>
-          <ul className={styles.queues}>
-            {attention.map((queue, index) => (
-              <QueueLink key={queue.label} queue={queue} first={index === 0} />
-            ))}
-          </ul>
-        </section>
-      )}
-      {unknown.length > 0 && (
-        <section aria-labelledby="unknown-heading" className={styles.group}>
-          <h2 id="unknown-heading" className={styles.groupTitle}>
-            Counts unavailable
-          </h2>
-          <ul className={styles.queues}>
-            {unknown.map((queue) => (
-              <QueueLink key={queue.label} queue={queue} />
-            ))}
-          </ul>
-        </section>
-      )}
-      {clear.length > 0 && (
-        <section aria-labelledby="clear-heading" className={styles.group}>
-          <h2 id="clear-heading" className={styles.groupTitle}>
-            Clear queues
-          </h2>
-          <ul className={styles.clearList}>
-            {clear.map(({ label, href, Icon }) => (
-              <li key={label}>
-                <Link href={href} className={styles.clearItem}>
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{label}</span>
-                  <span className={styles.zero}>0 pending</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          <p className={styles.boardNote}>
+            Ordered by what needs a decision first.
+          </p>
+        </div>
+        <table className={styles.table}>
+          <caption className="sr-only">
+            Review queues with pending counts and priority
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Queue</th>
+              <th scope="col">Pending</th>
+              <th scope="col">Priority</th>
+              <th scope="col">While items wait</th>
+              <th scope="col">
+                <span className="sr-only">Open</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {ordered.map(
+              ({ label, detail, href, Icon, total, priority, why }) => (
+                <tr
+                  key={label}
+                  data-state={
+                    total === null ? 'unknown' : total > 0 ? 'busy' : 'clear'
+                  }
+                >
+                  <th scope="row">
+                    <Link href={href} className={styles.queueLink}>
+                      <span className={styles.queueIcon}>
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <span className={styles.queueText}>
+                        <strong>{label}</strong>
+                        <span>{detail}</span>
+                      </span>
+                    </Link>
+                  </th>
+                  <td className={styles.count} data-label="Pending">
+                    {total === null ? (
+                      <span className={styles.unavailable}>Unavailable</span>
+                    ) : (
+                      total
+                    )}
+                  </td>
+                  <td data-label="Priority">
+                    <span
+                      className={styles.priority}
+                      data-level={priorityLabel(priority).toLowerCase()}
+                    >
+                      {priorityLabel(priority)}
+                    </span>
+                  </td>
+                  <td className={styles.why} data-label="While items wait">
+                    {why}
+                  </td>
+                  <td className={styles.go} aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </section>
 
-      <section aria-labelledby="available-heading" className={styles.access}>
-        <span className={styles.accessIcon} aria-hidden="true">
-          <ShieldCheck size={20} />
-        </span>
-        <div>
-          <h2 id="available-heading" className={styles.accessTitle}>
-            Secure administrator identity
-          </h2>
-          <p>The API confirmed this account’s explicit administrator grant.</p>
+      <p className={styles.access}>
+        <ShieldCheck size={16} aria-hidden="true" />
+        <span>
+          The API confirmed this account’s explicit administrator grant.{' '}
           <Link className={styles.textLink} href="/applications">
             Review manufacturer applications
           </Link>
-        </div>
-      </section>
+        </span>
+      </p>
     </AdminShell>
   );
 }

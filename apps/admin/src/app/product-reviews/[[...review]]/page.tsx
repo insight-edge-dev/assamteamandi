@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  CaseFacts,
+  CaseLayout,
   CompareTable,
   DetailHeader,
   Panel,
@@ -133,7 +135,7 @@ function QueueView({
             cells: [
               actionLabel(item.action),
               <StatusChip key="status" status={item.status} />,
-              <QueueDate key="date" value={item.submittedAt} />,
+              <QueueDate key="date" value={item.submittedAt} age />,
             ],
           }))}
         />
@@ -206,15 +208,6 @@ function ReviewView({ row, error }: { row: Detail; error?: string }) {
         eyebrow={`${actionLabel(row.action, row.current)} · Version ${row.version}`}
         title={row.title}
         status={row.status}
-        facts={[
-          { label: 'Supplier', value: row.company },
-          { label: 'Request', value: actionLabel(row.action, row.current) },
-          { label: 'Submitted', value: <QueueDate value={row.submittedAt} /> },
-          {
-            label: 'Fields changed',
-            value: row.current ? String(changed) : 'New listing',
-          },
-        ]}
       />
       {error && (
         <p role="alert" className={decision.alert}>
@@ -223,158 +216,187 @@ function ReviewView({ row, error }: { row: Detail; error?: string }) {
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <Panel
-        title={
-          row.action === 'ARCHIVE' ? 'Listing to archive' : 'Listing comparison'
-        }
-        id="comparison-title"
-        aside={
-          row.current && proposed ? (
-            <p className={decision.note}>
-              Changed values are highlighted; unchanged values are muted.
-            </p>
-          ) : undefined
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Case"
+              facts={[
+                { label: 'Supplier', value: row.company },
+                {
+                  label: 'Request',
+                  value: actionLabel(row.action, row.current),
+                },
+                {
+                  label: 'Submitted',
+                  value: <QueueDate value={row.submittedAt} />,
+                },
+                {
+                  label: 'Fields changed',
+                  value: row.current ? String(changed) : 'New listing',
+                },
+              ]}
+            />
+            {pending && (
+              <DecisionForm
+                action={decideProduct.bind(null, row.id)}
+                className={decision.form}
+                destructive={{
+                  REJECTED: {
+                    title: 'Reject this listing submission?',
+                    body: 'The supplier is told it was rejected, with your reason. Any approved listing stays as it is.',
+                    confirm: 'Confirm rejection',
+                  },
+                }}
+              >
+                <h2 className={decision.title}>Decision</h2>
+                {!row.approvalAvailable && (
+                  <p className={decision.note}>
+                    The company or listing is currently ineligible for approval.
+                  </p>
+                )}
+                <input type="hidden" name="version" value={row.version} />
+                <label className={decision.field}>
+                  Reason for corrections or rejection
+                  <textarea
+                    name="reason"
+                    rows={3}
+                    maxLength={2000}
+                    className={decision.control}
+                  />
+                </label>
+                <label className={decision.confirm}>
+                  <input type="checkbox" name="confirm" value="yes" required />I
+                  confirm the selected decision
+                </label>
+                <div className={decision.actions}>
+                  <button
+                    name="decision"
+                    value="APPROVED"
+                    disabled={!row.approvalAvailable}
+                    className={decision.approve}
+                  >
+                    {row.action === 'ARCHIVE'
+                      ? 'Approve archive'
+                      : 'Approve listing'}
+                  </button>
+                  <button
+                    name="decision"
+                    value="CHANGES_REQUESTED"
+                    className={decision.secondary}
+                  >
+                    Request corrections
+                  </button>
+                  <button
+                    name="decision"
+                    value="REJECTED"
+                    className={decision.danger}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </DecisionForm>
+            )}
+            <Panel title="Review history" id="history-title">
+              <ol className="grid gap-3 text-sm">
+                {row.history.map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/product-reviews/${item.id}`}
+                        className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                      >
+                        Version {item.version} · {actionLabel(item.action)}
+                      </Link>
+                      <StatusChip status={item.status} />
+                    </div>
+                    <p className="text-(--ds-text-2)">
+                      Submitted <QueueDate value={item.submittedAt} />
+                      {item.reviewedAt && (
+                        <>
+                          {' '}
+                          · Reviewed{' '}
+                          <time dateTime={item.reviewedAt}>
+                            {item.reviewedAt.slice(0, 16).replace('T', ' ')} UTC
+                          </time>
+                        </>
+                      )}
+                      {item.reviewerId && ` · ${item.reviewerId}`}
+                    </p>
+                    {item.reason && (
+                      <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                        {item.reason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          </>
         }
       >
-        {proposed ? (
-          <CompareTable
-            rows={rows}
-            hasCurrent={Boolean(row.current)}
-            currentLabel="Current at submission"
-            proposedLabel={
-              row.action === 'ARCHIVE' ? 'Listing' : 'Proposed listing'
-            }
-          />
-        ) : (
-          <p className={decision.note}>No listing for comparison.</p>
-        )}
-      </Panel>
-      <Panel title="Product media" id="media-title">
-        {row.media.length ? (
-          <ul className="grid gap-2 text-sm">
-            {row.media.map((media, index) => (
-              <li
-                key={media.reviewId ?? `${media.label}-${index}`}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-(--ds-line) px-3 py-2 break-words"
-              >
-                {media.reviewId ? (
-                  <Link
-                    href={`/media-reviews/${media.reviewId}`}
-                    className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                  >
-                    {media.label}
-                  </Link>
-                ) : (
-                  <span className="font-semibold">{media.label}</span>
-                )}
-                {' · '}
-                {media.status.toLowerCase().replaceAll('_', ' ')}
-                {media.reviewStatus &&
-                  media.reviewStatus !== media.status &&
-                  ` · Review ${media.reviewStatus.toLowerCase().replaceAll('_', ' ')}`}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={decision.note}>No media is attached.</p>
-        )}
-      </Panel>
-      {pending && (
-        <DecisionForm
-          action={decideProduct.bind(null, row.id)}
-          className={decision.form}
-          destructive={{
-            REJECTED: {
-              title: 'Reject this listing submission?',
-              body: 'The supplier is told it was rejected, with your reason. Any approved listing stays as it is.',
-              confirm: 'Confirm rejection',
-            },
-          }}
-        >
-          <h2 className={decision.title}>Decision</h2>
-          {!row.approvalAvailable && (
-            <p className={decision.note}>
-              The company or listing is currently ineligible for approval.
-            </p>
-          )}
-          <input type="hidden" name="version" value={row.version} />
-          <label className={decision.field}>
-            Reason for corrections or rejection
-            <textarea
-              name="reason"
-              rows={3}
-              maxLength={2000}
-              className={decision.control}
-            />
-          </label>
-          <label className={decision.confirm}>
-            <input type="checkbox" name="confirm" value="yes" required />I
-            confirm the selected decision
-          </label>
-          <div className={decision.actions}>
-            <button
-              name="decision"
-              value="APPROVED"
-              disabled={!row.approvalAvailable}
-              className={decision.approve}
-            >
-              {row.action === 'ARCHIVE' ? 'Approve archive' : 'Approve listing'}
-            </button>
-            <button
-              name="decision"
-              value="CHANGES_REQUESTED"
-              className={decision.secondary}
-            >
-              Request corrections
-            </button>
-            <button
-              name="decision"
-              value="REJECTED"
-              className={decision.danger}
-            >
-              Reject
-            </button>
-          </div>
-        </DecisionForm>
-      )}
-      <Panel title="Review history" id="history-title">
-        <ol className="grid gap-3 text-sm">
-          {row.history.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/product-reviews/${item.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                >
-                  Version {item.version} · {actionLabel(item.action)}
-                </Link>
-                <StatusChip status={item.status} />
-              </div>
-              <p className="text-(--ds-text-2)">
-                Submitted <QueueDate value={item.submittedAt} />
-                {item.reviewedAt && (
-                  <>
-                    {' '}
-                    · Reviewed{' '}
-                    <time dateTime={item.reviewedAt}>
-                      {item.reviewedAt.slice(0, 16).replace('T', ' ')} UTC
-                    </time>
-                  </>
-                )}
-                {item.reviewerId && ` · ${item.reviewerId}`}
+        <Panel
+          title={
+            row.action === 'ARCHIVE'
+              ? 'Listing to archive'
+              : 'Listing comparison'
+          }
+          id="comparison-title"
+          aside={
+            row.current && proposed ? (
+              <p className={decision.note}>
+                Changed values are highlighted; unchanged values are muted.
               </p>
-              {item.reason && (
-                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
-                  {item.reason}
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </Panel>
+            ) : undefined
+          }
+        >
+          {proposed ? (
+            <CompareTable
+              rows={rows}
+              hasCurrent={Boolean(row.current)}
+              currentLabel="Current at submission"
+              proposedLabel={
+                row.action === 'ARCHIVE' ? 'Listing' : 'Proposed listing'
+              }
+            />
+          ) : (
+            <p className={decision.note}>No listing for comparison.</p>
+          )}
+        </Panel>
+        <Panel title="Product media" id="media-title">
+          {row.media.length ? (
+            <ul className="grid gap-2 text-sm">
+              {row.media.map((media, index) => (
+                <li
+                  key={media.reviewId ?? `${media.label}-${index}`}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-(--ds-line) px-3 py-2 break-words"
+                >
+                  {media.reviewId ? (
+                    <Link
+                      href={`/media-reviews/${media.reviewId}`}
+                      className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                    >
+                      {media.label}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{media.label}</span>
+                  )}
+                  {' · '}
+                  {media.status.toLowerCase().replaceAll('_', ' ')}
+                  {media.reviewStatus &&
+                    media.reviewStatus !== media.status &&
+                    ` · Review ${media.reviewStatus.toLowerCase().replaceAll('_', ' ')}`}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={decision.note}>No media is attached.</p>
+          )}
+        </Panel>
+      </CaseLayout>
     </>
   );
 }

@@ -929,3 +929,186 @@ textarea.control {
     grid-template-columns: minmax(8rem, 0.4fr) minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   S73 enterprise treatment: denser queues, readable ages, case layout.
+   ========================================================================== */
+
+.title {
+  font-size: clamp(1.5rem, 1.15rem + 1.2vw, 1.95rem);
+}
+
+.header {
+  margin-bottom: 1rem;
+}
+
+.filters {
+  margin-bottom: 0.75rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.table tr {
+  padding-block: 0.75rem;
+}
+
+.rowLink {
+  font-family: var(--ds-font-ui);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.dateStack {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.age {
+  color: var(--ds-text-3);
+  font-size: 0.75rem;
+}
+
+@media (min-width: 56rem) {
+  .table th,
+  .table td {
+    padding-block: 0.6rem;
+  }
+
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .identity {
+    width: 36%;
+  }
+}
+
+/* Case layout */
+.case {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.caseMain {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.caseMain > :first-child {
+  margin-top: 0;
+}
+
+.caseRail {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.caseRail > * {
+  margin-top: 0;
+}
+
+.caseFacts {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+}
+
+.caseFactsTitle {
+  color: var(--ds-text-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.caseFacts dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--ds-line);
+  font-size: 0.875rem;
+}
+
+.caseFacts dt {
+  color: var(--ds-text-2);
+}
+
+.caseFacts dd {
+  font-weight: 650;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 72rem) {
+  .case {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: 1.25rem;
+  }
+
+  .caseRail {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+/* Phones: compact filters (two columns) and compact queue cards whose
+   cells read as one wrapped line of label: value pairs. */
+@media (max-width: 39.99rem) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    padding: 0.7rem;
+  }
+
+  .filterActions {
+    align-self: end;
+  }
+
+  .apply {
+    width: 100%;
+  }
+}
+
+@media (max-width: 55.99rem) {
+  .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    padding: 0.8rem 2.5rem 0.8rem 1rem;
+  }
+
+  .identity {
+    flex-basis: 100%;
+  }
+
+  .table td[data-label] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+  }
+
+  .table td[data-label]::before {
+    display: inline;
+    margin: 0;
+  }
+
+  .dateStack {
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
+  .age::before {
+    content: '· ';
+  }
+}
