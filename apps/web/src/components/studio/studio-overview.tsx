@@ -15,7 +15,6 @@ import { Alert } from '../ds/form';
 import { Glyph, type GlyphName } from '../ds/icons';
 import { StatusBadge } from '../ds/status';
 import ds from '../ds/ds.module.css';
-import { ChangesArt, PendingReviewArt, SubmittedArt } from './illustrations';
 import styles from './overview.module.css';
 
 type S = components['schemas'];
@@ -273,32 +272,6 @@ function Journey({ draft }: { draft: Draft }) {
   );
 }
 
-function Tile({
-  glyph,
-  label,
-  value,
-  note,
-  href,
-}: {
-  glyph: GlyphName;
-  label: string;
-  value: number;
-  note: string;
-  href: string;
-}) {
-  return (
-    <Link href={href} className={styles.tile}>
-      <span className={styles.tileIcon}>
-        <Glyph name={glyph} />
-      </span>
-      <span className={styles.tileLabel}>{label}</span>
-      <strong className={styles.tileValue}>{value}</strong>
-      <span className={styles.tileNote}>{note}</span>
-      <ArrowRight size={16} aria-hidden="true" className={styles.tileArrow} />
-    </Link>
-  );
-}
-
 export function StudioOverview({ id }: { id: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [problem, setProblem] = useState<{
@@ -361,38 +334,37 @@ export function StudioOverview({ id }: { id: string }) {
 
   if (problem)
     return (
-      <Alert
-        tone="error"
-        title={problem.title}
-        actions={
-          problem.signIn ? (
-            <Link href="/login">Sign in</Link>
-          ) : (
-            <Link href="/studio">Your businesses</Link>
-          )
-        }
-      >
-        {problem.body}
-      </Alert>
+      <>
+        <h1 className="sr-only">Overview</h1>
+        <Alert
+          tone="error"
+          title={problem.title}
+          actions={
+            problem.signIn ? (
+              <Link href="/login">Sign in</Link>
+            ) : (
+              <Link href="/studio">Your businesses</Link>
+            )
+          }
+        >
+          {problem.body}
+        </Alert>
+      </>
     );
 
   if (!data)
     return (
       <div role="status" aria-busy="true" className={styles.skeletonWrap}>
+        <h1 className="sr-only">Overview</h1>
         <span className="sr-only">Loading your business overview…</span>
         <i
           className={ds.skeleton}
           style={{ height: '9rem', borderRadius: '1.25rem' }}
         />
-        <div className={styles.tiles} aria-hidden="true">
-          {[0, 1, 2, 3].map((n) => (
-            <i
-              key={n}
-              className={ds.skeleton}
-              style={{ height: '7.5rem', borderRadius: '1rem' }}
-            />
-          ))}
-        </div>
+        <i
+          className={ds.skeleton}
+          style={{ height: '16rem', borderRadius: '1rem' }}
+        />
       </div>
     );
 
@@ -401,18 +373,71 @@ export function StudioOverview({ id }: { id: string }) {
   const tasks = tasksFor(id, data);
   const feedback = feedbackFor(data);
   const latest = verification?.latest?.status ?? 'UNVERIFIED';
-  const published = count(teas, (tea) => tea.status === 'APPROVED');
-  const teaPending = count(teas, (tea) => tea.status === 'IN_REVIEW');
-  const mediaLive = count(media, (item) => item.status === 'APPROVED');
-  const mediaPending = count(media, (item) => item.status === 'IN_REVIEW');
-  const current = count(
-    rates,
-    (rate) => rate.status === 'APPROVED' && rate.validUntil >= today(),
-  );
-  const ratePending = count(rates, (rate) => rate.status === 'IN_REVIEW');
-  const liveContacts = count(
-    contacts,
-    (item) => item.status === 'APPROVED' && item.isActive,
+  const isFix = (status: string) =>
+    status === 'CHANGES_REQUESTED' || status === 'REJECTED';
+  const workspace = [
+    {
+      glyph: 'teas' as GlyphName,
+      label: 'Tea catalog',
+      href: `${base}/teas`,
+      total: teas.length,
+      live: count(teas, (tea) => tea.status === 'APPROVED'),
+      review: count(teas, (tea) => tea.status === 'IN_REVIEW'),
+      action: count(
+        teas,
+        (tea) =>
+          tea.status === 'DRAFT' ||
+          (tea.reviewStatus ? isFix(tea.reviewStatus) : false),
+      ),
+    },
+    {
+      glyph: 'media' as GlyphName,
+      label: 'Media and brochures',
+      href: `${base}/media`,
+      total: media.length,
+      live: count(media, (item) => item.status === 'APPROVED'),
+      review: count(media, (item) => item.status === 'IN_REVIEW'),
+      action: count(media, (item) => isFix(item.status)),
+    },
+    {
+      glyph: 'rates' as GlyphName,
+      label: 'Wholesale rates',
+      href: `${base}/rates`,
+      total: rates.length,
+      live: count(
+        rates,
+        (rate) => rate.status === 'APPROVED' && rate.validUntil >= today(),
+      ),
+      review: count(rates, (rate) => rate.status === 'IN_REVIEW'),
+      action: count(
+        rates,
+        (rate) => rate.status === 'DRAFT' || isFix(rate.status),
+      ),
+    },
+    {
+      glyph: 'contacts' as GlyphName,
+      label: 'Contact methods',
+      href: `${base}/contacts`,
+      total: contacts.length,
+      live: count(
+        contacts,
+        (item) => item.status === 'APPROVED' && item.isActive,
+      ),
+      review: count(contacts, (item) => item.pendingStatus === 'IN_REVIEW'),
+      action: count(
+        contacts,
+        (item) =>
+          item.pendingStatus === 'DRAFT' ||
+          item.pendingStatus === 'CHANGES_REQUESTED',
+      ),
+    },
+  ];
+  const liveContacts = workspace[3]!.live;
+  const logo = media.find(
+    (item) =>
+      item.category === 'LOGO' &&
+      item.status === 'APPROVED' &&
+      item.mimeType.startsWith('image/'),
   );
   const initials = draft.publicName
     .split(/\s+/)
@@ -420,48 +445,35 @@ export function StudioOverview({ id }: { id: string }) {
     .slice(0, 2)
     .map((word) => word[0]!.toUpperCase())
     .join('');
+  const attention = tasks.filter((task) => task.tone !== 'wait').length;
 
   return (
-    <div className={`${styles.overview} ds-rise`}>
-      <section className={styles.hero} aria-labelledby="business-name">
-        <div className={styles.identity}>
-          <span className={styles.mark} aria-hidden="true">
-            {initials || 'TM'}
-          </span>
-          <div className={styles.identityText}>
-            <h2 id="business-name">{draft.publicName}</h2>
-            <p>
+    <div className={`${styles.workspace} ds-rise`}>
+      <header className={styles.company}>
+        <div className={styles.companyMain}>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- owner-only private media route
+            <img
+              className={styles.logo}
+              src={`/api/account/studio/organizations/${id}/media/${logo.id}/content`}
+              alt=""
+              width={64}
+              height={64}
+            />
+          ) : (
+            <span className={styles.mark} aria-hidden="true">
+              {initials || 'TM'}
+            </span>
+          )}
+          <div className={styles.companyText}>
+            <p className={styles.eyebrow}>Business overview</p>
+            <h1 className={styles.companyName}>{draft.publicName}</h1>
+            <p className={styles.companyMeta}>
               {draft.legalName} · {draft.city}
             </p>
-            <div className={styles.badges}>
-              <StatusBadge
-                status={draft.status}
-                prefix="Publication:"
-                label={
-                  draft.status === 'APPROVED'
-                    ? 'Publication approved'
-                    : draft.status === 'IN_REVIEW'
-                      ? 'Publication in review'
-                      : draft.status === 'DRAFT'
-                        ? 'Private draft'
-                        : undefined
-                }
-              />
-              <StatusBadge
-                status={latest}
-                prefix="Business verification:"
-                label={
-                  latest === 'IN_REVIEW'
-                    ? 'Verification in review'
-                    : latest === 'CHANGES_REQUESTED'
-                      ? 'Verification changes requested'
-                      : undefined
-                }
-              />
-            </div>
           </div>
         </div>
-        <div className={styles.heroActions}>
+        <div className={styles.companyActions}>
           {draft.status === 'APPROVED' && (
             <a
               href={`/companies/${draft.slug}`}
@@ -475,119 +487,224 @@ export function StudioOverview({ id }: { id: string }) {
           </Link>
         </div>
         <Journey draft={draft} />
-      </section>
+      </header>
 
-      <div className={styles.tiles}>
-        <Tile
-          glyph="teas"
-          label="Teas"
-          value={teas.length}
-          note={`${published} published · ${teaPending} in review`}
-          href={`${base}/teas`}
-        />
-        <Tile
-          glyph="media"
-          label="Media"
-          value={media.length}
-          note={`${mediaLive} approved · ${mediaPending} in review`}
-          href={`${base}/media`}
-        />
-        <Tile
-          glyph="rates"
-          label="Wholesale rates"
-          value={rates.length}
-          note={`${current} current · ${ratePending} in review`}
-          href={`${base}/rates`}
-        />
-        <Tile
-          glyph="contacts"
-          label="Contact methods"
-          value={liveContacts}
-          note={liveContacts === 1 ? 'approved method' : 'approved methods'}
-          href={`${base}/contacts`}
-        />
-      </div>
-
-      <div className={styles.columns}>
-        <section className={styles.panel} aria-labelledby="tasks-title">
-          <h2 id="tasks-title" className={styles.panelTitle}>
-            Next steps
-          </h2>
-          {tasks.length ? (
-            <ul className={styles.tasks}>
-              {tasks.map((task) => {
-                const body = (
-                  <>
-                    <span className={styles.taskIcon} data-tone={task.tone}>
-                      <Glyph name={task.glyph} size="sm" />
-                    </span>
-                    <span className={styles.taskText}>
-                      <strong>{task.title}</strong>
-                      <span>{task.detail}</span>
-                    </span>
-                    {task.href && (
-                      <ArrowRight
-                        size={16}
+      <div className={styles.grid}>
+        <div className={styles.mainCol}>
+          <section className={styles.section} aria-labelledby="tasks-title">
+            <div className={styles.sectionHead}>
+              <h2 id="tasks-title" className={styles.sectionTitle}>
+                Next steps
+              </h2>
+              <span className={styles.sectionCount}>
+                {attention
+                  ? `${attention} ${attention === 1 ? 'action' : 'actions'}`
+                  : 'Nothing required'}
+              </span>
+            </div>
+            {tasks.length ? (
+              <ol className={styles.tasks}>
+                {tasks.map((task, index) => {
+                  const body = (
+                    <>
+                      <span
+                        className={styles.taskIndex}
+                        data-tone={task.tone}
                         aria-hidden="true"
-                        className={styles.taskArrow}
-                      />
-                    )}
-                  </>
-                );
-                return (
-                  <li key={task.title}>
-                    {task.href ? (
-                      <Link href={task.href} className={styles.task}>
-                        {body}
-                      </Link>
-                    ) : (
-                      <div className={styles.task}>{body}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className={styles.empty}>
-              <SubmittedArt className={styles.art} />
-              <p>
-                <CheckCircle size={16} weight="fill" aria-hidden="true" />{' '}
+                      >
+                        {task.tone === 'wait' ? (
+                          <Glyph name={task.glyph} size="sm" />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      <span className={styles.taskText}>
+                        <strong>{task.title}</strong>
+                        <span>{task.detail}</span>
+                      </span>
+                      <span className={styles.taskTone} data-tone={task.tone}>
+                        {task.tone === 'fix'
+                          ? 'Fix'
+                          : task.tone === 'wait'
+                            ? 'Waiting'
+                            : 'To do'}
+                      </span>
+                      {task.href && (
+                        <ArrowRight
+                          size={16}
+                          aria-hidden="true"
+                          className={styles.taskArrow}
+                        />
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={task.title}>
+                      {task.href ? (
+                        <Link href={task.href} className={styles.task}>
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className={styles.task}>{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className={styles.allClear}>
+                <CheckCircle size={18} weight="fill" aria-hidden="true" />
                 Everything is up to date.
               </p>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
 
-        <section className={styles.panel} aria-labelledby="feedback-title">
-          <h2 id="feedback-title" className={styles.panelTitle}>
-            Review feedback
-          </h2>
-          {feedback.length ? (
-            <ul className={styles.feedback}>
-              {feedback.map((item, index) => (
-                <li key={`${item.source}-${index}`}>
-                  <div className={styles.feedbackHead}>
-                    <span>{item.source}</span>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <p>{item.text}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className={styles.empty}>
-              {draft.status === 'IN_REVIEW' ? (
-                <PendingReviewArt className={styles.art} />
-              ) : (
-                <ChangesArt className={styles.art} />
-              )}
-              <p>
-                No reviewer feedback right now. Notes from reviewers appear
-                here.
-              </p>
+          <section className={styles.section} aria-labelledby="workspace-title">
+            <div className={styles.sectionHead}>
+              <h2 id="workspace-title" className={styles.sectionTitle}>
+                Workspace
+              </h2>
+              <span className={styles.sectionCount}>Live records</span>
             </div>
-          )}
-        </section>
+            <table className={styles.table}>
+              <caption className="sr-only">
+                Catalog, media, rates and contact methods by status
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Live</th>
+                  <th scope="col">In review</th>
+                  <th scope="col">Needs you</th>
+                  <th scope="col">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspace.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row">
+                      <Link href={row.href} className={styles.area}>
+                        <span className={styles.areaIcon}>
+                          <Glyph name={row.glyph} size="sm" />
+                        </span>
+                        {row.label}
+                      </Link>
+                    </th>
+                    <td data-label="Total">{row.total}</td>
+                    <td
+                      data-label="Live"
+                      data-tone={row.live ? 'live' : undefined}
+                    >
+                      {row.live}
+                    </td>
+                    <td
+                      data-label="In review"
+                      data-tone={row.review ? 'review' : undefined}
+                    >
+                      {row.review}
+                    </td>
+                    <td
+                      data-label="Needs you"
+                      data-tone={row.action ? 'action' : undefined}
+                    >
+                      {row.action}
+                    </td>
+                    <td className={styles.go} aria-hidden="true">
+                      <ArrowRight size={16} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <aside className={styles.rail} aria-label="Publication and trust">
+          <section className={styles.railBlock} aria-labelledby="trust-title">
+            <h2 id="trust-title" className={styles.railTitle}>
+              Publication and trust
+            </h2>
+            <dl className={styles.facts}>
+              <div>
+                <dt>Publication</dt>
+                <dd>
+                  <StatusBadge
+                    status={draft.status}
+                    prefix="Publication:"
+                    label={
+                      draft.status === 'APPROVED'
+                        ? 'Publication approved'
+                        : draft.status === 'IN_REVIEW'
+                          ? 'Publication in review'
+                          : draft.status === 'DRAFT'
+                            ? 'Private draft'
+                            : undefined
+                    }
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Business verification</dt>
+                <dd>
+                  <StatusBadge
+                    status={latest}
+                    prefix="Business verification:"
+                    label={
+                      latest === 'IN_REVIEW'
+                        ? 'Verification in review'
+                        : latest === 'CHANGES_REQUESTED'
+                          ? 'Verification changes requested'
+                          : undefined
+                    }
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Buyer contact</dt>
+                <dd>
+                  {liveContacts
+                    ? `${liveContacts} approved ${liveContacts === 1 ? 'method' : 'methods'}`
+                    : 'No approved method yet'}
+                </dd>
+              </div>
+            </dl>
+            <p className={styles.railNote}>
+              Publication and verification are separate decisions. Neither
+              implies the other.
+            </p>
+          </section>
+
+          <section
+            className={styles.railBlock}
+            aria-labelledby="feedback-title"
+          >
+            <h2 id="feedback-title" className={styles.railTitle}>
+              Review feedback
+            </h2>
+            {feedback.length ? (
+              <ul className={styles.feedback}>
+                {feedback.map((item, index) => (
+                  <li key={`${item.source}-${index}`}>
+                    <div className={styles.feedbackHead}>
+                      <span>{item.source}</span>
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <p>{item.text}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.railEmpty}>
+                {draft.status === 'IN_REVIEW'
+                  ? 'Your application is with a reviewer. Their notes will appear here.'
+                  : 'No reviewer feedback right now. Notes from reviewers appear here.'}
+              </p>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

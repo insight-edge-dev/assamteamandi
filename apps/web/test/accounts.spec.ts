@@ -60,7 +60,8 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}/teas`);
   await expect(
-    page.getByRole('heading', { name: 'Your tea catalog.' }),
+    // S73: the catalog header is the compact workspace title.
+    page.getByRole('heading', { name: 'Tea catalog', exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,

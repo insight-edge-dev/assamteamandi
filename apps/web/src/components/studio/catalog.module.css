@@ -837,3 +837,186 @@
     transform: scale(0.98);
   }
 }
+
+/* ==========================================================================
+   S73 workspace treatment. Overrides above rules: one table panel and one
+   editor workbench; sections are ruled, not boxed; a segmented status
+   control; a quiet preview rail and a pinned action bar.
+   ========================================================================== */
+
+.layout {
+  gap: 1.75rem;
+}
+
+.listPanel {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--ds-line);
+  border-radius: 1.1rem;
+  background: var(--ds-surface);
+}
+
+.panelTitle {
+  font-size: clamp(1.2rem, 1rem + 0.6vw, 1.45rem);
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.filters {
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.2rem;
+  overflow-x: auto;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.8rem;
+  background: var(--ds-canvas);
+  scrollbar-width: none;
+}
+
+.filter {
+  flex: none;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+}
+
+.filter[aria-pressed='true'] {
+  border: 0;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  box-shadow:
+    0 0 0 1px var(--ds-line),
+    0 1px 2px rgb(9 30 20 / 8%);
+}
+
+.filter[aria-pressed='true'] span {
+  background: var(--ds-forest-800);
+  color: #fff;
+}
+
+.rows {
+  gap: 0;
+  border-top: 1px solid var(--ds-line);
+}
+
+.row {
+  border: 0;
+  border-bottom: 1px solid var(--ds-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.row[data-selected] {
+  box-shadow: inset 3px 0 0 var(--ds-forest-800);
+  background: var(--ds-ivory);
+}
+
+.identityText h3 {
+  font-size: 1.0625rem;
+}
+
+/* Editor workbench */
+.editor {
+  gap: 0;
+  padding: 0;
+  overflow: clip;
+  border: 1px solid var(--ds-line);
+  border-radius: 1.1rem;
+  background: var(--ds-surface);
+}
+
+.editorHead {
+  align-items: center;
+  padding: clamp(1rem, 2vw, 1.4rem) clamp(1rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--ds-line);
+  background: linear-gradient(180deg, var(--ds-ivory), var(--ds-surface));
+}
+
+.sectionNav {
+  padding: 0.75rem clamp(1rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.sectionLink {
+  min-height: 2.5rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.editorBody {
+  gap: 0;
+}
+
+.editorFields {
+  gap: 0;
+}
+
+.section {
+  gap: 0.9rem;
+  margin: 0;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem) clamp(1rem, 2vw, 1.5rem);
+  border: 0;
+  border-bottom: 1px solid var(--ds-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.section legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.15rem;
+  padding: 0;
+  color: var(--ds-text);
+  font-family: var(--ds-font-brand);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.section legend + * {
+  clear: both;
+}
+
+.preview {
+  margin: clamp(1rem, 2vw, 1.5rem);
+  border: 0;
+  border-radius: 0.9rem;
+  background: var(--ds-canvas);
+}
+
+.editorFoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.85rem clamp(1rem, 2vw, 1.5rem)
+    calc(0.85rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ds-line);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ds-surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@container (min-width: 44rem) {
+  .editorBody {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+
+  .editorFields {
+    border-right: 1px solid var(--ds-line);
+  }
+
+  .preview {
+    top: 5.5rem;
+  }
+}
+
+/* Phones: the segmented filter scrolls inside its column instead of
+   widening the grid track (which overflowed the page). */
+@media (max-width: 39.99rem) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

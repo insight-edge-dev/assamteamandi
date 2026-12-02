@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import { StudioCatalog } from '../../../../components/studio-catalog';
-import {
-  StudioPageHeader,
-  StudioSurface,
-} from '../../../../components/studio/page-header';
+import { StudioPageHeader } from '../../../../components/studio/page-header';
 import { getTaxonomy } from '../../../../lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -23,12 +20,10 @@ export default async function Page({
       <StudioPageHeader
         glyph="teas"
         eyebrow="Tea catalog"
-        title="Your tea catalog."
-        lede="Save each tea as a private draft. Publication requires review and approval."
+        title="Tea catalog"
+        lede="Every tea is a private draft until it is submitted and approved. Approved listings stay live while a revision is reviewed."
       />
-      <StudioSurface>
-        <StudioCatalog id={id} taxonomy={taxonomy} />
-      </StudioSurface>
+      <StudioCatalog id={id} taxonomy={taxonomy} />
     </>
   );
 }
