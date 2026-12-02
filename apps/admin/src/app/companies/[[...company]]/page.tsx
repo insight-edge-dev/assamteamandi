@@ -3,6 +3,16 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  FilterBar,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  filterControl,
+  filterField,
+} from '../../../components/queue';
+import {
   adminApplicationRequest,
   currentAdmin,
 } from '../../../lib/admin-session';
@@ -28,48 +38,62 @@ function CompanyList({ data, q }: { data: CompanyPage; q: string }) {
     `/companies?${new URLSearchParams({ q, page: String(page) })}`;
   return (
     <>
-      <h1 className="font-display text-3xl">Manufacturers</h1>
-      <form className="my-5 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 max-w-full text-sm font-semibold">
+      <QueueHeader
+        eyebrow="Manufacturers"
+        title="Manufacturers"
+        description="Published and suspended companies. Suspension hides a public profile without deleting it; every action needs a recorded reason."
+        total={data.total}
+        totalLabel={q ? 'matching' : 'companies'}
+      />
+      <FilterBar
+        clearHref="/companies"
+        active={Boolean(q)}
+        submitLabel="Search"
+      >
+        <label className={filterField}>
           Company name
           <input
-            className={control}
+            className={filterControl}
             name="q"
+            type="search"
             maxLength={100}
             defaultValue={q}
           />
         </label>
-        <button className="min-h-11 bg-forest px-4 text-sm text-paper">
-          Search
-        </button>
-      </form>
+      </FilterBar>
       {data.items.length ? (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {data.items.map((company) => (
-            <li className="break-words py-3" key={company.id}>
-              <Link className={link} href={`/companies/${company.id}`}>
-                {company.publicName}
-              </Link>
-              <p className="text-sm">{status[company.status]}</p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption="Manufacturers"
+          firstColumn="Company"
+          columns={['Publication']}
+          rows={data.items.map((company) => ({
+            key: company.id,
+            href: `/companies/${company.id}`,
+            title: company.publicName,
+            cells: [
+              <StatusChip
+                key="status"
+                status={company.status}
+                label={status[company.status]}
+              />,
+            ],
+          }))}
+        />
       ) : (
-        <p>No published or suspended companies match this search.</p>
+        <QueueEmpty
+          title="No published or suspended companies match this search."
+          clearHref={q ? '/companies' : undefined}
+        />
       )}
-      <nav aria-label="Company pages" className="mt-5 flex gap-5 text-sm">
-        {data.page > 1 && (
-          <Link className={link} href={pageLink(data.page - 1)}>
-            Previous
-          </Link>
-        )}
-        <span>Page {data.page}</span>
-        {data.page * 20 < data.total && (
-          <Link className={link} href={pageLink(data.page + 1)}>
-            Next
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Company pages"
+        page={data.page}
+        total={data.total}
+        href={pageLink}
+        previousLabel="Previous"
+        nextLabel="Next"
+        noun="companies"
+      />
     </>
   );
 }

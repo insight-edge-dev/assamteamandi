@@ -3,6 +3,17 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  FilterBar,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  filterControl,
+  filterField,
+} from '../../../components/queue';
+import {
   adminApplicationRequest,
   currentAdmin,
 } from '../../../lib/admin-session';
@@ -12,8 +23,6 @@ type Queue = components['schemas']['ProductReviewQueueDto'];
 type Detail = components['schemas']['ProductReviewDetailDto'];
 const pageSize = 20;
 const link = 'underline underline-offset-4';
-const control =
-  'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
 const statuses = {
   IN_REVIEW: 'In review',
   APPROVED: 'Approved',
@@ -48,34 +57,44 @@ function QueueView({
 }) {
   const pageLink = (page: number) =>
     `/product-reviews?${new URLSearchParams({ ...filters, page: String(page) })}`;
+  const filtered = Boolean(
+    filters.company || filters.product || filters.status !== 'IN_REVIEW',
+  );
   return (
     <>
-      <h1 className="font-display text-3xl">Product review</h1>
-      <form className="my-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <label className="text-sm font-semibold">
+      <QueueHeader
+        title="Product review"
+        description="Tea listings, listing revisions and archive requests. Approved listings stay live while a revision is reviewed."
+        total={queue.total}
+        totalLabel="matching"
+      />
+      <FilterBar clearHref="/product-reviews" active={filtered}>
+        <label className={filterField}>
           Company
           <input
             name="company"
+            type="search"
             defaultValue={filters.company}
             maxLength={100}
-            className={control}
+            className={filterControl}
           />
         </label>
-        <label className="text-sm font-semibold">
+        <label className={filterField}>
           Product
           <input
             name="product"
+            type="search"
             defaultValue={filters.product}
             maxLength={100}
-            className={control}
+            className={filterControl}
           />
         </label>
-        <label className="text-sm font-semibold">
+        <label className={filterField}>
           Status
           <select
             name="status"
             defaultValue={filters.status}
-            className={control}
+            className={filterControl}
           >
             {Object.entries(statuses).map(([value, label]) => (
               <option key={value} value={value}>
@@ -84,46 +103,45 @@ function QueueView({
             ))}
           </select>
         </label>
-        <button className="min-h-11 bg-forest px-4 text-sm text-paper">
-          Apply filters
-        </button>
-      </form>
+      </FilterBar>
       {queue.items.length === 0 ? (
-        <p>No product submissions match these filters.</p>
+        <QueueEmpty
+          title="No product submissions match these filters."
+          detail={
+            filtered
+              ? 'Try another status, company or product.'
+              : 'Submitted tea listings appear here.'
+          }
+          clearHref={filtered ? '/product-reviews' : undefined}
+        />
       ) : (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {queue.items.map((item) => (
-            <li key={item.id} className="py-3 text-sm">
-              <Link
-                href={`/product-reviews/${item.id}`}
-                className={`${link} break-words font-semibold`}
-              >
-                {item.title}
-              </Link>
-              <p>
-                {item.company} · {actionLabel(item.action)} ·{' '}
-                {statuses[item.status]} · {item.submittedAt.slice(0, 10)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption="Product submissions"
+          firstColumn="Tea listing"
+          columns={['Request', 'Status', 'Submitted']}
+          rows={queue.items.map((item) => ({
+            key: item.id,
+            href: `/product-reviews/${item.id}`,
+            title: item.title,
+            subtitle: item.company,
+            cells: [
+              actionLabel(item.action),
+              <StatusChip key="status" status={item.status} />,
+              <QueueDate key="date" value={item.submittedAt} />,
+            ],
+          }))}
+        />
       )}
-      <nav
-        aria-label="Product review pages"
-        className="mt-5 flex flex-wrap items-center gap-5 text-sm"
-      >
-        {queue.page > 1 && (
-          <Link href={pageLink(queue.page - 1)} className={link}>
-            Previous
-          </Link>
-        )}
-        <span>Page {queue.page}</span>
-        {queue.page * pageSize < queue.total && (
-          <Link href={pageLink(queue.page + 1)} className={link}>
-            Next
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Product review pages"
+        page={queue.page}
+        total={queue.total}
+        pageSize={pageSize}
+        href={pageLink}
+        previousLabel="Previous"
+        nextLabel="Next"
+        noun="submissions"
+      />
     </>
   );
 }

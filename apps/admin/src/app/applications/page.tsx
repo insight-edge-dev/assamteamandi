@@ -1,7 +1,17 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../components/admin-shell';
+import {
+  FilterBar,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  filterControl,
+  filterField,
+} from '../../components/queue';
 import { adminApplicationRequest, currentAdmin } from '../../lib/admin-session';
 
 const states = [
@@ -36,17 +46,20 @@ export default async function Applications({
   if (!response.ok) throw new Error('The application queue is unavailable.');
   const queue =
     (await response.json()) as components['schemas']['ApplicationQueueDto'];
+  const statusLabel = states.find(([value]) => value === status)?.[1];
+  const filtered = Boolean(search) || status !== 'IN_REVIEW';
   return (
     <AdminShell admin={admin} section="applications">
-      <h1 className="font-display text-3xl">Manufacturer applications</h1>
-      <form className="my-6 flex flex-wrap items-end gap-4">
-        <label className="block text-sm font-semibold">
+      <QueueHeader
+        title="Manufacturer applications"
+        description="First publication requests from new companies. Approval publishes the profile; business verification is reviewed separately."
+        total={queue.total}
+        totalLabel={statusLabel?.toLowerCase() ?? 'matching'}
+      />
+      <FilterBar clearHref="/applications" active={filtered}>
+        <label className={filterField}>
           Status
-          <select
-            className="mt-1 block min-h-11 max-w-full border border-forest/30 bg-white px-2"
-            name="status"
-            defaultValue={status}
-          >
+          <select className={filterControl} name="status" defaultValue={status}>
             {states.map(([value, title]) => (
               <option key={value} value={value}>
                 {title}
@@ -54,81 +67,84 @@ export default async function Applications({
             ))}
           </select>
         </label>
-        <label className="block max-w-full text-sm font-semibold">
+        <label className={filterField}>
           Company or city
           <input
-            className="mt-1 block min-h-11 max-w-full border border-forest/30 bg-white px-2"
+            className={filterControl}
             name="search"
+            type="search"
             defaultValue={search}
             maxLength={100}
           />
         </label>
-        <button className="min-h-11 bg-forest px-4 text-paper">
-          Apply filters
-        </button>
-      </form>
+      </FilterBar>
       {queue.items.length === 0 ? (
-        <p>No applications match these filters.</p>
+        <QueueEmpty
+          title={
+            filtered
+              ? 'No applications match these filters.'
+              : 'No applications are waiting for review.'
+          }
+          detail={
+            filtered
+              ? 'Try another status or search term.'
+              : 'New submissions appear here as soon as a manufacturer submits.'
+          }
+          clearHref={filtered ? '/applications' : undefined}
+        />
       ) : (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {queue.items.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-2 py-4 text-sm md:grid-cols-[2fr_1fr_1fr]"
-            >
-              <div>
-                <Link
-                  href={`/applications/${item.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-                >
-                  {item.publicName}
-                </Link>
-                <p>
-                  {item.categories.join(', ')} ·{' '}
-                  {[item.city, item.region, item.countryCode]
-                    .filter(Boolean)
-                    .join(', ')}
-                </p>
-                <p className="break-all text-forest/70">Owner {item.ownerId}</p>
-              </div>
-              <div>
-                <p>
-                  {states.find(([value]) => value === item.status)?.[1] ??
-                    item.status}
-                </p>
-                <p>
-                  {item.submittedAt?.slice(0, 10)} · Submission {item.version}
-                </p>
-              </div>
-              <p>Evidence {item.evidenceStatus.toLowerCase()}</p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption={`Manufacturer applications, ${statusLabel ?? ''}`}
+          firstColumn="Company"
+          columns={['Categories', 'Status', 'Submitted', 'Evidence']}
+          rows={queue.items.map((item) => ({
+            key: item.id,
+            href: `/applications/${item.id}`,
+            title: item.publicName,
+            subtitle: [item.city, item.region, item.countryCode]
+              .filter(Boolean)
+              .join(', '),
+            cells: [
+              item.categories.length ? (
+                item.categories.join(', ')
+              ) : (
+                <span className="text-(--ds-text-3)">Not chosen</span>
+              ),
+              <StatusChip key="status" status={item.status} />,
+              <span key="submitted" className="grid gap-0.5">
+                <QueueDate value={item.submittedAt} />
+                <span className="text-xs text-(--ds-text-3)">
+                  Submission {item.version}
+                </span>
+              </span>,
+              <StatusChip
+                key="evidence"
+                status={
+                  item.evidenceStatus === 'PENDING'
+                    ? 'IN_REVIEW'
+                    : item.evidenceStatus
+                }
+                label={
+                  {
+                    MISSING: 'Missing',
+                    PENDING: 'Awaiting check',
+                    REJECTED: 'Rejected',
+                    ACCEPTED: 'Accepted',
+                  }[item.evidenceStatus]
+                }
+              />,
+            ],
+          }))}
+        />
       )}
-      <nav
-        aria-label="Application pages"
-        className="mt-6 flex flex-wrap items-center gap-5 text-sm"
-      >
-        {queue.page > 1 && (
-          <Link
-            className="inline-flex min-h-11 items-center underline"
-            href={href(queue.page - 1)}
-          >
-            Previous page
-          </Link>
-        )}
-        <p>
-          Page {queue.page} · {queue.total} submissions
-        </p>
-        {queue.page * queue.pageSize < queue.total && (
-          <Link
-            className="inline-flex min-h-11 items-center underline"
-            href={href(queue.page + 1)}
-          >
-            Next page
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Application pages"
+        page={queue.page}
+        total={queue.total}
+        pageSize={queue.pageSize}
+        href={href}
+        noun="submissions"
+      />
     </AdminShell>
   );
 }

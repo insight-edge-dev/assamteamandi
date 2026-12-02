@@ -1,7 +1,20 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../../components/admin-shell';
+import {
+  DetailHeader,
+  Panel,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  QueueTabs,
+  ReviewHistory,
+  StatusChip,
+  decision,
+  humanize,
+} from '../../../../components/queue';
 import {
   adminApplicationRequest,
   currentAdmin,
@@ -23,74 +36,85 @@ const messages: Record<string, string> = {
   REVIEW_CONFLICT_OF_INTEREST:
     'You cannot decide a change for your own company.',
 };
-const words = (value: string) => value.toLowerCase().replaceAll('_', ' ');
 const link = 'inline-flex min-h-11 items-center underline underline-offset-4';
+const panelClass =
+  'mt-4 grid gap-3 rounded-2xl border border-(--ds-line) bg-white p-4 sm:p-5';
+const channelLabel = (channel: string | null) =>
+  channel ? humanize(channel).replace('Whatsapp', 'WhatsApp') : null;
 
 function ReviewQueue({ kind, queue }: { kind: Kind; queue: Queue }) {
   return (
     <>
-      <h1 className="font-display text-3xl">
-        {kind === 'revisions'
-          ? 'Pending profile revisions'
-          : 'Pending contact proposals'}
-      </h1>
-      <nav
-        aria-label="Change queues"
-        className="my-5 flex flex-wrap gap-5 text-sm"
-      >
-        <Link
-          aria-current={kind === 'revisions' ? 'page' : undefined}
-          className={link}
-          href="/changes/revisions"
-        >
-          Profile revisions
-        </Link>
-        <Link
-          aria-current={kind === 'contacts' ? 'page' : undefined}
-          className={link}
-          href="/changes/contacts"
-        >
-          Contact proposals
-        </Link>
-      </nav>
+      <QueueHeader
+        title={
+          kind === 'revisions'
+            ? 'Pending profile revisions'
+            : 'Pending contact proposals'
+        }
+        description={
+          kind === 'revisions'
+            ? 'Changes proposed to approved company profiles. The approved profile stays live until a decision.'
+            : 'Replacement contact destinations. Destinations stay masked; the current channel stays live until a decision.'
+        }
+        total={queue.total}
+        totalLabel="pending"
+      />
+      <QueueTabs
+        label="Change queues"
+        tabs={[
+          {
+            href: '/changes/revisions',
+            label: 'Profile revisions',
+            current: kind === 'revisions',
+          },
+          {
+            href: '/changes/contacts',
+            label: 'Contact proposals',
+            current: kind === 'contacts',
+          },
+        ]}
+      />
       {queue.items.length ? (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {queue.items.map((item) => (
-            <li className="py-3 text-sm" key={item.id}>
-              <Link
-                className={`${link} font-semibold`}
-                href={`/changes/${kind}/${item.id}`}
-              >
-                {item.company}
-              </Link>
-              <p>
-                {item.channel ?? `Version ${item.version}`} ·{' '}
-                {item.submittedAt?.slice(0, 10)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption={
+            kind === 'revisions'
+              ? 'Pending profile revisions'
+              : 'Pending contact proposals'
+          }
+          firstColumn="Company"
+          columns={[
+            kind === 'revisions' ? 'Change' : 'Channel',
+            'Status',
+            'Submitted',
+          ]}
+          rows={queue.items.map((item) => ({
+            key: item.id,
+            href: `/changes/${kind}/${item.id}`,
+            title: item.company,
+            cells: [
+              channelLabel(item.channel) ?? 'Profile revision',
+              <StatusChip key="status" status={item.status} />,
+              <QueueDate key="date" value={item.submittedAt} />,
+            ],
+          }))}
+        />
       ) : (
-        <p>No changes are awaiting review.</p>
+        <QueueEmpty
+          title="No changes are awaiting review."
+          detail={
+            kind === 'revisions'
+              ? 'Profile revisions appear here when an approved company submits them.'
+              : 'Contact proposals appear here when an approved company submits a replacement.'
+          }
+        />
       )}
-      <nav
-        aria-label="Review pages"
-        className="mt-5 flex flex-wrap items-center gap-5 text-sm"
-      >
-        {queue.page > 1 && (
-          <Link className={link} href={`?page=${queue.page - 1}`}>
-            Previous page
-          </Link>
-        )}
-        <p>
-          Page {queue.page} · {queue.total} pending
-        </p>
-        {queue.page * 20 < queue.total && queue.page < 10_000 && (
-          <Link className={link} href={`?page=${queue.page + 1}`}>
-            Next page
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Review pages"
+        page={queue.page}
+        total={queue.total}
+        href={(page) => `?page=${page}`}
+        noun="pending"
+      />
     </>
   );
 }
@@ -105,24 +129,41 @@ function ReviewDetail({
   error?: string;
 }) {
   const pending = item.status === 'IN_REVIEW';
+  const channel = channelLabel(item.channel);
   return (
     <>
-      <Link className={`${link} text-sm`} href={`/changes/${kind}`}>
-        Back to the queue
-      </Link>
-      <h1 className="font-display text-3xl">{item.company}</h1>
-      <p className="mt-2">
-        {item.channel ?? `Profile revision ${item.version}`} ·{' '}
-        {words(item.status)}
-      </p>
+      <DetailHeader
+        backHref={`/changes/${kind}`}
+        eyebrow={kind === 'revisions' ? 'Profile revision' : 'Contact proposal'}
+        title={item.company}
+        status={item.status}
+        facts={[
+          {
+            label: 'Change',
+            value: channel
+              ? `${channel} destination`
+              : 'Approved profile revision',
+          },
+          { label: 'Submitted', value: <QueueDate value={item.submittedAt} /> },
+          ...(item.reviewedAt
+            ? [
+                {
+                  label: 'Reviewed',
+                  value: <QueueDate value={item.reviewedAt} />,
+                },
+              ]
+            : []),
+          { label: 'Fields changed', value: String(item.changes.length) },
+        ]}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-4">
+        <p role="alert" className={decision.alert}>
           {Object.hasOwn(messages, error)
             ? messages[error]
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <section className="mt-6" aria-labelledby="comparison-title">
+      <section className={panelClass} aria-labelledby="comparison-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="comparison-title" className="font-display text-xl">
             Current and proposed values
@@ -179,17 +220,21 @@ function ReviewDetail({
           </div>
         )}
       </section>
-      <form
-        action={reviewChange.bind(null, kind, item.id)}
-        className="mt-6 space-y-4"
-      >
+      <form action={reviewChange.bind(null, kind, item.id)}>
         {item.evidence.length > 0 && (
-          <section>
-            <h2 className="font-display text-xl">Private evidence</h2>
-            <ul className="mt-2 space-y-3 text-sm">
+          <Panel title="Private evidence" id="evidence-title">
+            <ul className="grid gap-3 text-sm">
               {item.evidence.map((asset) => (
-                <li key={asset.id}>
-                  {words(asset.kind)} · {words(asset.scanStatus)}
+                <li
+                  key={asset.id}
+                  className="grid gap-2 rounded-xl border border-(--ds-line) p-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      {humanize(asset.kind)}
+                    </span>
+                    <StatusChip status={asset.scanStatus} />
+                  </div>
                   {item.approvalAvailable && (
                     <div className="flex flex-wrap items-center gap-4">
                       <a
@@ -199,12 +244,12 @@ function ReviewDetail({
                         Download private document
                       </a>
                       {pending && (
-                        <label>
+                        <label className={decision.confirm}>
                           <input
                             type="checkbox"
                             name="reviewedEvidenceIds"
                             value={asset.id}
-                          />{' '}
+                          />
                           I reviewed this document
                         </label>
                       )}
@@ -213,32 +258,35 @@ function ReviewDetail({
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
         )}
-        {pending && (
-          <>
+        {pending ? (
+          <section className={decision.form} aria-labelledby="decision-title">
+            <h2 id="decision-title" className={decision.title}>
+              Decision
+            </h2>
             {!item.approvalAvailable && (
-              <p className="text-sm">
+              <p className={decision.note}>
                 Approval is blocked until evidence and eligibility checks pass.
               </p>
             )}
             <input type="hidden" name="version" value={item.version} />
-            <label className="block text-sm font-semibold">
+            <label className={decision.field}>
               Reason for corrections or rejection
               <textarea
-                className="mt-1 block w-full max-w-xl border border-forest/30 bg-white p-2"
+                className={decision.control}
                 name="reason"
                 maxLength={2000}
                 rows={3}
               />
             </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
+            <label className={decision.confirm}>
               <input type="checkbox" name="confirm" value="yes" required /> I
               confirm the selected decision
             </label>
-            <div className="flex flex-wrap gap-3 text-sm">
+            <div className={decision.actions}>
               <button
-                className="min-h-11 bg-forest px-4 text-paper disabled:opacity-50"
+                className={decision.approve}
                 name="decision"
                 value="APPROVED"
                 disabled={!item.approvalAvailable}
@@ -246,40 +294,34 @@ function ReviewDetail({
                 Approve change
               </button>
               <button
-                className="min-h-11 border border-forest px-4"
+                className={decision.secondary}
                 name="decision"
                 value="CHANGES_REQUESTED"
               >
                 Request corrections
               </button>
               <button
-                className="min-h-11 border border-forest px-4"
+                className={decision.danger}
                 name="decision"
                 value="REJECTED"
               >
                 Reject change
               </button>
             </div>
-          </>
+          </section>
+        ) : (
+          <p className={`${panelClass} text-sm text-(--ds-text-2)`}>
+            A decision is recorded for this submission. See the review history
+            below.
+          </p>
         )}
       </form>
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Review history</h2>
-        <ul className="mt-3 space-y-3 text-sm">
-          {item.history.map((entry) => (
-            <li key={entry.id}>
-              <Link className="underline" href={`/changes/${kind}/${entry.id}`}>
-                {entry.submittedAt?.slice(0, 10)} · {words(entry.status)}
-              </Link>
-              {entry.reason && (
-                <p className="whitespace-pre-wrap break-words">
-                  {entry.reason}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Panel title="Review history" id="history-title">
+        <ReviewHistory
+          items={item.history}
+          hrefFor={(id) => `/changes/${kind}/${id}`}
+        />
+      </Panel>
     </>
   );
 }

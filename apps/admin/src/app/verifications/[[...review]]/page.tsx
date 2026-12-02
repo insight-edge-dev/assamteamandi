@@ -3,6 +3,17 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  FilterBar,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  filterControl,
+  filterField,
+} from '../../../components/queue';
+import {
   adminApplicationRequest,
   currentAdmin,
 } from '../../../lib/admin-session';
@@ -32,8 +43,6 @@ const errors: Record<string, string> = {
   VERIFICATION_INELIGIBLE: 'The business must be published before approval.',
 };
 const link = 'underline underline-offset-4';
-const control =
-  'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
 
 function VerificationQueue({
   queue,
@@ -44,25 +53,32 @@ function VerificationQueue({
 }) {
   const href = (page: number) =>
     `/verifications?${new URLSearchParams({ ...filters, page: String(page) })}`;
+  const filtered = Boolean(filters.company || filters.status !== 'IN_REVIEW');
   return (
     <>
-      <h1 className="font-display text-3xl">Business verification</h1>
-      <form className="my-6 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="text-sm font-semibold">
+      <QueueHeader
+        title="Business verification"
+        description="Optional verification of published businesses from private identity and authority documents. Independent of publication approval."
+        total={queue.total}
+        totalLabel="matching"
+      />
+      <FilterBar clearHref="/verifications" active={filtered}>
+        <label className={filterField}>
           Company
           <input
             name="company"
+            type="search"
             defaultValue={filters.company}
             maxLength={100}
-            className={control}
+            className={filterControl}
           />
         </label>
-        <label className="text-sm font-semibold">
+        <label className={filterField}>
           Status
           <select
             name="status"
             defaultValue={filters.status}
-            className={control}
+            className={filterControl}
           >
             {Object.entries(statuses)
               .filter(([key]) => key !== 'UNVERIFIED')
@@ -73,46 +89,47 @@ function VerificationQueue({
               ))}
           </select>
         </label>
-        <button className="min-h-11 bg-forest px-4 text-sm text-paper">
-          Apply filters
-        </button>
-      </form>
+      </FilterBar>
       {queue.items.length ? (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {queue.items.map((item) => (
-            <li key={item.id} className="py-3 text-sm">
-              <Link
-                href={`/verifications/${item.id}`}
-                className={`${link} break-words font-semibold`}
-              >
-                {item.company}
-              </Link>
-              <p>
-                {statuses[item.status]} · Version {item.version} ·{' '}
-                {item.submittedAt.slice(0, 10)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption="Verification cases"
+          firstColumn="Company"
+          columns={['Status', 'Case', 'Submitted']}
+          rows={queue.items.map((item) => ({
+            key: item.id,
+            href: `/verifications/${item.id}`,
+            title: item.company,
+            cells: [
+              <StatusChip
+                key="status"
+                status={item.status}
+                label={statuses[item.status]}
+              />,
+              `Version ${item.version}`,
+              <QueueDate key="date" value={item.submittedAt} />,
+            ],
+          }))}
+        />
       ) : (
-        <p>No verification cases match these filters.</p>
+        <QueueEmpty
+          title="No verification cases match these filters."
+          detail={
+            filtered
+              ? 'Try another status or company.'
+              : 'Verification requests appear here when a published business submits documents.'
+          }
+          clearHref={filtered ? '/verifications' : undefined}
+        />
       )}
-      <nav
-        aria-label="Verification queue pages"
-        className="mt-5 flex flex-wrap items-center gap-5 text-sm"
-      >
-        {queue.page > 1 && (
-          <Link href={href(queue.page - 1)} className={link}>
-            Previous
-          </Link>
-        )}
-        <span>Page {queue.page}</span>
-        {queue.page * 20 < queue.total && (
-          <Link href={href(queue.page + 1)} className={link}>
-            Next
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Verification queue pages"
+        page={queue.page}
+        total={queue.total}
+        href={href}
+        previousLabel="Previous"
+        nextLabel="Next"
+        noun="cases"
+      />
     </>
   );
 }

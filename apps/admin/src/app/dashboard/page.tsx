@@ -23,6 +23,9 @@ type Queue = {
   href: string;
   Icon: ComponentType<IconProps>;
   total: number | null;
+  /** Lower is reviewed first: publication and trust decisions lead. */
+  priority: number;
+  why: string;
 };
 
 /** Decorative: an empty tray with a single leaf, for clear queues. */
@@ -60,6 +63,46 @@ function QueueClearArt() {
   );
 }
 
+function QueueLink({
+  queue,
+  first = false,
+}: {
+  queue: Queue;
+  first?: boolean;
+}) {
+  const { label, detail, href, Icon, total, why } = queue;
+  return (
+    <li>
+      <Link
+        href={href}
+        className={styles.queue}
+        data-busy={total ? '' : undefined}
+        data-first={first ? '' : undefined}
+      >
+        <span className={styles.queueIcon}>
+          <Icon size={20} aria-hidden="true" />
+        </span>
+        <span className={styles.queueText}>
+          <strong>{label}</strong>
+          <span>{detail}</span>
+          {total ? <span className={styles.why}>{why}</span> : null}
+        </span>
+        <span className={styles.count}>
+          {total === null ? (
+            <span className={styles.unavailable}>Unavailable</span>
+          ) : (
+            <>
+              <strong>{total}</strong>
+              <span>pending</span>
+            </>
+          )}
+        </span>
+        <ArrowRight size={16} aria-hidden="true" className={styles.arrow} />
+      </Link>
+    </li>
+  );
+}
+
 export default async function Dashboard() {
   const admin = await currentAdmin();
   if (!admin) redirect('/login');
@@ -92,6 +135,8 @@ export default async function Dashboard() {
       href: '/applications',
       Icon: ClipboardText,
       total: applications,
+      priority: 1,
+      why: 'Companies stay unpublished until decided.',
     },
     {
       label: 'Profile and contact changes',
@@ -99,6 +144,8 @@ export default async function Dashboard() {
       href: '/changes/revisions',
       Icon: PencilLine,
       total: changes,
+      priority: 3,
+      why: 'Approved values stay live meanwhile.',
     },
     {
       label: 'Teas awaiting review',
@@ -106,6 +153,8 @@ export default async function Dashboard() {
       href: '/product-reviews',
       Icon: Leaf,
       total: products,
+      priority: 4,
+      why: 'New listings stay private until decided.',
     },
     {
       label: 'Media awaiting review',
@@ -113,6 +162,8 @@ export default async function Dashboard() {
       href: '/media-reviews',
       Icon: ImagesSquare,
       total: media,
+      priority: 5,
+      why: 'Files stay private until checked.',
     },
     {
       label: 'Rates awaiting review',
@@ -120,6 +171,8 @@ export default async function Dashboard() {
       href: '/rate-reviews',
       Icon: Coins,
       total: rates,
+      priority: 6,
+      why: 'Informational quotes; validity dates apply.',
     },
     {
       label: 'Verification cases',
@@ -127,6 +180,8 @@ export default async function Dashboard() {
       href: '/verifications',
       Icon: SealCheck,
       total: verifications,
+      priority: 2,
+      why: 'Trust signal requested by a published business.',
     },
     {
       label: 'Articles in editorial review',
@@ -134,11 +189,18 @@ export default async function Dashboard() {
       href: '/knowledge',
       Icon: BookOpenText,
       total: articles,
+      priority: 7,
+      why: 'Editorial content; no supplier waits.',
     },
   ];
   const known = queues.filter((queue) => queue.total !== null);
   const waiting = known.reduce((sum, queue) => sum + (queue.total ?? 0), 0);
   const allKnown = known.length === queues.length;
+  const attention = queues
+    .filter((queue) => (queue.total ?? 0) > 0)
+    .sort((a, b) => a.priority - b.priority);
+  const unknown = queues.filter((queue) => queue.total === null);
+  const clear = queues.filter((queue) => queue.total === 0);
 
   return (
     <AdminShell admin={admin}>
@@ -166,40 +228,48 @@ export default async function Dashboard() {
         {allKnown && waiting === 0 && <QueueClearArt />}
       </section>
 
-      <ul className={styles.queues}>
-        {queues.map(({ label, detail, href, Icon, total }) => (
-          <li key={label}>
-            <Link
-              href={href}
-              className={styles.queue}
-              data-busy={total ? '' : undefined}
-            >
-              <span className={styles.queueIcon}>
-                <Icon size={20} aria-hidden="true" />
-              </span>
-              <span className={styles.queueText}>
-                <strong>{label}</strong>
-                <span>{detail}</span>
-              </span>
-              <span className={styles.count}>
-                {total === null ? (
-                  <span className={styles.unavailable}>Unavailable</span>
-                ) : (
-                  <>
-                    <strong>{total}</strong>
-                    <span>pending</span>
-                  </>
-                )}
-              </span>
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-                className={styles.arrow}
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {attention.length > 0 && (
+        <section aria-labelledby="attention-heading" className={styles.group}>
+          <h2 id="attention-heading" className={styles.groupTitle}>
+            Needs attention
+          </h2>
+          <ul className={styles.queues}>
+            {attention.map((queue, index) => (
+              <QueueLink key={queue.label} queue={queue} first={index === 0} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {unknown.length > 0 && (
+        <section aria-labelledby="unknown-heading" className={styles.group}>
+          <h2 id="unknown-heading" className={styles.groupTitle}>
+            Counts unavailable
+          </h2>
+          <ul className={styles.queues}>
+            {unknown.map((queue) => (
+              <QueueLink key={queue.label} queue={queue} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {clear.length > 0 && (
+        <section aria-labelledby="clear-heading" className={styles.group}>
+          <h2 id="clear-heading" className={styles.groupTitle}>
+            Clear queues
+          </h2>
+          <ul className={styles.clearList}>
+            {clear.map(({ label, href, Icon }) => (
+              <li key={label}>
+                <Link href={href} className={styles.clearItem}>
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                  <span className={styles.zero}>0 pending</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="available-heading" className={styles.access}>
         <span className={styles.accessIcon} aria-hidden="true">

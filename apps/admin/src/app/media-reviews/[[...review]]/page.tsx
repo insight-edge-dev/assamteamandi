@@ -4,6 +4,17 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  FilterBar,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  filterControl,
+  filterField,
+} from '../../../components/queue';
+import {
   adminApplicationRequest,
   currentAdmin,
 } from '../../../lib/admin-session';
@@ -53,25 +64,34 @@ function QueueView({
 }) {
   const pageLink = (page: number) =>
     `/media-reviews?${new URLSearchParams({ ...filters, page: String(page) })}`;
+  const filtered = Boolean(
+    filters.search || filters.category || filters.status !== 'IN_REVIEW',
+  );
   return (
     <>
-      <h1 className="font-display text-3xl">Manufacturer media review</h1>
-      <form className="my-6 flex flex-wrap items-end gap-4">
-        <label className="text-sm font-semibold">
+      <QueueHeader
+        title="Manufacturer media review"
+        description="Logos, cover and gallery images, product photos and PDF brochures. Files are retrieved privately and checked before publication."
+        total={queue.total}
+        totalLabel="matching"
+      />
+      <FilterBar clearHref="/media-reviews" active={filtered}>
+        <label className={filterField}>
           Company
           <input
             name="search"
+            type="search"
             maxLength={100}
             defaultValue={filters.search}
-            className="mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2"
+            className={filterControl}
           />
         </label>
-        <label className="text-sm font-semibold">
+        <label className={filterField}>
           Media type
           <select
             name="category"
             defaultValue={filters.category ?? ''}
-            className="mt-1 block min-h-11 border border-forest/30 bg-white px-2"
+            className={filterControl}
           >
             <option value="">All types</option>
             {Object.entries(categories).map(([value, label]) => (
@@ -81,12 +101,12 @@ function QueueView({
             ))}
           </select>
         </label>
-        <label className="text-sm font-semibold">
+        <label className={filterField}>
           Status
           <select
             name="status"
             defaultValue={filters.status}
-            className="mt-1 block min-h-11 border border-forest/30 bg-white px-2"
+            className={filterControl}
           >
             {Object.entries(statuses).map(([value, label]) => (
               <option key={value} value={value}>
@@ -95,49 +115,43 @@ function QueueView({
             ))}
           </select>
         </label>
-        <button className="min-h-11 bg-forest px-4 text-paper">
-          Apply filters
-        </button>
-      </form>
+      </FilterBar>
       {queue.items.length === 0 ? (
-        <p>No media submissions match these filters.</p>
+        <QueueEmpty
+          title="No media submissions match these filters."
+          detail={
+            filtered
+              ? 'Try another media type, status or company.'
+              : 'Uploaded media appears here once a manufacturer submits it.'
+          }
+          clearHref={filtered ? '/media-reviews' : undefined}
+        />
       ) : (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {queue.items.map((item) => (
-            <li key={item.id} className="py-3 text-sm">
-              <Link
-                className={`${link} font-semibold`}
-                href={`/media-reviews/${item.id}`}
-              >
-                {item.company}
-              </Link>
-              <p>
-                {categories[item.category]}
-                {item.product && ` · ${item.product}`} · {action(item.action)} ·{' '}
-                {statuses[item.status]} · {item.submittedAt.slice(0, 10)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption="Media submissions"
+          firstColumn="Company"
+          columns={['Media', 'Request', 'Status', 'Submitted']}
+          rows={queue.items.map((item) => ({
+            key: item.id,
+            href: `/media-reviews/${item.id}`,
+            title: item.company,
+            subtitle: item.product ?? undefined,
+            cells: [
+              categories[item.category],
+              action(item.action),
+              <StatusChip key="status" status={item.status} />,
+              <QueueDate key="date" value={item.submittedAt} />,
+            ],
+          }))}
+        />
       )}
-      <nav
-        aria-label="Media review pages"
-        className="mt-5 flex flex-wrap items-center gap-5 text-sm"
-      >
-        {queue.page > 1 && (
-          <Link className={link} href={pageLink(queue.page - 1)}>
-            Previous page
-          </Link>
-        )}
-        <p>
-          Page {queue.page} · {queue.total} submissions
-        </p>
-        {queue.page * 20 < queue.total && queue.page < 10_000 && (
-          <Link className={link} href={pageLink(queue.page + 1)}>
-            Next page
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Media review pages"
+        page={queue.page}
+        total={queue.total}
+        href={pageLink}
+        noun="submissions"
+      />
     </>
   );
 }

@@ -3,6 +3,14 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  DetailHeader,
+  Panel,
+  QueueDate,
+  StatusChip,
+  decision,
+  humanize,
+} from '../../../components/queue';
+import {
   adminApplicationRequest,
   currentAdmin,
 } from '../../../lib/admin-session';
@@ -17,6 +25,49 @@ const messages: Record<string, string> = {
   invalid: 'The decision could not be recorded.',
 };
 const label = (value: string) => value.replaceAll('_', ' ').toLowerCase();
+const evidenceLabels = {
+  MISSING: 'Missing',
+  PENDING: 'Awaiting check',
+  REJECTED: 'Rejected',
+  ACCEPTED: 'Accepted',
+} as const;
+
+function Field({
+  term,
+  children,
+  wide = false,
+}: {
+  term: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={wide ? 'sm:col-span-2' : undefined}>
+      <dt className="text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase">
+        {term}
+      </dt>
+      <dd className="mt-1 text-sm break-words whitespace-pre-wrap">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function Chips({ items, empty }: { items: string[]; empty: string }) {
+  if (!items.length) return <span className="text-(--ds-text-3)">{empty}</span>;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <span
+          key={item}
+          className="rounded-full bg-(--ds-leaf-100) px-2.5 py-0.5 text-xs font-semibold text-(--ds-forest-800)"
+        >
+          {item}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export default async function Application({
   params,
@@ -42,140 +93,172 @@ export default async function Application({
     application.evidenceStatus === 'ACCEPTED';
   return (
     <AdminShell admin={admin} section="applications">
-      <Link
-        className="inline-flex min-h-11 items-center text-sm underline"
-        href="/applications"
-      >
-        Back to applications
-      </Link>
-      <h1 className="font-display text-3xl">{application.publicName}</h1>
-      <p className="mt-2">
-        Submission {application.version} · {label(application.status)} ·
-        Publication {label(application.publicationStatus)}
-      </p>
+      <DetailHeader
+        backHref="/applications"
+        backLabel="Back to applications"
+        eyebrow={`Manufacturer application · Submission ${application.version}`}
+        title={application.publicName}
+        status={application.status}
+        facts={[
+          {
+            label: 'Location',
+            value: [
+              application.city,
+              application.region,
+              application.countryCode,
+            ]
+              .filter(Boolean)
+              .join(', '),
+          },
+          {
+            label: 'Submitted',
+            value: <QueueDate value={application.submittedAt} />,
+          },
+          {
+            label: 'Publication',
+            value: humanize(application.publicationStatus),
+          },
+          {
+            label: 'Evidence',
+            value: evidenceLabels[application.evidenceStatus],
+          },
+        ]}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-4">
+        <p role="alert" className={decision.alert}>
           {messages[error] ?? messages.invalid}
         </p>
       )}
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Submitted profile</h2>
-        <dl className="mt-3 space-y-2 text-sm">
-          <div>
-            <dt className="font-semibold">Legal name</dt>
-            <dd>{application.legalName}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Location</dt>
-            <dd>
-              {application.city}, {application.region},{' '}
-              {application.countryCode}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Owner reference</dt>
-            <dd className="break-all">{application.ownerId}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Business categories</dt>
-            <dd>{application.categories.join(', ')}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Tea specializations</dt>
-            <dd>
-              {[...application.teaTypes, ...application.processingMethods].join(
-                ', ',
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Description</dt>
-            <dd className="whitespace-pre-wrap break-words">
-              {application.description}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Capabilities</dt>
-            <dd>{application.capabilities.join(', ') || 'None listed'}</dd>
-          </div>
+      <Panel title="Submitted profile" id="profile-title">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <Field term="Legal name">{application.legalName}</Field>
+          <Field term="Owner reference">
+            <span className="font-mono text-xs break-all text-(--ds-text-2)">
+              {application.ownerId}
+            </span>
+          </Field>
+          <Field term="Business categories">
+            <Chips items={application.categories} empty="None chosen" />
+          </Field>
+          <Field term="Tea specializations">
+            <Chips
+              items={[
+                ...application.teaTypes,
+                ...application.processingMethods,
+              ]}
+              empty="None chosen"
+            />
+          </Field>
+          <Field term="Description" wide>
+            {application.description || (
+              <span className="text-(--ds-text-3)">No description</span>
+            )}
+          </Field>
+          <Field term="Capabilities" wide>
+            {application.capabilities.join(', ') || 'None listed'}
+          </Field>
         </dl>
-      </section>
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Contact channels</h2>
+      </Panel>
+      <Panel title="Contact channels" id="channels-title">
         {application.channels.length ? (
-          <ul className="mt-2 text-sm">
+          <ul className="flex flex-wrap gap-2 text-sm">
             {application.channels.map((channel) => (
-              <li key={channel.kind}>
-                {label(channel.kind)} · {label(channel.status)} ·{' '}
-                {channel.isActive ? 'active' : 'inactive'}
+              <li
+                key={channel.kind}
+                className="flex items-center gap-2 rounded-xl border border-(--ds-line) px-3 py-2"
+              >
+                <span className="font-semibold">
+                  {humanize(channel.kind).replace('Whatsapp', 'WhatsApp')}
+                </span>
+                <StatusChip status={channel.status} />
+                <span className="text-xs text-(--ds-text-3)">
+                  {channel.isActive ? 'active' : 'inactive'}
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm">No channels submitted.</p>
+          <p className="text-sm text-(--ds-text-2)">No channels submitted.</p>
         )}
-      </section>
-      <form
-        action={reviewApplication.bind(null, id)}
-        className="mt-6 border-t border-forest/20 pt-4"
-      >
-        <h2 className="font-display text-xl">Private evidence</h2>
-        {!application.reviewAvailable && (
-          <p className="mt-2 text-sm">
-            Secure retrieval or safety scanning is unavailable. Approval is
-            blocked.
-          </p>
-        )}
-        {application.evidence.length === 0 && (
-          <p className="mt-2 text-sm">
-            No evidence is linked to this submission.
-          </p>
-        )}
-        <ul className="mt-3 space-y-3 text-sm">
-          {application.evidence.map((item) => (
-            <li key={item.id} className="border-l-2 border-leaf pl-3">
-              <p className="break-all font-semibold">{item.originalFileName}</p>
-              <p>
-                {label(item.kind)} · {label(item.scanStatus)} ·{' '}
-                {Math.ceil(item.byteSize / 1024)} KB
-              </p>
-              {application.reviewAvailable &&
-                item.scanStatus === 'ACCEPTED' && (
-                  <a
-                    className="inline-flex min-h-11 items-center underline"
-                    href={`/applications/${id}/evidence/${item.id}`}
-                  >
-                    Download private document
-                  </a>
+        <p className="text-xs text-(--ds-text-3)">
+          Destinations are private and never shown in review.
+        </p>
+      </Panel>
+      <form action={reviewApplication.bind(null, id)}>
+        <Panel title="Private evidence" id="evidence-title">
+          {!application.reviewAvailable && (
+            <p className={decision.alert}>
+              Secure retrieval or safety scanning is unavailable. Approval is
+              blocked.
+            </p>
+          )}
+          {application.evidence.length === 0 && (
+            <p className="text-sm text-(--ds-text-2)">
+              No evidence is linked to this submission.
+            </p>
+          )}
+          <ul className="grid gap-3 text-sm md:grid-cols-2">
+            {application.evidence.map((item) => (
+              <li
+                key={item.id}
+                className="grid content-start gap-2 rounded-xl border border-(--ds-line) p-3"
+              >
+                <p className="font-semibold break-all">
+                  {item.originalFileName}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-(--ds-text-2)">
+                  <span>{humanize(item.kind)}</span>
+                  <StatusChip
+                    status={item.scanStatus}
+                    label={`Scan ${label(item.scanStatus)}`}
+                  />
+                  <span>{Math.ceil(item.byteSize / 1024)} KB</span>
+                </div>
+                {application.reviewAvailable &&
+                  item.scanStatus === 'ACCEPTED' && (
+                    <a
+                      className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                      href={`/applications/${id}/evidence/${item.id}`}
+                    >
+                      Download private document
+                    </a>
+                  )}
+                {canApprove && (
+                  <label className={decision.confirm}>
+                    <input
+                      type="checkbox"
+                      name="reviewedEvidenceIds"
+                      value={item.id}
+                    />{' '}
+                    I reviewed this {label(item.kind)} document
+                  </label>
                 )}
-              {canApprove && (
-                <label className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="reviewedEvidenceIds"
-                    value={item.id}
-                  />{' '}
-                  I reviewed this {label(item.kind)} document
-                </label>
-              )}
-            </li>
-          ))}
-        </ul>
-        {pending && (
-          <div className="mt-6 space-y-3">
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        {pending ? (
+          <section className={decision.form} aria-labelledby="decision-title">
+            <h2 id="decision-title" className={decision.title}>
+              Decision
+            </h2>
+            <p className={decision.note}>
+              Approval publishes the profile. It does not verify the business;
+              verification is a separate review.
+            </p>
             <input type="hidden" name="version" value={application.version} />
-            <label className="block text-sm font-semibold">
+            <label className={decision.field}>
               Reason for corrections or rejection
               <textarea
-                className="mt-1 block w-full max-w-xl border border-forest/30 bg-white p-2"
+                className={decision.control}
                 name="reason"
                 maxLength={2000}
                 rows={3}
               />
             </label>
-            <div className="flex flex-wrap gap-3 text-sm">
+            <div className={decision.actions}>
               <button
-                className="min-h-11 bg-forest px-4 text-paper disabled:opacity-50"
+                className={decision.approve}
                 name="decision"
                 value="APPROVED"
                 disabled={!canApprove}
@@ -183,42 +266,56 @@ export default async function Application({
                 Approve publication
               </button>
               <button
-                className="min-h-11 border border-forest px-4"
+                className={decision.secondary}
                 name="decision"
                 value="CHANGES_REQUESTED"
               >
                 Request corrections
               </button>
               <button
-                className="min-h-11 border border-forest px-4"
+                className={decision.danger}
                 name="decision"
                 value="REJECTED"
               >
                 Reject application
               </button>
             </div>
-          </div>
-        )}
+          </section>
+        ) : null}
       </form>
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Submission history</h2>
-        <ul className="mt-3 space-y-3 text-sm">
+      <Panel title="Submission history" id="history-title">
+        <ol className="grid gap-3 text-sm">
           {application.history.map((item) => (
-            <li key={item.id}>
-              <Link href={`/applications/${item.id}`} className="underline">
-                Submission {item.version}
-              </Link>{' '}
-              · {item.submittedAt?.slice(0, 10)} · {label(item.status)}
+            <li
+              key={item.id}
+              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/applications/${item.id}`}
+                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                >
+                  Submission {item.version}
+                </Link>
+                <StatusChip status={item.status} />
+                <span className="text-(--ds-text-3)">
+                  Submitted {item.submittedAt?.slice(0, 10) ?? 'not recorded'}
+                </span>
+              </div>
               {item.reviewedAt && (
-                <p>Reviewed {item.reviewedAt.slice(0, 10)}</p>
+                <p className="text-(--ds-text-2)">
+                  Reviewed {item.reviewedAt.slice(0, 10)}
+                </p>
               )}
               {item.reason && (
-                <p className="whitespace-pre-wrap break-words">{item.reason}</p>
+                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 break-words whitespace-pre-wrap">
+                  {item.reason}
+                </p>
               )}
             </li>
           ))}
-        </ul>
-      </section>
+        </ol>
+      </Panel>
     </AdminShell>
   );
 }
