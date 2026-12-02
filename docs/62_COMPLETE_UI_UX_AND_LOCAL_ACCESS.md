@@ -154,3 +154,10 @@ The security behaviour is unchanged. Web specs, S60 and the new Gate 3 acceptanc
 ## S70 session 1 (2 December 2026)
 
 Manufacturer Studio now has its own workspace shell and a real-data Overview at `/studio/[id]/overview`; the business list opens it. Admin has a new shell and a dashboard of real pending counts. Demo suppliers show distinct original SVG marks; this is display-only and the database is unchanged. All suites, the role checks and the width matrix passed. See [the S70 master plan](70_S70_MODERNIZATION_MASTER_PLAN.md) and docs 71–74.
+
+## S70 final completion (2 December 2026)
+
+- **Studio:** `/studio` is a business-management page; the create form opens on request. Tea catalog drafts show a private, local card preview, and phones keep **Save tea draft** within reach.
+- **Admin:** every queue uses one filter, table and status style. Application and change reviews have a summary header, grouped panels and a separate decision panel. The dashboard lists queues needing attention first.
+- **Marketplace:** directory rows carry supplier excerpts and distinguish tea types from processing.
+- **Verification:** all suites, a 368-check width matrix in both engines, the role-isolation checks and local performance measurements pass. Security behaviour and data are unchanged. See [the S70 final report](77_S70_FINAL_COMPLETION_REPORT.md).
