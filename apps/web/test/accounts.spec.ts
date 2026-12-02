@@ -259,6 +259,9 @@ test('manufacturer studio synthetic owner fixture shows private revision and pen
   await expect(page.getByText('Available to buyers')).toBeVisible();
   await expect(page.getByText('Replacement draft')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('+12025550112');
+  await page
+    .getByRole('button', { name: 'Update WhatsApp', exact: true })
+    .click();
   await page.getByLabel('Replace WhatsApp destination').fill('+12025550125');
   await page.getByRole('button', { name: 'Replace privately' }).first().click();
   await expect(page.getByRole('status')).toContainText(

@@ -54,7 +54,7 @@
 
 ## Not yet done
 
-- Feature components still use their original internal layouts; a deeper redesign of the forms is not done:
+- Feature components still use their original internal layouts (sessions 2 and 4 later redesigned the product table, media grid, contact methods and rate editor):
   - a product table;
   - media grid thumbnails;
   - the rate editor.
@@ -84,3 +84,17 @@
 - **Screenshots:**
   - `tmp/s70/acceptance/studio-catalog-{desktop,mobile}.png` and `tmp/s70/acceptance/studio-media-{desktop,mobile}.png`: a real tea created in the disposable database during S60.
   - `tmp/s70/studio/`: the demo owners.
+
+## Session 4 (2 December 2026)
+
+- **Contact methods: COMPLETE.** The four permanent forms are replaced by a channel manager (WhatsApp, Phone, Email, Website).
+  - Each channel card shows an icon, name, short description and its actual status: "Available to buyers", "`<status>` · private" or "Not set". A pending replacement gets its own chip, and a reviewer decision appears with its reason.
+  - One private form opens at a time, through "Add `<channel>`" or "Update `<channel>`". Saving closes it, and Cancel discards it. A channel whose replacement is in review is locked.
+  - Saved destinations are never shown back. The encrypted proposal workflow, review requirement and buyer-contact eligibility are unchanged. Demo companies show "Not set"; nothing is invented.
+  - The layout is a 2-column grid from 48 rem and a single column on mobile.
+- **Wholesale rate manager: COMPLETE.**
+  - The header carries a "Create rate" action. When rates exist, there is a search by tea or SKU and status filters (All, Drafts, In review, Live, Closed). Rates are listed as cards with price or Request price, minimum quantity, validity and a status chip.
+  - The empty state is an illustration, "No rate drafts yet." and a short explanation; there is no blank region.
+  - The editor is grouped into four numbered sections: 1 Product and classification, 2 Price and minimum quantity, 3 Validity (expired quotes are never current), 4 Conditions.
+  - Field labels, validation, API calls and the draft, submit and withdraw actions are unchanged.
+- **Tests updated:** S60 and the accounts spec now open the channel form ("Add Phone", "Update Phone", "Update WhatsApp") before filling it.

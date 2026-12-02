@@ -3,7 +3,19 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
 import { AccountError, accountRequest } from '../lib/account-api';
-import { button, focus, input } from './ui';
+import {
+  EnvelopeSimple,
+  Globe,
+  LockSimple,
+  PaperPlaneTilt,
+  PencilSimple,
+  Phone,
+  Plus,
+  WhatsappLogo,
+} from '@phosphor-icons/react/ssr';
+import { Alert } from './ds/form';
+import ds from './ds/ds.module.css';
+import styles from './studio/contacts.module.css';
 
 type Channel = components['schemas']['StudioContactDto'];
 type Draft = components['schemas']['OrganizationDraftDto'];
@@ -15,6 +27,26 @@ const labels: Record<Kind, string> = {
   EMAIL: 'Email',
   WEBSITE: 'Website',
 };
+const icons = {
+  WHATSAPP: WhatsappLogo,
+  PHONE: Phone,
+  EMAIL: EnvelopeSimple,
+  WEBSITE: Globe,
+};
+const descriptions: Record<Kind, string> = {
+  WHATSAPP: 'Verified buyers open a chat with a prefilled sourcing message.',
+  PHONE: 'A direct line for verified buyers to call your sales desk.',
+  EMAIL: 'Enquiries arrive in your own inbox; no message passes through us.',
+  WEBSITE: 'Send buyers to your own catalog or company site.',
+};
+const hints: Record<Kind, string> = {
+  WHATSAPP:
+    'International format with country code, for example +91 followed by the number.',
+  PHONE: 'International format with country code.',
+  EMAIL: 'A business address your team monitors.',
+  WEBSITE: 'A full https:// address.',
+};
+
 export function StudioContacts({ id }: { id: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -22,6 +54,7 @@ export function StudioContacts({ id }: { id: string }) {
   const [authRequired, setAuthRequired] = useState(false);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<Kind | null>(null);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -69,6 +102,7 @@ export function StudioContacts({ id }: { id: string }) {
         channel,
       ]);
       form.reset();
+      setOpen(null);
       setNotice(
         draft?.status === 'APPROVED'
           ? `${labels[kind]} replacement saved privately. The approved destination remains available until this change is reviewed.`
@@ -89,94 +123,146 @@ export function StudioContacts({ id }: { id: string }) {
     draft?.role === 'OWNER' &&
     ['DRAFT', 'REJECTED', 'APPROVED'].includes(draft.status);
   return (
-    <div className="grid gap-6">
+    <div className={styles.contacts}>
       {!draft && !error && (
-        <p role="status" className="mt-6">
+        <p role="status" className={styles.muted}>
           Loading private contact settings…
         </p>
       )}
       {error && (
-        <p
-          role="alert"
-          className="mt-6 border-l-4 border-clay bg-sage p-4 text-sm"
+        <Alert
+          tone="error"
+          title={
+            authRequired
+              ? 'Sign in to manage contact methods'
+              : 'That did not go through'
+          }
+          actions={
+            authRequired ? <Link href="/login">Sign in</Link> : undefined
+          }
         >
-          {error}{' '}
-          {authRequired && (
-            <Link href="/login" className={`underline ${focus}`}>
-              Sign in
-            </Link>
-          )}
-        </p>
+          {error}
+        </Alert>
       )}
-      {notice && (
-        <p
-          role="status"
-          className="mt-6 border-l-4 border-leaf bg-sage p-4 text-sm"
-        >
-          {notice}
-        </p>
-      )}
+      {notice && <Alert tone="success" title={notice} />}
       {draft && (
-        <div className="mt-8">
-          <h2 className="font-display text-2xl">{draft.publicName} channels</h2>
-          <p className="mt-3 max-w-2xl text-sm">
-            Saved destinations are never displayed here. To change one, enter
-            the replacement below. For an approved company, the current
-            destination remains available while the replacement awaits review.
-          </p>
-          <div className="mt-7 grid gap-8 md:grid-cols-2">
+        <>
+          <div className={styles.intro}>
+            <LockSimple size={18} aria-hidden="true" />
+            <p>
+              <strong>{draft.publicName} channels.</strong> Saved destinations
+              are never displayed here. Buyers reach you only through approved
+              channels, after their own verification.
+              {draft.status === 'APPROVED' &&
+                ' For your published company, the current destination stays live while a replacement awaits review.'}
+            </p>
+          </div>
+          <ul className={styles.grid}>
             {kinds.map((kind) => {
               const channel = channels.find((item) => item.kind === kind);
+              const Icon = icons[kind];
+              const live = Boolean(
+                channel?.isActive && channel.status === 'APPROVED',
+              );
+              const locked = channel?.pendingStatus === 'IN_REVIEW';
+              const isOpen = open === kind;
               return (
-                <section key={kind} className="border-t border-forest/25 pt-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <h3 className="font-display text-xl">{labels[kind]}</h3>
-                    <span className="text-xs font-semibold uppercase tracking-wide">
+                <li
+                  key={kind}
+                  className={styles.card}
+                  data-open={isOpen ? '' : undefined}
+                >
+                  <div className={styles.cardHead}>
+                    <span
+                      className={styles.icon}
+                      data-live={live ? '' : undefined}
+                      aria-hidden="true"
+                    >
+                      <Icon size={20} />
+                    </span>
+                    <div className={styles.cardText}>
+                      <h3>{labels[kind]}</h3>
+                      <p>{descriptions[kind]}</p>
+                    </div>
+                  </div>
+                  <div className={styles.states}>
+                    <span
+                      className={styles.state}
+                      data-tone={live ? 'live' : channel ? 'private' : 'none'}
+                    >
                       {channel
-                        ? channel.isActive && channel.status === 'APPROVED'
+                        ? live
                           ? 'Available to buyers'
                           : `${channel.status} · private`
                         : 'Not set'}
                     </span>
+                    {channel?.pendingStatus &&
+                      channel.pendingStatus !== 'CHANGES_REQUESTED' && (
+                        <span className={styles.state} data-tone="pending">
+                          Replacement{' '}
+                          {channel.pendingStatus
+                            .toLowerCase()
+                            .replaceAll('_', ' ')}
+                        </span>
+                      )}
                   </div>
-                  {channel?.pendingStatus &&
-                    channel.pendingStatus !== 'CHANGES_REQUESTED' && (
-                      <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-clay">
-                        Replacement{' '}
-                        {channel.pendingStatus
-                          .toLowerCase()
-                          .replaceAll('_', ' ')}
-                      </p>
-                    )}
                   {channel?.reviewStatus && (
-                    <div className="mt-3 text-sm">
-                      <p className="font-semibold">
+                    <div
+                      className={styles.review}
+                      data-tone={channel.reviewStatus}
+                    >
+                      <p className={styles.reviewTitle}>
                         {channel.reviewStatus === 'APPROVED'
                           ? 'Replacement approved'
                           : channel.reviewStatus === 'REJECTED'
                             ? 'Replacement rejected'
                             : 'Changes requested'}
                       </p>
-                      {channel.reviewReason && (
-                        <p className="whitespace-pre-wrap break-words">
-                          {channel.reviewReason}
-                        </p>
-                      )}
+                      {channel.reviewReason && <p>{channel.reviewReason}</p>}
                     </div>
                   )}
-                  {editable && channel?.pendingStatus !== 'IN_REVIEW' && (
+                  {editable && !locked && !isOpen && (
+                    <button
+                      type="button"
+                      className={styles.toggle}
+                      aria-expanded={false}
+                      onClick={() => setOpen(kind)}
+                    >
+                      {channel ? (
+                        <PencilSimple size={16} aria-hidden="true" />
+                      ) : (
+                        <Plus size={16} aria-hidden="true" />
+                      )}
+                      {channel
+                        ? `Update ${labels[kind]}`
+                        : `Add ${labels[kind]}`}
+                    </button>
+                  )}
+                  {locked && (
+                    <p className={styles.muted}>
+                      Locked while the replacement is in review.
+                    </p>
+                  )}
+                  {editable && !locked && isOpen && (
                     <form
                       onSubmit={(event) => void save(event, kind)}
-                      className="mt-5 space-y-3"
+                      className={styles.form}
                     >
-                      <label className="block text-sm font-semibold">
+                      <label className={styles.field}>
                         {channel
                           ? `Replace ${labels[kind]} destination`
                           : `${labels[kind]} destination`}
                         <input
-                          className={`${input} mt-2`}
+                          className={ds.input}
                           name="destination"
                           type={
+                            kind === 'EMAIL'
+                              ? 'email'
+                              : kind === 'WEBSITE'
+                                ? 'url'
+                                : 'tel'
+                          }
+                          inputMode={
                             kind === 'EMAIL'
                               ? 'email'
                               : kind === 'WEBSITE'
@@ -186,6 +272,7 @@ export function StudioContacts({ id }: { id: string }) {
                           autoComplete="off"
                           required
                           maxLength={1000}
+                          autoFocus
                           placeholder={
                             kind === 'WEBSITE'
                               ? 'https://example.com'
@@ -193,40 +280,54 @@ export function StudioContacts({ id }: { id: string }) {
                                 ? 'contact@example.com'
                                 : '+911234567890'
                           }
+                          aria-describedby={`${kind}-hint`}
                         />
                       </label>
-                      <button
-                        className={`${button} disabled:opacity-60`}
-                        disabled={busy}
-                      >
-                        {busy
-                          ? 'Saving…'
-                          : channel
-                            ? 'Replace privately'
-                            : 'Save privately'}
-                      </button>
+                      <p id={`${kind}-hint`} className={styles.hint}>
+                        {hints[kind]} Saved privately; never shown back here.
+                      </p>
+                      <div className={styles.formActions}>
+                        <button
+                          type="button"
+                          className={`${ds.btn} ${ds.ghost}`}
+                          onClick={() => setOpen(null)}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          className={`${ds.btn} ${ds.primary}`}
+                          disabled={busy}
+                        >
+                          {busy
+                            ? 'Saving…'
+                            : channel
+                              ? 'Replace privately'
+                              : 'Save privately'}
+                        </button>
+                      </div>
                     </form>
                   )}
-                </section>
+                </li>
               );
             })}
-          </div>
+          </ul>
           {draft.status === 'APPROVED' &&
             channels.some((channel) => channel.pendingStatus === 'DRAFT') && (
               <Link
                 href={`/studio/${id}/evidence`}
-                className={`mt-6 inline-flex min-h-11 items-center underline ${focus}`}
+                className={`${ds.btn} ${ds.secondary} ${styles.submitLink}`}
               >
+                <PaperPlaneTilt size={16} aria-hidden="true" />
                 Submit saved replacements for review
               </Link>
             )}
           {!editable && (
-            <p className="mt-6 text-sm">
+            <Alert tone="info" title="Contact settings are read-only">
               Only the organization owner can change contact settings in an
               editable publication state.
-            </p>
+            </Alert>
           )}
-        </div>
+        </>
       )}
     </div>
   );

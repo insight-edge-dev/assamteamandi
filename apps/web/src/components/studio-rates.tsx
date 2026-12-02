@@ -1,4 +1,7 @@
 'use client';
+import { MagnifyingGlass, Plus } from '@phosphor-icons/react/ssr';
+import ds from './ds/ds.module.css';
+import { RatesArt } from './studio/illustrations';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
@@ -20,6 +23,28 @@ const statuses = {
 };
 const units = { KG: 'kg', TONNE: 'tonne' };
 const field = `${input} mt-1`;
+const rateGroup =
+  'min-w-0 rounded-xl border border-(--ds-line) bg-white p-4 sm:p-5';
+const rateLegend =
+  'flex items-center gap-2 px-1 font-display text-base font-semibold';
+const rateStep =
+  'grid size-6 place-items-center rounded-full bg-(--ds-mint-100) text-xs font-bold text-(--ds-forest-800)';
+
+type RateFilter = 'all' | 'draft' | 'review' | 'live' | 'closed';
+const rateFilters: [RateFilter, string][] = [
+  ['all', 'All'],
+  ['draft', 'Drafts'],
+  ['review', 'In review'],
+  ['live', 'Published'],
+  ['closed', 'Expired or archived'],
+];
+function filterFor(status: string): RateFilter {
+  if (status === 'IN_REVIEW') return 'review';
+  if (status === 'APPROVED') return 'live';
+  if (status === 'EXPIRED' || status === 'ARCHIVED' || status === 'REJECTED')
+    return 'closed';
+  return 'draft';
+}
 
 export function StudioRates({
   id,
@@ -40,6 +65,8 @@ export function StudioRates({
   const [notice, setNotice] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [rateQuery, setRateQuery] = useState('');
+  const [rateFilter, setRateFilter] = useState<RateFilter>('all');
 
   const setFailure = useCallback((failure: unknown, fallback: string) => {
     setAuthRequired(failure instanceof AccountError && failure.status === 401);
@@ -150,6 +177,15 @@ export function StudioRates({
 
   const editable =
     state && ['DRAFT', 'REJECTED', 'APPROVED'].includes(state.company.status);
+  const visibleRates = (state?.rates ?? []).filter((rate) => {
+    const tea =
+      state?.teas.find((item) => item.id === rate.productId)?.title ?? '';
+    const text = (tea + ' ' + (rate.sku ?? '')).toLowerCase();
+    return (
+      (rateFilter === 'all' || filterFor(rate.status) === rateFilter) &&
+      (!rateQuery.trim() || text.includes(rateQuery.trim().toLowerCase()))
+    );
+  });
   return (
     <div className="grid gap-6">
       {!state && !error && (
@@ -179,14 +215,59 @@ export function StudioRates({
         </p>
       )}
       {state && (
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.8fr)]">
+        <div className="grid gap-6">
           <section className="min-w-0">
-            <h2 className="break-words font-display text-2xl">
-              {state.company.publicName} rates
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="break-words font-display text-2xl">
+                  {state.company.publicName} rates
+                </h2>
+                <p className="mt-1 text-sm text-(--ds-text-2)">
+                  Informational quotes per kilogram. Each rate is reviewed
+                  before buyers see it.
+                </p>
+              </div>
+              {editable && (
+                <a href="#rate-editor" className={`${ds.btn} ${ds.secondary}`}>
+                  <Plus size={16} aria-hidden="true" /> Create rate
+                </a>
+              )}
+            </div>
+            {state.rates.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-(--ds-line-strong) bg-white px-3 sm:max-w-xs">
+                  <MagnifyingGlass size={18} aria-hidden="true" />
+                  <span className="sr-only">Search rates by tea or SKU</span>
+                  <input
+                    type="search"
+                    value={rateQuery}
+                    onChange={(event) => setRateQuery(event.target.value)}
+                    placeholder="Search tea or SKU"
+                    className="min-h-10 min-w-0 flex-1 bg-transparent outline-none"
+                  />
+                </label>
+                <div
+                  role="group"
+                  aria-label="Filter rates by status"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {rateFilters.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={rateFilter === value}
+                      onClick={() => setRateFilter(value)}
+                      className="min-h-11 rounded-full border border-(--ds-line) bg-white px-3.5 text-sm font-semibold text-(--ds-text-2) aria-pressed:border-(--ds-forest-900) aria-pressed:bg-(--ds-forest-900) aria-pressed:text-white"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {state.rates.length ? (
-              <div className="mt-4 divide-y divide-forest/20 border-t border-forest/20">
-                {state.rates.map((rate) => {
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {visibleRates.map((rate) => {
                   const tea = state.teas.find(
                     (item) => item.id === rate.productId,
                   )?.title;
@@ -199,13 +280,15 @@ export function StudioRates({
                   return (
                     <article
                       key={rate.id}
-                      className="min-w-0 space-y-2 break-words py-4 text-sm"
+                      className="min-w-0 space-y-2 break-words rounded-2xl border border-(--ds-line) bg-white p-4 text-sm transition-colors duration-200 hover:border-(--ds-line-strong)"
                     >
                       <h3 className="font-display text-xl">
                         {tea ?? type ?? 'Tea rate'}
                         {grade && ` · ${grade}`}
                       </h3>
-                      <p className="font-semibold">{statuses[rate.status]}</p>
+                      <p className="inline-flex w-fit rounded-full bg-(--ds-fill) px-2.5 py-0.5 text-xs font-semibold">
+                        {statuses[rate.status]}
+                      </p>
                       {rate.status === 'EXPIRED' && rate.canWithdraw && (
                         <p>Submitted for review</p>
                       )}
@@ -330,167 +413,225 @@ export function StudioRates({
                 })}
               </div>
             ) : (
-              <p className="mt-4 text-sm">No rate drafts yet.</p>
+              <div className="mt-4 grid justify-items-center gap-2 rounded-2xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) px-4 py-6 text-center text-sm text-(--ds-text-2)">
+                <RatesArt className="h-auto w-32" />
+                <p className="font-semibold text-(--ds-text)">
+                  No rate drafts yet.
+                </p>
+                <p className="max-w-md">
+                  Add an informational price per kilogram, or choose Request
+                  price. Rates stay private until reviewed and never create
+                  orders.
+                </p>
+              </div>
             )}
           </section>
           {editable ? (
             <form
+              id="rate-editor"
               key={selected?.id ?? 'new'}
               onSubmit={save}
-              className="min-w-0 space-y-4 border-t border-forest/25 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+              className="grid min-w-0 scroll-mt-24 gap-5 rounded-2xl border border-(--ds-line) bg-(--ds-canvas) p-5 sm:p-6"
             >
-              <h2 className="font-display text-2xl">
-                {selected?.canRevise
-                  ? 'Draft a rate revision'
-                  : selected
-                    ? 'Edit rate draft'
-                    : 'Add a rate draft'}
-              </h2>
+              <div>
+                <h2 className="font-display text-2xl">
+                  {selected?.canRevise
+                    ? 'Draft a rate revision'
+                    : selected
+                      ? 'Edit rate draft'
+                      : 'Add a rate draft'}
+                </h2>
+                <p className="mt-1 text-sm text-(--ds-text-2)">
+                  Saved privately as a draft. Submit it for review when it is
+                  ready; buyers see only approved, current quotes.
+                </p>
+              </div>
               {!taxonomy && (
                 <p className="text-sm">
                   Tea classifications are unavailable. Saving is paused.
                 </p>
               )}
-              <label className="block text-sm font-semibold">
-                Tea product (optional)
-                <select
-                  className={field}
-                  name="productId"
-                  defaultValue={selected?.productId ?? ''}
-                >
-                  <option value="">No linked product</option>
-                  {state.teas
-                    .filter((tea) => tea.status !== 'ARCHIVED')
-                    .map((tea) => (
-                      <option key={tea.id} value={tea.id}>
-                        {tea.title}
+              <fieldset className={rateGroup}>
+                <legend className={rateLegend}>
+                  <span className={rateStep} aria-hidden="true">
+                    1
+                  </span>
+                  Product and classification
+                </legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold">
+                    Tea product (optional)
+                    <select
+                      className={field}
+                      name="productId"
+                      defaultValue={selected?.productId ?? ''}
+                    >
+                      <option value="">No linked product</option>
+                      {state.teas
+                        .filter((tea) => tea.status !== 'ARCHIVED')
+                        .map((tea) => (
+                          <option key={tea.id} value={tea.id}>
+                            {tea.title}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-semibold">
+                    Tea type
+                    <select
+                      className={field}
+                      name="teaTypeId"
+                      required
+                      defaultValue={selected?.teaTypeId ?? ''}
+                    >
+                      <option value="" disabled>
+                        Choose a tea type
                       </option>
-                    ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Tea type
-                <select
-                  className={field}
-                  name="teaTypeId"
-                  required
-                  defaultValue={selected?.teaTypeId ?? ''}
-                >
-                  <option value="" disabled>
-                    Choose a tea type
-                  </option>
-                  {taxonomy?.teaTypes.map((term) => (
-                    <option key={term.id} value={term.id}>
-                      {term.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Grade (optional)
-                <select
-                  className={field}
-                  name="gradeId"
-                  defaultValue={selected?.gradeId ?? ''}
-                >
-                  <option value="">No grade specified</option>
-                  {taxonomy?.grades.map((term) => (
-                    <option key={term.id} value={term.id}>
-                      {term.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                SKU (optional)
-                <input
-                  className={field}
-                  name="sku"
-                  defaultValue={selected?.sku ?? ''}
-                  maxLength={80}
-                />
-              </label>
-              <label className="block text-sm font-semibold">
-                Price (INR per kg, optional)
-                <input
-                  className={field}
-                  name="priceInrPerKg"
-                  inputMode="decimal"
-                  defaultValue={selected?.priceInrPerKg ?? ''}
-                  pattern={'[0-9]{1,10}(\\.[0-9]{1,4})?'}
-                />
-                <span className="mt-1 block font-normal">
-                  Leave blank to show Request price.
-                </span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block min-w-0 text-sm font-semibold">
-                  Minimum quantity
-                  <input
+                      {taxonomy?.teaTypes.map((term) => (
+                        <option key={term.id} value={term.id}>
+                          {term.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-semibold">
+                    Grade (optional)
+                    <select
+                      className={field}
+                      name="gradeId"
+                      defaultValue={selected?.gradeId ?? ''}
+                    >
+                      <option value="">No grade specified</option>
+                      {taxonomy?.grades.map((term) => (
+                        <option key={term.id} value={term.id}>
+                          {term.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-semibold">
+                    SKU (optional)
+                    <input
+                      className={field}
+                      name="sku"
+                      defaultValue={selected?.sku ?? ''}
+                      maxLength={80}
+                    />
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset className={rateGroup}>
+                <legend className={rateLegend}>
+                  <span className={rateStep} aria-hidden="true">
+                    2
+                  </span>
+                  Price and minimum quantity
+                </legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold">
+                    Price (INR per kg, optional)
+                    <input
+                      className={field}
+                      name="priceInrPerKg"
+                      inputMode="decimal"
+                      defaultValue={selected?.priceInrPerKg ?? ''}
+                      pattern={'[0-9]{1,10}(\\.[0-9]{1,4})?'}
+                    />
+                    <span className="mt-1 block font-normal">
+                      Leave blank to show Request price.
+                    </span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block min-w-0 text-sm font-semibold">
+                      Minimum quantity
+                      <input
+                        className={field}
+                        name="minimumQuantity"
+                        inputMode="decimal"
+                        required
+                        defaultValue={selected?.minimumQuantity ?? ''}
+                        pattern={'[0-9]{1,11}(\\.[0-9]{1,3})?'}
+                      />
+                    </label>
+                    <label className="block min-w-0 text-sm font-semibold">
+                      Unit
+                      <select
+                        className={field}
+                        name="minimumUnit"
+                        defaultValue={selected?.minimumUnit ?? 'KG'}
+                      >
+                        <option value="KG">Kilograms</option>
+                        <option value="TONNE">Tonnes</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset className={rateGroup}>
+                <legend className={rateLegend}>
+                  <span className={rateStep} aria-hidden="true">
+                    3
+                  </span>
+                  Validity
+                </legend>
+                <p className="-mt-1 mb-3 text-sm text-(--ds-text-2)">
+                  Expired quotes are never shown as current.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block min-w-0 text-sm font-semibold">
+                    Valid from
+                    <input
+                      className={field}
+                      type="date"
+                      name="validFrom"
+                      required
+                      defaultValue={selected?.validFrom ?? ''}
+                    />
+                  </label>
+                  <label className="block min-w-0 text-sm font-semibold">
+                    Valid until
+                    <input
+                      className={field}
+                      type="date"
+                      name="validUntil"
+                      required
+                      defaultValue={selected?.validUntil ?? ''}
+                    />
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset className={rateGroup}>
+                <legend className={rateLegend}>
+                  <span className={rateStep} aria-hidden="true">
+                    4
+                  </span>
+                  Conditions
+                </legend>
+                <label className="block text-sm font-semibold">
+                  Notes or conditions (optional)
+                  <textarea
                     className={field}
-                    name="minimumQuantity"
-                    inputMode="decimal"
-                    required
-                    defaultValue={selected?.minimumQuantity ?? ''}
-                    pattern={'[0-9]{1,11}(\\.[0-9]{1,3})?'}
+                    name="notes"
+                    rows={3}
+                    defaultValue={selected?.notes ?? ''}
+                    maxLength={1000}
                   />
                 </label>
-                <label className="block min-w-0 text-sm font-semibold">
-                  Unit
-                  <select
-                    className={field}
-                    name="minimumUnit"
-                    defaultValue={selected?.minimumUnit ?? 'KG'}
-                  >
-                    <option value="KG">Kilograms</option>
-                    <option value="TONNE">Tonnes</option>
-                  </select>
-                </label>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block min-w-0 text-sm font-semibold">
-                  Valid from
-                  <input
-                    className={field}
-                    type="date"
-                    name="validFrom"
-                    required
-                    defaultValue={selected?.validFrom ?? ''}
-                  />
-                </label>
-                <label className="block min-w-0 text-sm font-semibold">
-                  Valid until
-                  <input
-                    className={field}
-                    type="date"
-                    name="validUntil"
-                    required
-                    defaultValue={selected?.validUntil ?? ''}
-                  />
-                </label>
-              </div>
-              <label className="block text-sm font-semibold">
-                Notes or conditions (optional)
-                <textarea
-                  className={field}
-                  name="notes"
-                  rows={3}
-                  defaultValue={selected?.notes ?? ''}
-                  maxLength={1000}
-                />
-              </label>
-              <button className={button} disabled={busy || !taxonomy}>
-                Save rate draft
-              </button>
-              {selected && (
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className={`ml-4 min-h-11 text-sm underline ${focus}`}
-                >
-                  Cancel edit
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-4">
+                <button className={button} disabled={busy || !taxonomy}>
+                  Save rate draft
                 </button>
-              )}
+                {selected && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className={`min-h-11 text-sm underline ${focus}`}
+                  >
+                    Cancel edit
+                  </button>
+                )}
+              </div>
             </form>
           ) : (
             <p className="text-sm">

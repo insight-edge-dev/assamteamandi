@@ -1,0 +1,211 @@
+/* Studio contact-method manager: channel cards with one private form at a time. */
+
+.contacts {
+  display: grid;
+  gap: 1rem;
+}
+
+.muted {
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.9rem;
+  background: var(--ds-canvas);
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.intro svg {
+  margin-top: 0.15rem;
+  color: var(--ds-forest-800);
+}
+
+.intro strong {
+  color: var(--ds-text);
+}
+
+.grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: var(--ds-surface);
+  transition:
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    box-shadow var(--ds-dur-fast) var(--ds-ease);
+}
+
+.card[data-open] {
+  border-color: var(--ds-forest-800);
+  box-shadow: 0 0 0 1px var(--ds-forest-800);
+}
+
+.cardHead {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: var(--ds-fill);
+  color: var(--ds-text-2);
+}
+
+.icon[data-live] {
+  background: var(--ds-mint-100);
+  color: var(--ds-mint-ink);
+}
+
+.cardText h3 {
+  font-family: var(--ds-font-brand);
+  font-size: 1rem;
+  font-weight: 640;
+}
+
+.cardText p {
+  margin-top: 0.15rem;
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.state {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--ds-stone-100);
+  color: var(--ds-stone-ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.state[data-tone='live'] {
+  background: var(--ds-mint-100);
+  color: var(--ds-mint-ink);
+}
+
+.state[data-tone='pending'] {
+  background: var(--ds-amber-100);
+  color: var(--ds-amber-ink);
+}
+
+.review {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--ds-copper-100);
+  color: var(--ds-copper-ink);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.review[data-tone='APPROVED'] {
+  background: var(--ds-mint-100);
+  color: var(--ds-mint-ink);
+}
+
+.reviewTitle {
+  font-weight: 650;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 0.65rem;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 620;
+  cursor: pointer;
+  transition: background-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+.form {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ds-line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .form {
+    animation: reveal var(--ds-dur-panel) var(--ds-ease) both;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 620;
+}
+
+.hint {
+  color: var(--ds-text-3);
+  font-size: 0.75rem;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.submitLink {
+  justify-self: start;
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toggle:hover {
+    background: var(--ds-fill);
+  }
+
+  .card:hover:not([data-open]) {
+    border-color: var(--ds-line-strong);
+  }
+}

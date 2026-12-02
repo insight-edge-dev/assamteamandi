@@ -45,8 +45,9 @@
 
 - **Completed:** nothing. It is 2 December 2026, 13:14 IST, and the reported quota reset is 3 December at 22:28. No call was made.
 - **Queue for the next active session:**
-- an independent design critique of `tmp/s70/public/_`, `tmp/s70/studio/_` and `tmp/s70/acceptance/*`;
-- accessibility and performance review of the Studio catalog, profile and media components;` - asset evaluation of the 24 tea illustrations against [doc 70](70_VISUAL_ASSET_BRIEF.md).
+  - an independent design critique of `tmp/s70/public/*`, `tmp/s70/studio/*` and `tmp/s70/acceptance/*`;
+  - accessibility and performance review of the Studio catalog, profile and media components;
+  - asset evaluation of the 24 tea illustrations against [doc 70](70_VISUAL_ASSET_BRIEF.md).
 - **Rules for the queue:** asset tasks write only to `apps/web/public/demo-media/` and `apps/web/public/illustrations/s70/`.
 
 ## 7–8. Demo data and safety
@@ -102,8 +103,10 @@
 ## 12–14. Remaining limitations and unfinished work
 
 - **Studio:**
-- The contact-method manager and rate editor have the session 1 restyle only. They still need channel cards and a rate table with a create workflow.` - The tea editor needs a public preview and a sticky mobile action bar.
-- The business list needs progressive disclosure of the create form.`- **Admin:** queue tables (search, sort, timestamps) and decision history views are not redesigned.
+  - The contact-method manager and rate editor were completed in session 4 (see doc 71).
+  - The tea editor needs a public preview and a sticky mobile action bar.
+  - The business list needs progressive disclosure of the create form.
+- **Admin:** queue tables (search, sort, timestamps) and decision history views are not redesigned.
 - **Marketplace:** the homepage and directory had no new structural work this session.
 - **Demo content:** rates and articles remain fixture-only, by design.
 - **Accessibility:** screen-reader QA with real assistive technology has not been done.

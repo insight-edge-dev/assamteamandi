@@ -156,6 +156,8 @@ async function prepareApplication(owner: Page, company: string) {
   await owner.getByRole('button', { name: 'Save specializations' }).click();
   await expect(owner.getByRole('status')).toContainText(/saved/i);
   await owner.goto(`${web}${studio}/contacts`);
+  // S70: each channel opens its private form on demand.
+  await owner.getByRole('button', { name: 'Add Phone', exact: true }).click();
   const draftPhone = owner.getByLabel('Phone destination', { exact: true });
   await draftPhone.fill('+12025550199');
   await owner
@@ -418,6 +420,9 @@ test('buyer verifies, supplier earns publication, and an independent reviewer en
           ),
         ).toBeVisible();
         await owner.goto(`${web}${studio}/contacts`);
+        await owner
+          .getByRole('button', { name: 'Update Phone', exact: true })
+          .click();
         const phone = owner.getByLabel('Replace Phone destination', {
           exact: true,
         });
