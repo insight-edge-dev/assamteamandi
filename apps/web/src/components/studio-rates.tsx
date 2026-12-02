@@ -24,7 +24,7 @@ const statuses = {
 const units = { KG: 'kg', TONNE: 'tonne' };
 const field = `${input} mt-1`;
 const rateGroup =
-  'min-w-0 rounded-xl border border-(--ds-line) bg-white p-4 sm:p-5';
+  'min-w-0 rounded-xl border border-(--ds-line) bg-white p-3.5 sm:p-5';
 const rateLegend =
   'flex items-center gap-2 px-1 font-display text-base font-semibold';
 const rateStep =
@@ -431,7 +431,7 @@ export function StudioRates({
               id="rate-editor"
               key={selected?.id ?? 'new'}
               onSubmit={save}
-              className="grid min-w-0 scroll-mt-24 gap-5 rounded-2xl border border-(--ds-line) bg-(--ds-canvas) p-5 sm:p-6"
+              className="grid min-w-0 scroll-mt-24 gap-5 rounded-2xl border border-(--ds-line) bg-(--ds-canvas) p-4 sm:p-6"
             >
               <div>
                 <h2 className="font-display text-2xl">
@@ -541,7 +541,7 @@ export function StudioRates({
                       Leave blank to show Request price.
                     </span>
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-end gap-3">
                     <label className="block min-w-0 text-sm font-semibold">
                       Minimum quantity
                       <input
