@@ -3,6 +3,13 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  CompareTable,
+  DetailHeader,
+  Panel,
+  decision,
+} from '../../../components/queue';
+import { DecisionForm } from '../../../components/review-client';
+import {
   FilterBar,
   QueueDate,
   QueueEmpty,
@@ -22,9 +29,6 @@ import { decideRate } from './actions';
 type Queue = components['schemas']['RateReviewQueueDto'];
 type Detail = components['schemas']['RateReviewDetailDto'];
 const path = '/rate-reviews';
-const control =
-  'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
-const link = 'underline underline-offset-4';
 const statuses = {
   IN_REVIEW: 'Pending review',
   APPROVED: 'Approved',
@@ -40,6 +44,8 @@ const errors: Record<string, string> = {
   RATE_PUBLICATION_LOCKED:
     'The supplier, product or validity dates are ineligible for approval.',
 };
+
+const utc = (v: string) => `${v.slice(0, 16).replace('T', ' ')} UTC`;
 
 function RateQueue({
   queue,
@@ -138,75 +144,134 @@ function RateQueue({
   );
 }
 
-function Terms({ title, terms }: { title: string; terms: Detail['current'] }) {
-  return (
-    <section className="min-w-0 break-words border-t border-forest/20 pt-4">
-      <h2 className="font-display text-xl">{title}</h2>
-      {!terms ? (
-        <p className="mt-2 text-sm">No previously approved rate.</p>
-      ) : (
-        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          <dt>Product</dt>
-          <dd>{terms.productTitle ?? 'No linked product'}</dd>
-          <dt>Tea type</dt>
-          <dd>{terms.teaType}</dd>
-          <dt>Grade</dt>
-          <dd>{terms.grade ?? 'Unspecified'}</dd>
-          <dt>SKU</dt>
-          <dd>{terms.sku ?? 'Unspecified'}</dd>
-          <dt>INR/kg</dt>
-          <dd>{terms.priceInrPerKg ?? 'Request price'}</dd>
-          <dt>MOQ</dt>
-          <dd>
-            {terms.minimumQuantity}{' '}
-            {terms.minimumUnit === 'KG' ? 'kg' : 'tonne'}
-          </dd>
-          <dt>Valid from</dt>
-          <dd>{terms.validFrom}</dd>
-          <dt>Valid until</dt>
-          <dd>{terms.validUntil}</dd>
-          <dt>Supplier conditions</dt>
-          <dd className="whitespace-pre-wrap">
-            {terms.notes ?? 'Unspecified'}
-          </dd>
-        </dl>
-      )}
-    </section>
-  );
+type RateTerms = NonNullable<Detail['proposed']>;
+
+const unitLabel = (quantity: string, unit: string) =>
+  unit === 'KG' ? 'kg' : Number(quantity) === 1 ? 'tonne' : 'tonnes';
+
+function rateRows(current: Detail['current'], proposed: RateTerms) {
+  const price = (t: RateTerms) =>
+    t.priceInrPerKg === null ? (
+      'Request price'
+    ) : (
+      <>
+        <span>{t.priceInrPerKg}</span>{' '}
+        <span className="text-(--ds-text-3)">INR per kg</span>
+      </>
+    );
+  const fields: [
+    string,
+    (t: RateTerms) => React.ReactNode,
+    (t: RateTerms) => string,
+    boolean?,
+  ][] = [
+    [
+      'Product',
+      (t) => t.productTitle ?? 'No linked product',
+      (t) => t.productTitle ?? '',
+    ],
+    ['Tea type', (t) => t.teaType, (t) => t.teaType],
+    ['Grade', (t) => t.grade ?? 'Unspecified', (t) => t.grade ?? ''],
+    ['SKU', (t) => t.sku ?? 'Unspecified', (t) => t.sku ?? ''],
+    ['Price', price, (t) => t.priceInrPerKg ?? 'request', true],
+    [
+      'Minimum quantity',
+      (t) =>
+        `${t.minimumQuantity} ${unitLabel(t.minimumQuantity, t.minimumUnit)}`,
+      (t) => `${t.minimumQuantity}${t.minimumUnit}`,
+      true,
+    ],
+    ['Valid from', (t) => t.validFrom, (t) => t.validFrom, true],
+    ['Valid until', (t) => t.validUntil, (t) => t.validUntil, true],
+    [
+      'Supplier conditions',
+      (t) => t.notes ?? 'Unspecified',
+      (t) => t.notes ?? '',
+    ],
+  ];
+  return fields.map(([field, show, key, numeric]) => ({
+    field,
+    current: current ? show(current) : undefined,
+    proposed: show(proposed),
+    changed: current ? key(current) !== key(proposed) : false,
+    numeric,
+  }));
 }
 
 function Review({ review, error }: { review: Detail; error?: string }) {
+  const proposed = review.proposed;
+  const rows = proposed ? rateRows(review.current, proposed) : [];
   return (
     <>
-      <Link href={path} className={`${link} text-sm`}>
-        Back to rate reviews
-      </Link>
-      <h1 className="mt-4 break-words font-display text-3xl">{review.title}</h1>
-      <p className="mt-2 text-sm">
-        {review.company} · {statuses[review.status]} · Version {review.version}
-      </p>
+      <DetailHeader
+        backHref={path}
+        backLabel="Back to rate reviews"
+        eyebrow={`Wholesale rate · Version ${review.version}`}
+        title={review.title}
+        status={review.status}
+        facts={[
+          { label: 'Supplier', value: review.company },
+          {
+            label: 'Request',
+            value: review.current ? 'Revision of an approved rate' : 'New rate',
+          },
+          { label: 'Currency', value: 'INR per kg' },
+          {
+            label: 'Submitted',
+            value: <QueueDate value={review.submittedAt} />,
+          },
+        ]}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-3">
+        <p role="alert" className={decision.alert}>
           {Object.hasOwn(errors, error)
             ? errors[error]
             : 'The rate decision could not be saved.'}
         </p>
       )}
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Terms title="Approved at submission" terms={review.current} />
-        <Terms title="Submitted terms" terms={review.proposed} />
-      </div>
+      <Panel
+        title="Rate terms"
+        id="terms-title"
+        aside={
+          <p className={decision.note}>
+            Rates are informational. Approval shows a current quote; it never
+            creates an order.
+          </p>
+        }
+      >
+        {proposed ? (
+          <CompareTable
+            rows={rows}
+            hasCurrent={Boolean(review.current)}
+            currentLabel="Approved at submission"
+            proposedLabel="Submitted terms"
+          />
+        ) : (
+          <p className={decision.note}>No submitted terms.</p>
+        )}
+        {!review.current && (
+          <p className={decision.note}>No previously approved rate.</p>
+        )}
+      </Panel>
       {review.status === 'IN_REVIEW' && (
-        <form
-          className="mt-6 max-w-xl space-y-4 border-t border-forest/20 pt-4"
+        <DecisionForm
+          className={decision.form}
           action={decideRate.bind(null, review.id)}
+          destructive={{
+            REJECTED: {
+              title: 'Reject this rate submission?',
+              body: 'The submitted terms will not be published and the supplier sees your reason. Any approved rate is unchanged.',
+              confirm: 'Confirm rejection',
+            },
+          }}
         >
+          <h2 className={decision.title}>Decision</h2>
           <input type="hidden" name="version" value={review.version} />
-          <label className="block text-sm font-semibold">
+          <label className={decision.field}>
             Decision
             <select
               name="decision"
-              className={control}
+              className={decision.control}
               required
               defaultValue=""
             >
@@ -221,55 +286,62 @@ function Review({ review, error }: { review: Detail; error?: string }) {
             </select>
           </label>
           {!review.approvalAvailable && (
-            <p className="text-sm">
+            <p className={decision.note}>
               Approval requires a published supplier, a published product if
               linked, and a current validity window.
             </p>
           )}
-          <label className="block text-sm font-semibold">
+          <label className={decision.field}>
             Reason (required for corrections or rejection)
             <textarea
               name="reason"
               rows={3}
               maxLength={2000}
-              className={control}
+              className={decision.control}
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className={decision.confirm}>
             <input type="checkbox" name="confirm" value="yes" required />{' '}
             Confirm decision for version {review.version}
           </label>
-          <button className="min-h-11 bg-forest px-4 text-sm text-paper">
-            Save decision
-          </button>
-        </form>
+          <div className={decision.actions}>
+            <button className={decision.approve}>Save decision</button>
+          </div>
+        </DecisionForm>
       )}
-      <section className="mt-7 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">
-          Submission and decision history
-        </h2>
-        <ol className="mt-3 divide-y divide-forest/20">
+      <Panel title="Submission and decision history" id="history-title">
+        <ol className="grid gap-3 text-sm">
           {review.history.map((event) => (
-            <li key={event.id} className="space-y-1 break-words py-3 text-sm">
-              <Link href={`${path}/${event.id}`} className={link}>
-                Version {event.version}
-              </Link>{' '}
-              · {statuses[event.status]}
-              <p>
-                Submitted {event.submittedAt} by {event.submittedById}
+            <li
+              key={event.id}
+              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`${path}/${event.id}`}
+                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                >
+                  Version {event.version}
+                </Link>
+                <StatusChip status={event.status} />
+              </div>
+              <p className="text-(--ds-text-2)">
+                Submitted {utc(event.submittedAt)} by {event.submittedById}
               </p>
               {event.reviewedAt && (
-                <p>
-                  Reviewed {event.reviewedAt} by {event.reviewerId}
+                <p className="text-(--ds-text-2)">
+                  Reviewed {utc(event.reviewedAt)} by {event.reviewerId}
                 </p>
               )}
               {event.reason && (
-                <p className="whitespace-pre-wrap">{event.reason}</p>
+                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                  {event.reason}
+                </p>
               )}
             </li>
           ))}
         </ol>
-      </section>
+      </Panel>
     </>
   );
 }

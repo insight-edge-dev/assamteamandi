@@ -1,7 +1,21 @@
 import Link from 'next/link';
+import { ArrowLeft } from '@phosphor-icons/react/ssr';
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
+import {
+  FilterBar,
+  QueueDate,
+  QueueEmpty,
+  QueueHeader,
+  QueuePager,
+  QueueTable,
+  StatusChip,
+  decision,
+  filterControl,
+  filterField,
+} from '../../../components/queue';
+import { DecisionForm } from '../../../components/review-client';
 import {
   adminApplicationRequest,
   currentAdmin,
@@ -16,10 +30,9 @@ type Revision = Detail['current'];
 type Terms = { categories: Term[]; tags: Term[] };
 const root = '/knowledge';
 const uuid = /^[0-9a-f-]{36}$/i;
-const control =
-  'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
+const control = `${filterControl} mt-1`;
 const link = 'inline-flex min-h-11 items-center underline underline-offset-4';
-const button = 'min-h-11 bg-forest px-4 text-sm text-paper';
+const button = decision.approve;
 const statuses = {
   DRAFT: 'Draft',
   IN_REVIEW: 'In review',
@@ -51,10 +64,12 @@ async function read<T>(endpoint: `knowledge/${string}`): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+const utc = (v: string) => `${v.slice(0, 16).replace('T', ' ')} UTC`;
+
 function Banner({ error }: { error: string }) {
   return (
     error && (
-      <p role="alert" className="my-4 border-l-4 border-clay bg-sage p-3">
+      <p role="alert" className={`${decision.alert} my-4`}>
         {Object.hasOwn(errorMessages, error)
           ? errorMessages[error]
           : 'The change could not be saved. Check the form values and try again.'}
@@ -74,35 +89,41 @@ function ArticleList({
 }) {
   const page = (index: number) =>
     `${root}?${new URLSearchParams({ ...filters, page: String(index) })}`;
+  const filtered = Boolean(filters.q || filters.categoryId || filters.status);
   return (
     <>
-      <h1 className="font-display text-3xl">Knowledge Hub</h1>
-      <nav
-        className="my-4 flex flex-wrap gap-5 text-sm"
-        aria-label="Editorial tools"
+      <QueueHeader
+        eyebrow="Editorial workspace"
+        title="Knowledge Hub"
+        description="Original, source-checked tea education. Drafts stay private; an independent reviewer approves each published version."
+        total={data.total}
+        totalLabel={filtered ? 'matching' : 'articles'}
       >
-        <Link href={`${root}/new`} className={link}>
-          New article
-        </Link>
-        <Link href={`${root}/taxonomy`} className={link}>
-          Categories and tags
-        </Link>
-      </nav>
-      <form className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <label>
+        <nav className="flex flex-wrap gap-2" aria-label="Editorial tools">
+          <Link href={`${root}/new`} className={decision.approve}>
+            New article
+          </Link>
+          <Link href={`${root}/taxonomy`} className={decision.secondary}>
+            Categories and tags
+          </Link>
+        </nav>
+      </QueueHeader>
+      <FilterBar clearHref={root} active={filtered}>
+        <label className={filterField}>
           Search articles
           <input
-            className={control}
+            className={filterControl}
             name="q"
+            type="search"
             maxLength={100}
             defaultValue={filters.q}
           />
         </label>
-        <label>
+        <label className={filterField}>
           Category
           <select
             name="categoryId"
-            className={control}
+            className={filterControl}
             defaultValue={filters.categoryId}
           >
             <option value="">All categories</option>
@@ -113,11 +134,11 @@ function ArticleList({
             ))}
           </select>
         </label>
-        <label>
+        <label className={filterField}>
           Status
           <select
             name="status"
-            className={control}
+            className={filterControl}
             defaultValue={filters.status}
           >
             <option value="">All statuses</option>
@@ -128,48 +149,64 @@ function ArticleList({
             ))}
           </select>
         </label>
-        <button className={button}>Apply filters</button>
-      </form>
+      </FilterBar>
       {!data.items.length ? (
-        <p>No articles match these filters.</p>
+        <QueueEmpty
+          title="No articles match these filters."
+          detail={
+            filtered
+              ? 'Try another search, category or status.'
+              : 'Start with New article. Drafts stay private until approved.'
+          }
+          clearHref={filtered ? root : undefined}
+        />
       ) : (
-        <ul className="divide-y divide-forest/20 border-y border-forest/20">
-          {data.items.map((row) => (
-            <li key={row.id} className="break-words py-3 text-sm">
-              <Link
-                href={`${root}/${row.id}`}
-                className={`${link} font-semibold`}
-              >
-                {row.title}
-              </Link>
-              <p>
-                {row.category.name} · {statuses[row.status]}
-              </p>
-              {row.publishedVersion &&
-              row.status !== 'PUBLISHED' &&
-              row.status !== 'ARCHIVED' ? (
-                <p>Published version {row.publishedVersion} retained</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <QueueTable
+          caption="Knowledge Hub articles"
+          firstColumn="Article"
+          columns={['Category', 'Status', 'Published version', 'Updated']}
+          rows={data.items.map((row) => ({
+            key: row.id,
+            href: `${root}/${row.id}`,
+            title: row.title,
+            subtitle: `/${row.slug}`,
+            cells: [
+              row.category.name,
+              <StatusChip
+                key="status"
+                status={row.status}
+                label={statuses[row.status]}
+              />,
+              row.publishedVersion ? (
+                row.status !== 'PUBLISHED' && row.status !== 'ARCHIVED' ? (
+                  <span key="pub">
+                    Version {row.publishedVersion}
+                    <span className="block text-xs text-(--ds-text-3)">
+                      Published version {row.publishedVersion} retained
+                    </span>
+                  </span>
+                ) : (
+                  `Version ${row.publishedVersion}`
+                )
+              ) : (
+                <span key="pub" className="text-(--ds-text-3)">
+                  Not published
+                </span>
+              ),
+              <QueueDate key="updated" value={row.updatedAt} />,
+            ],
+          }))}
+        />
       )}
-      <nav
-        aria-label="Article pages"
-        className="mt-5 flex flex-wrap gap-5 text-sm"
-      >
-        {data.page > 1 && (
-          <Link className={link} href={page(data.page - 1)}>
-            Previous
-          </Link>
-        )}
-        <span>Page {data.page}</span>
-        {data.total > data.page * 20 && (
-          <Link className={link} href={page(data.page + 1)}>
-            Next
-          </Link>
-        )}
-      </nav>
+      <QueuePager
+        label="Article pages"
+        page={data.page}
+        total={data.total}
+        href={page}
+        previousLabel="Previous"
+        nextLabel="Next"
+        noun="articles"
+      />
     </>
   );
 }
@@ -178,7 +215,7 @@ function Editor({ article, terms }: { article?: Detail; terms: Terms }) {
   const current = article?.current;
   return (
     <form
-      className="mt-6 max-w-3xl space-y-4"
+      className="mt-4 grid max-w-3xl gap-4 text-sm font-semibold [&>label]:grid [&>label]:gap-1"
       action={saveArticle.bind(null, article?.id ?? null)}
     >
       {article ? (
@@ -358,148 +395,251 @@ function Article({
   const active = !historical && !article.archivedAt;
   return (
     <>
-      <h1 className="break-words font-display text-3xl">{current.title}</h1>
-      <p className="mt-2 text-sm">
-        {historical
-          ? `Historical version ${current.version}`
-          : `${statuses[article.status]} · Version ${current.version}`}
-      </p>
-      {historical && (
-        <Link href={back} className={link}>
-          Return to current version
-        </Link>
-      )}
+      <header className="mb-4 grid gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid gap-1">
+            <p className="text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase">
+              Article · /{article.slug}
+            </p>
+            <h1 className="font-display text-3xl font-semibold break-words">
+              {current.title}
+            </h1>
+          </div>
+          <StatusChip
+            status={historical ? current.status : article.status}
+            label={
+              historical
+                ? `Version ${current.version}`
+                : statuses[article.status]
+            }
+          />
+        </div>
+        <p className="text-sm text-(--ds-text-2)">
+          {historical
+            ? `Historical version ${current.version}`
+            : `${statuses[article.status]} · Version ${current.version}`}
+        </p>
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-(--ds-line) bg-(--ds-line) text-sm sm:grid-cols-4">
+          {[
+            ['Category', current.category.name],
+            [
+              'Published version',
+              article.publishedVersion
+                ? `Version ${article.publishedVersion}`
+                : 'Not published',
+            ],
+            [
+              'Last reviewed',
+              article.lastReviewedAt
+                ? article.lastReviewedAt.slice(0, 10)
+                : 'Not yet reviewed',
+            ],
+            ['Updated', article.updatedAt?.slice(0, 10) ?? 'Not recorded'],
+          ].map(([label, value]) => (
+            <div key={label} className="grid gap-0.5 bg-white px-3 py-2.5">
+              <dt className="text-[0.6875rem] font-semibold tracking-wide text-(--ds-text-3) uppercase">
+                {label}
+              </dt>
+              <dd className="font-semibold break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {historical && (
+          <Link
+            href={back}
+            className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+          >
+            Return to current version
+          </Link>
+        )}
+      </header>
       {current.reason && (
-        <p className="mt-3 whitespace-pre-wrap break-words border-l-4 border-clay pl-3">
+        <p className="mb-2 rounded-xl border-l-4 border-(--ds-copper-500) bg-(--ds-copper-100) px-4 py-3 break-words whitespace-pre-wrap text-(--ds-copper-ink)">
           Review reason: {current.reason}
         </p>
       )}
-      <details className="mt-5">
-        <summary className="min-h-11 cursor-pointer py-2">
-          Private preview
-        </summary>
-        <Preview item={current} />
-      </details>
-      {article.published && article.published.version !== current.version && (
-        <details className="mt-4">
-          <summary className="min-h-11 cursor-pointer py-2">
-            Published version {article.published.version}
-          </summary>
-          <Preview item={article.published} />
-        </details>
-      )}
-      {active && current.status !== 'IN_REVIEW' && (
-        <Editor article={article} terms={terms} />
-      )}
-      {active && current.status === 'DRAFT' && (
-        <form
-          className="mt-5"
-          action={moveArticle.bind(null, article.id, 'submit')}
-        >
-          <VersionFields article={article} />
-          <button className={button}>Submit for review</button>
-        </form>
-      )}
-      {active && current.status === 'IN_REVIEW' && (
-        <form
-          className="mt-6 max-w-xl space-y-3 border-t border-forest/20 pt-4"
-          action={moveArticle.bind(null, article.id, 'decision')}
-        >
-          <VersionFields article={article} />
-          <label className="block">
-            Decision
-            <select
-              name="decision"
-              className={control}
-              required
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Choose a decision
-              </option>
-              <option value="APPROVED" disabled={!article.canApprove}>
-                Approve publication
-              </option>
-              <option value="CHANGES_REQUESTED">Request corrections</option>
-              <option value="REJECTED">Reject</option>
-            </select>
-          </label>
-          {!article.canApprove && (
-            <p className="text-sm">
-              An independent reviewer must approve publication.
-            </p>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+        <div className="grid min-w-0 gap-4">
+          <section className="rounded-2xl border border-(--ds-line) bg-white p-4 sm:p-5">
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+                Private preview
+              </summary>
+              <Preview item={current} />
+            </details>
+            {article.published &&
+              article.published.version !== current.version && (
+                <details className="mt-2 border-t border-(--ds-line) pt-2">
+                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+                    Published version {article.published.version}
+                  </summary>
+                  <Preview item={article.published} />
+                </details>
+              )}
+          </section>
+          {active && current.status !== 'IN_REVIEW' && (
+            <section className="rounded-2xl border border-(--ds-line) bg-white p-4 sm:p-5">
+              <h2 className="font-display text-lg font-semibold">Edit draft</h2>
+              <Editor article={article} terms={terms} />
+            </section>
           )}
-          <label className="block">
-            Reason (required for corrections or rejection)
-            <textarea
-              className={control}
-              name="reason"
-              rows={3}
-              maxLength={2000}
-            />
-          </label>
-          <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="confirm" value="yes" required />{' '}
-            Confirm decision
-          </label>
-          <button className={button}>Save decision</button>
-        </form>
-      )}
-      {active && article.publishedVersion !== null && (
-        <form
-          className="mt-6 space-y-2 border-t border-forest/20 pt-4"
-          action={moveArticle.bind(null, article.id, 'archive')}
-        >
-          <VersionFields article={article} />
-          <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="confirm" value="yes" required />{' '}
-            Confirm archive and withdraw any pending revision
-          </label>
-          <button className="min-h-11 border border-forest/25 px-4">
-            Archive article
-          </button>
-        </form>
-      )}
-      <section className="mt-7 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Editorial history</h2>
-        {article.archivedAt && (
-          <p className="mt-2 break-words text-sm">
-            Archived {article.archivedAt} by {article.archivedById}
-          </p>
-        )}
-        <ol className="mt-3 divide-y divide-forest/20">
-          {article.history.map((event) => (
-            <li
-              key={event.version}
-              className="space-y-1 break-words py-3 text-sm"
+        </div>
+        <aside className="grid min-w-0 gap-4 xl:sticky xl:top-20">
+          {active && current.status === 'DRAFT' && (
+            <form
+              className={decision.form}
+              action={moveArticle.bind(null, article.id, 'submit')}
             >
-              <Link className={link} href={`${back}?version=${event.version}`}>
-                Version {event.version}
-              </Link>{' '}
-              ·
-              {event.status === 'APPROVED'
-                ? ' Approved'
-                : event.status === 'WITHDRAWN'
-                  ? ' Withdrawn'
-                  : ` ${statuses[event.status]}`}
-              <p>Author {event.authorId}</p>
-              {event.submittedAt && (
-                <p>
-                  Submitted {event.submittedAt} by {event.submittedById}
+              <h2 className={decision.title}>Ready for review?</h2>
+              <p className={decision.note}>
+                Submitting locks this version for an independent reviewer.
+              </p>
+              <VersionFields article={article} />
+              <div className={decision.actions}>
+                <button className={decision.approve}>Submit for review</button>
+              </div>
+            </form>
+          )}
+          {active && current.status === 'IN_REVIEW' && (
+            <DecisionForm
+              className={decision.form}
+              action={moveArticle.bind(null, article.id, 'decision')}
+              destructive={{
+                REJECTED: {
+                  title: 'Reject this article version?',
+                  body: 'This version will not be published. Any published version stays live, and the author sees your reason.',
+                  confirm: 'Confirm rejection',
+                },
+              }}
+            >
+              <h2 className={decision.title}>Editorial decision</h2>
+              <VersionFields article={article} />
+              <label className={decision.field}>
+                Decision
+                <select
+                  name="decision"
+                  className={decision.control}
+                  required
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Choose a decision
+                  </option>
+                  <option value="APPROVED" disabled={!article.canApprove}>
+                    Approve publication
+                  </option>
+                  <option value="CHANGES_REQUESTED">Request corrections</option>
+                  <option value="REJECTED">Reject</option>
+                </select>
+              </label>
+              {!article.canApprove && (
+                <p className={decision.note}>
+                  An independent reviewer must approve publication.
                 </p>
               )}
-              {event.reviewedAt && (
-                <p>
-                  Reviewed {event.reviewedAt} by {event.reviewerId}
-                </p>
-              )}
-              {event.reason && (
-                <p className="whitespace-pre-wrap">{event.reason}</p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
+              <label className={decision.field}>
+                Reason (required for corrections or rejection)
+                <textarea
+                  className={decision.control}
+                  name="reason"
+                  rows={3}
+                  maxLength={2000}
+                />
+              </label>
+              <label className={decision.confirm}>
+                <input type="checkbox" name="confirm" value="yes" required />{' '}
+                Confirm decision
+              </label>
+              <div className={decision.actions}>
+                <button className={decision.approve}>Save decision</button>
+              </div>
+            </DecisionForm>
+          )}
+          {active && article.publishedVersion !== null && (
+            <DecisionForm
+              className={decision.form}
+              action={moveArticle.bind(null, article.id, 'archive')}
+              destructive={{
+                ARCHIVE: {
+                  title: 'Archive this article?',
+                  body: 'The article is removed from the public Knowledge Hub and any pending revision is withdrawn. The history is kept.',
+                  confirm: 'Confirm archive',
+                },
+              }}
+            >
+              <h2 className={decision.title}>Archive</h2>
+              <VersionFields article={article} />
+              <label className={decision.confirm}>
+                <input type="checkbox" name="confirm" value="yes" required />{' '}
+                Confirm archive and withdraw any pending revision
+              </label>
+              <div className={decision.actions}>
+                <button
+                  name="decision"
+                  value="ARCHIVE"
+                  className={decision.danger}
+                >
+                  Archive article
+                </button>
+              </div>
+            </DecisionForm>
+          )}
+          <section className="rounded-2xl border border-(--ds-line) bg-white p-4 sm:p-5">
+            <h2 className="font-display text-lg font-semibold">
+              Editorial history
+            </h2>
+            {article.archivedAt && (
+              <p className="mt-2 text-sm break-words text-(--ds-text-2)">
+                Archived {article.archivedAt} by {article.archivedById}
+              </p>
+            )}
+            <ol className="mt-3 grid gap-3">
+              {article.history.map((event) => (
+                <li
+                  key={event.version}
+                  className="grid gap-1 border-l-2 border-(--ds-line-strong) pl-3 text-sm break-words"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                      href={`${back}?version=${event.version}`}
+                    >
+                      Version {event.version}
+                    </Link>
+                    <StatusChip
+                      status={event.status}
+                      label={
+                        event.status === 'APPROVED'
+                          ? 'Approved'
+                          : event.status === 'WITHDRAWN'
+                            ? 'Withdrawn'
+                            : statuses[event.status]
+                      }
+                    />
+                  </div>
+                  <p className="text-(--ds-text-2)">Author {event.authorId}</p>
+                  {event.submittedAt && (
+                    <p className="text-(--ds-text-2)">
+                      Submitted {utc(event.submittedAt)} by{' '}
+                      {event.submittedById}
+                    </p>
+                  )}
+                  {event.reviewedAt && (
+                    <p className="text-(--ds-text-2)">
+                      Reviewed {utc(event.reviewedAt)} by {event.reviewerId}
+                    </p>
+                  )}
+                  {event.reason && (
+                    <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                      {event.reason}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }
@@ -640,7 +780,11 @@ export default async function KnowledgeHub({
   const terms = { categories: allCategories, tags };
   return (
     <AdminShell admin={admin} section="knowledge">
-      <Link className={`${link} mb-4 inline-block text-sm`} href={root}>
+      <Link
+        className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-(--ds-text-2) no-underline hover:text-(--ds-text)"
+        href={root}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         Back to Knowledge Hub
       </Link>
       <Banner error={clean('error')} />

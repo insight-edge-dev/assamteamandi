@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
+import { capture } from './capture';
 
 test('admin filters rate reviews, compares exact terms and records a versioned correction', async ({
   page,
@@ -116,6 +117,10 @@ test('admin filters rate reviews, compares exact terms and records a versioned c
     await page.getByLabel('Password').fill('Synthetic reviewer credential');
     await page.getByRole('button', { name: 'Sign in to operations' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Wait for the dashboard to render before probing the mobile menu.
+    await expect(
+      page.getByRole('heading', { name: /^Good to see you/ }),
+    ).toBeVisible();
     const sections = page.getByText('Sections', { exact: true });
     if (await sections.isVisible()) await sections.click();
     await page.getByRole('link', { name: 'Rate Reviews', exact: true }).click();
@@ -132,6 +137,7 @@ test('admin filters rate reviews, compares exact terms and records a versioned c
       page.getByText('Request price', { exact: true }),
     ).toBeVisible();
     await expect(page.getByText('20.445 kg', { exact: true })).toBeVisible();
+    await capture(page, 'rate-review-detail');
     const submit = async (value?: string) => {
       await page
         .getByRole('combobox', { name: 'Decision', exact: true })

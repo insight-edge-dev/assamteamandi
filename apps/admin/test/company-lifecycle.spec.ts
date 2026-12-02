@@ -95,6 +95,10 @@ test('administrator suspends and reactivates a company with reason and visible h
     await page.getByLabel('Password').fill('Synthetic admin credential');
     await page.getByRole('button', { name: 'Sign in to operations' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Wait for the dashboard to render before probing the mobile menu.
+    await expect(
+      page.getByRole('heading', { name: /^Good to see you/ }),
+    ).toBeVisible();
     const sections = page.getByText('Sections', { exact: true });
     if (await sections.isVisible()) await sections.click();
     await page

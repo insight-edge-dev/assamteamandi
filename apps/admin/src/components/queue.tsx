@@ -463,3 +463,68 @@ export const decision = {
   note: styles.muted,
   alert: styles.alert,
 };
+
+export type CompareRow = {
+  field: string;
+  current?: ReactNode;
+  proposed: ReactNode;
+  /** True when the values differ; highlights the proposed value. */
+  changed?: boolean;
+  numeric?: boolean;
+};
+
+/**
+ * Field-by-field comparison of the approved (current) and submitted
+ * (proposed) versions. With no current version, only the proposal is shown.
+ */
+export function CompareTable({
+  rows,
+  currentLabel = 'Current (approved)',
+  proposedLabel = 'Proposed',
+  hasCurrent = true,
+}: {
+  rows: CompareRow[];
+  currentLabel?: string;
+  proposedLabel?: string;
+  hasCurrent?: boolean;
+}) {
+  return (
+    <div className={styles.compare} data-single={hasCurrent ? undefined : ''}>
+      <div className={styles.compareHead} aria-hidden="true">
+        <span>Field</span>
+        {hasCurrent && <span>{currentLabel}</span>}
+        <span>{proposedLabel}</span>
+      </div>
+      {rows.map((row) => (
+        <div
+          key={row.field}
+          className={styles.compareRow}
+          data-changed={hasCurrent && row.changed ? '' : undefined}
+        >
+          <div className={styles.compareField}>
+            {row.field}
+            {hasCurrent && row.changed && (
+              <span className="sr-only"> (changed)</span>
+            )}
+          </div>
+          {hasCurrent && (
+            <div className={styles.compareValue} data-side="current">
+              <span className={styles.compareTag}>{currentLabel}</span>
+              <span className={row.numeric ? styles.num : undefined}>
+                {row.current}
+              </span>
+            </div>
+          )}
+          <div className={styles.compareValue} data-side="proposed">
+            {hasCurrent && (
+              <span className={styles.compareTag}>{proposedLabel}</span>
+            )}
+            <span className={row.numeric ? styles.num : undefined}>
+              {row.proposed}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
+import { capture } from './capture';
 
 test('administrator reviews protected verification evidence and records a revocation', async ({
   page,
@@ -117,6 +118,10 @@ test('administrator reviews protected verification evidence and records a revoca
     await page.getByLabel('Password').fill('Synthetic reviewer credential');
     await page.getByRole('button', { name: 'Sign in to operations' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Wait for the dashboard to render before probing the mobile menu.
+    await expect(
+      page.getByRole('heading', { name: /^Good to see you/ }),
+    ).toBeVisible();
     const sections = page.getByText('Sections', { exact: true });
     if (await sections.isVisible()) await sections.click();
     await page.getByRole('link', { name: 'Business verification' }).click();
@@ -131,6 +136,7 @@ test('administrator reviews protected verification evidence and records a revoca
     );
     await page.getByRole('link', { name: 'Fixture Tea Estate' }).click();
     await expect(page.getByText(/Fixture Owner/)).toBeVisible();
+    await capture(page, 'verification-detail');
     const preview = await page.request.get(
       `/verifications/${id}/evidence/${evidence[0]?.id}`,
     );
@@ -146,6 +152,10 @@ test('administrator reviews protected verification evidence and records a revoca
     await page.getByLabel(/Reason for/).fill('Evidence no longer applies.');
     await page.getByLabel('I confirm the selected decision').check();
     await page.getByRole('button', { name: 'Revoke verification' }).click();
+    await page
+      .getByRole('dialog', { name: 'Revoke business verification?' })
+      .getByRole('button', { name: 'Confirm revocation' })
+      .click();
     await expect(page.getByText('Evidence no longer applies.')).toBeVisible();
     for (const width of [320, 360, 375, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: 850 });

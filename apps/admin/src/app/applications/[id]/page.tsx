@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
+import { DecisionForm } from '../../../components/review-client';
 import {
   DetailHeader,
   Panel,
@@ -184,7 +185,16 @@ export default async function Application({
           Destinations are private and never shown in review.
         </p>
       </Panel>
-      <form action={reviewApplication.bind(null, id)}>
+      <DecisionForm
+        action={reviewApplication.bind(null, id)}
+        destructive={{
+          REJECTED: {
+            title: 'Reject this application?',
+            body: 'The company stays unpublished and the owner sees your reason. This does not affect business verification.',
+            confirm: 'Confirm rejection',
+          },
+        }}
+      >
         <Panel title="Private evidence" id="evidence-title">
           {!application.reviewAvailable && (
             <p className={decision.alert}>
@@ -282,7 +292,7 @@ export default async function Application({
             </div>
           </section>
         ) : null}
-      </form>
+      </DecisionForm>
       <Panel title="Submission history" id="history-title">
         <ol className="grid gap-3 text-sm">
           {application.history.map((item) => (

@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../../components/admin-shell';
+import { DecisionForm } from '../../../../components/review-client';
 import {
   DetailHeader,
   Panel,
@@ -220,7 +221,16 @@ function ReviewDetail({
           </div>
         )}
       </section>
-      <form action={reviewChange.bind(null, kind, item.id)}>
+      <DecisionForm
+        action={reviewChange.bind(null, kind, item.id)}
+        destructive={{
+          REJECTED: {
+            title: 'Reject this change?',
+            body: 'The proposed values are discarded and the company sees your reason. The approved profile and contact channels stay live.',
+            confirm: 'Confirm rejection',
+          },
+        }}
+      >
         {item.evidence.length > 0 && (
           <Panel title="Private evidence" id="evidence-title">
             <ul className="grid gap-3 text-sm">
@@ -315,7 +325,7 @@ function ReviewDetail({
             below.
           </p>
         )}
-      </form>
+      </DecisionForm>
       <Panel title="Review history" id="history-title">
         <ReviewHistory
           items={item.history}

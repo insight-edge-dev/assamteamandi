@@ -1,8 +1,12 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
+import { DetailHeader, Panel, decision } from '../../../components/queue';
+import {
+  DecisionForm,
+  ProtectedPreview,
+} from '../../../components/review-client';
 import {
   FilterBar,
   QueueDate,
@@ -160,140 +164,208 @@ function Preview({
   id,
   target,
   asset,
+  removal,
 }: {
   id: string;
   target: 'current' | 'proposed';
   asset: Detail['current'];
+  removal: boolean;
 }) {
   const path = `/media-reviews/${id}/content/${target}`;
+  const title =
+    target === 'current'
+      ? removal
+        ? 'Asset to remove'
+        : 'Previous asset'
+      : 'Proposed asset';
   return (
-    <section className="min-w-0 border-t border-forest/20 pt-4">
-      <h2 className="font-display text-xl">
-        {target === 'current' ? 'Previous asset' : 'Proposed asset'}
-      </h2>
+    <section
+      className="grid min-w-0 content-start gap-3 rounded-xl border border-(--ds-line) p-3"
+      aria-label={title}
+    >
+      <h3 className="text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase">
+        {title}
+      </h3>
       {asset ? (
         <>
-          <p className="mt-2 break-all font-semibold">{asset.fileName}</p>
-          <p className="mt-1 text-sm">
-            {asset.mimeType} · {Math.ceil(asset.byteSize / 1024)} KB
-            {asset.width && asset.height
-              ? ` · ${asset.width} × ${asset.height}`
-              : ''}
-          </p>
-          {asset.mimeType !== 'application/pdf' && (
-            <Image
-              src={path}
-              alt={asset.altText}
-              width={400}
-              height={250}
-              unoptimized
-              className="mt-3 h-auto max-w-full border border-forest/20"
-            />
+          {asset.mimeType === 'application/pdf' ? (
+            <div className="flex min-h-24 items-center gap-3 rounded-xl bg-(--ds-canvas) p-4 text-sm">
+              <span className="rounded-md bg-(--ds-copper-100) px-2 py-1 text-xs font-bold text-(--ds-copper-ink)">
+                PDF
+              </span>
+              Brochures are not previewed inline; download the checked file.
+            </div>
+          ) : (
+            <ProtectedPreview src={path} alt={asset.altText} />
           )}
-          <a href={path} className={`${link} text-sm`}>
+          <p className="font-semibold break-all">{asset.fileName}</p>
+          <p className="text-sm text-(--ds-text-2)">
+            <span className="tabular-nums">
+              {asset.mimeType} · {Math.ceil(asset.byteSize / 1024)} KB
+              {asset.width && asset.height
+                ? ` · ${asset.width} × ${asset.height}`
+                : ''}
+            </span>
+          </p>
+          {asset.altText && (
+            <p className="text-sm text-(--ds-text-2)">
+              Alt text: {asset.altText}
+            </p>
+          )}
+          <a href={path} className={`${link} text-sm font-semibold`}>
             {asset.mimeType === 'application/pdf'
               ? 'Download checked brochure'
               : 'Open protected preview'}
           </a>
         </>
       ) : (
-        <p className="mt-2 text-sm">No asset for comparison.</p>
+        <p className="text-sm text-(--ds-text-2)">No asset for comparison.</p>
       )}
     </section>
   );
 }
 
 function DetailView({ row, error }: { row: Detail; error?: string }) {
+  const removal = row.action === 'REMOVE';
   return (
     <>
-      <Link className={`${link} text-sm`} href="/media-reviews">
-        Back to media reviews
-      </Link>
-      <h1 className="font-display text-3xl">{row.company}</h1>
-      <p className="mt-2">
-        {categories[row.category]}
-        {row.product && ` · ${row.product}`} · {action(row.action)} ·{' '}
-        {statuses[row.status]}
-      </p>
+      <DetailHeader
+        backHref="/media-reviews"
+        backLabel="Back to media reviews"
+        eyebrow={`${categories[row.category]} · ${action(row.action)}`}
+        title={row.company}
+        status={row.status}
+        facts={[
+          { label: 'Media type', value: categories[row.category] },
+          { label: 'Product', value: row.product ?? 'Company media' },
+          {
+            label: 'Request',
+            value: removal ? 'Remove from profile' : 'Publish',
+          },
+          { label: 'Submitted', value: <QueueDate value={row.submittedAt} /> },
+        ]}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-4">
+        <p role="alert" className={decision.alert}>
           {Object.hasOwn(errors, error)
             ? errors[error]
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        <Preview id={row.id} target="current" asset={row.current} />
-        <Preview id={row.id} target="proposed" asset={row.proposed} />
-      </div>
+      <Panel
+        title={removal ? 'Removal request' : 'Files'}
+        id="files-title"
+        aside={
+          <p className={decision.note}>
+            Files are served only through this authenticated review; nothing is
+            public until approved.
+          </p>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <Preview
+            id={row.id}
+            target="current"
+            asset={row.current}
+            removal={removal}
+          />
+          {!removal && (
+            <Preview
+              id={row.id}
+              target="proposed"
+              asset={row.proposed}
+              removal={false}
+            />
+          )}
+        </div>
+      </Panel>
       {row.status === 'IN_REVIEW' && (
-        <form
+        <DecisionForm
           action={decideMedia.bind(null, row.id)}
-          className="mt-6 space-y-4 border-t border-forest/20 pt-4"
+          className={decision.form}
+          destructive={{
+            REJECTED: {
+              title: 'Reject this media submission?',
+              body: 'The file stays private and the supplier sees your reason. Approved media already on the profile is unchanged.',
+              confirm: 'Confirm rejection',
+            },
+          }}
         >
-          {row.approvalBlock && <p className="text-sm">{row.approvalBlock}</p>}
+          <h2 className={decision.title}>Decision</h2>
+          {row.approvalBlock && (
+            <p className={decision.note}>{row.approvalBlock}</p>
+          )}
           <input type="hidden" name="version" value={row.version} />
-          <label className="block text-sm font-semibold">
+          <label className={decision.field}>
             Reason for corrections or rejection
             <textarea
               name="reason"
               maxLength={2000}
               rows={3}
-              className="mt-1 block w-full max-w-xl border border-forest/30 bg-white p-2"
+              className={decision.control}
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className={decision.confirm}>
             <input type="checkbox" name="confirm" value="yes" required /> I
             confirm the selected decision
           </label>
-          <div className="flex flex-wrap gap-3 text-sm">
+          <div className={decision.actions}>
             <button
               name="decision"
               value="APPROVED"
               disabled={!row.approvalAvailable}
-              className="min-h-11 bg-forest px-4 text-paper disabled:opacity-50"
+              className={decision.approve}
             >
-              Approve {row.action === 'REMOVE' ? 'removal' : 'media'}
+              Approve {removal ? 'removal' : 'media'}
             </button>
             <button
               name="decision"
               value="CHANGES_REQUESTED"
-              className="min-h-11 border border-forest px-4"
+              className={decision.secondary}
             >
               Request corrections
             </button>
             <button
               name="decision"
               value="REJECTED"
-              className="min-h-11 border border-forest px-4"
+              className={decision.danger}
             >
               Reject
             </button>
           </div>
-        </form>
+        </DecisionForm>
       )}
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Review history</h2>
-        <ul className="mt-3 space-y-3 text-sm">
+      <Panel title="Review history" id="history-title">
+        <ol className="grid gap-3 text-sm">
           {row.history.map((item) => (
-            <li key={item.id}>
-              <Link className="underline" href={`/media-reviews/${item.id}`}>
-                {action(item.action)} · {statuses[item.status]} ·{' '}
-                {item.submittedAt.slice(0, 10)}
-              </Link>
+            <li
+              key={item.id}
+              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                  href={`/media-reviews/${item.id}`}
+                >
+                  {action(item.action)} · {item.submittedAt.slice(0, 10)}
+                </Link>
+                <StatusChip status={item.status} />
+              </div>
               {item.reviewedAt && (
-                <p className="break-all">
+                <p className="text-(--ds-text-2)">
                   Reviewed {item.reviewedAt.slice(0, 10)}
                   {item.reviewerId && ` · ${item.reviewerId}`}
                 </p>
               )}
               {item.reason && (
-                <p className="whitespace-pre-wrap break-words">{item.reason}</p>
+                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                  {item.reason}
+                </p>
               )}
             </li>
           ))}
-        </ul>
-      </section>
+        </ol>
+      </Panel>
     </>
   );
 }

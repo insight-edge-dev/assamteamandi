@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
+import { capture } from './capture';
 
 test('admin routes deny unauthenticated access and sign-in fails closed', async ({
   page,
@@ -383,6 +384,18 @@ test('admin sign-in protects the dashboard and signs out through the server', as
       .fill('Provide a supplier contact.');
     await page.getByLabel('I confirm the selected decision').check();
     await page.getByRole('button', { name: 'Reject change' }).click();
+    // S71: destructive decisions ask for confirmation in a modal dialog.
+    const dialog = page.getByRole('dialog', { name: 'Reject this change?' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await capture(page, 'decision-dialog');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Reject change' }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Reject change' }).click();
+    await dialog.getByRole('button', { name: 'Confirm rejection' }).click();
     await expect(page.getByText('Provide a supplier contact.')).toBeVisible();
 
     await page.goto('/media-reviews');
@@ -392,6 +405,7 @@ test('admin sign-in protects the dashboard and signs out through the server', as
     await page.getByRole('link', { name: mediaReview.company }).click();
     await expect(page.getByText('current.pdf', { exact: true })).toBeVisible();
     await expect(page.getByText('proposed.pdf', { exact: true })).toBeVisible();
+    await capture(page, 'media-review-detail');
     await expect(
       page.getByRole('button', { name: 'Approve media' }),
     ).toBeDisabled();

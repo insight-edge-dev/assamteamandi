@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import type { components } from '@assam/contracts';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
+import { capture } from './capture';
 
 type Draft = components['schemas']['KnowledgeCreateDto'];
 
@@ -154,6 +155,10 @@ test('Admin creates an editorial draft, previews its content and submits it for 
     await page.getByLabel('Password').fill('Synthetic editorial credential');
     await page.getByRole('button', { name: 'Sign in to operations' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Wait for the dashboard to render before probing the mobile menu.
+    await expect(
+      page.getByRole('heading', { name: /^Good to see you/ }),
+    ).toBeVisible();
     const sections = page.getByText('Sections', { exact: true });
     if (await sections.isVisible()) await sections.click();
     await page
@@ -200,6 +205,7 @@ test('Admin creates an editorial draft, previews its content and submits it for 
     ).toHaveAttribute('href', 'https://fixture.example.invalid/reference');
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect(page.getByText('In review · Version 1')).toBeVisible();
+    await capture(page, 'knowledge-article');
     await page.getByRole('link', { name: 'Back to Knowledge Hub' }).click();
     await page.getByLabel('Search articles').fill('Fixture');
     await page
@@ -210,6 +216,7 @@ test('Admin creates an editorial draft, previews its content and submits it for 
       .selectOption('IN_REVIEW');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page).toHaveURL(/status=IN_REVIEW/);
+    await capture(page, 'knowledge-list');
     expect(filtered).toBe(true);
     await page.getByRole('link', { name: 'Fixture editorial draft' }).click();
     const correct = async (feedback?: string) => {

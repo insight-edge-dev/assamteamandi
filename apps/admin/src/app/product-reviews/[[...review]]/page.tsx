@@ -3,6 +3,13 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  CompareTable,
+  DetailHeader,
+  Panel,
+  decision,
+} from '../../../components/queue';
+import { DecisionForm } from '../../../components/review-client';
+import {
   FilterBar,
   QueueDate,
   QueueEmpty,
@@ -22,7 +29,6 @@ import { decideProduct } from './actions';
 type Queue = components['schemas']['ProductReviewQueueDto'];
 type Detail = components['schemas']['ProductReviewDetailDto'];
 const pageSize = 20;
-const link = 'underline underline-offset-4';
 const statuses = {
   IN_REVIEW: 'In review',
   APPROVED: 'Approved',
@@ -146,92 +152,120 @@ function QueueView({
   );
 }
 
-function Listing({
-  label,
-  listing,
-}: {
-  label: string;
-  listing: Detail['current'];
-}) {
-  return (
-    <section className="min-w-0 border-t border-forest/20 pt-4">
-      <h2 className="font-display text-xl">{label}</h2>
-      {!listing ? (
-        <p className="mt-2 text-sm">No listing for comparison.</p>
-      ) : (
-        <>
-          <p className="mt-2 break-words font-semibold">{listing.title}</p>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-            {listing.description || 'No description'}
-          </p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 break-words text-sm">
-            <dt>Tea type</dt>
-            <dd>{listing.teaType}</dd>
-            <dt>Grade</dt>
-            <dd>{listing.grade ?? 'Unspecified'}</dd>
-            <dt>Origin</dt>
-            <dd>{listing.origin}</dd>
-            <dt>Processing method</dt>
-            <dd>{listing.processingMethod ?? 'Unspecified'}</dd>
-          </dl>
-          <h3 className="mt-3 text-sm font-semibold">Specifications</h3>
-          {Object.entries(listing.specifications).length ? (
-            <dl className="mt-1 space-y-1 break-words text-sm">
-              {Object.entries(listing.specifications).map(([name, value]) => (
-                <div key={name} className="grid grid-cols-2 gap-2">
-                  <dt>{name}</dt>
-                  <dd>
-                    {typeof value === 'string' ? value : JSON.stringify(value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-sm">None provided.</p>
-          )}
-        </>
-      )}
-    </section>
-  );
+type Listing = NonNullable<Detail['proposed']>;
+
+function specValue(value: unknown) {
+  if (value === undefined || value === null || value === '') return '—';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function comparisonRows(current: Detail['current'], proposed: Listing) {
+  const fields: [string, (l: Listing) => string][] = [
+    ['Tea name', (l) => l.title],
+    ['Description', (l) => l.description || 'No description'],
+    ['Tea type', (l) => l.teaType],
+    ['Grade', (l) => l.grade ?? 'Unspecified'],
+    ['Origin', (l) => l.origin],
+    ['Processing method', (l) => l.processingMethod ?? 'Unspecified'],
+  ];
+  const rows = fields.map(([field, read]) => ({
+    field,
+    current: current ? read(current) : undefined,
+    proposed: read(proposed),
+    changed: current ? read(current) !== read(proposed) : false,
+  }));
+  const names = [
+    ...new Set([
+      ...Object.keys(current?.specifications ?? {}),
+      ...Object.keys(proposed.specifications),
+    ]),
+  ];
+  for (const name of names) {
+    const before = specValue(current?.specifications[name]);
+    const after = specValue(proposed.specifications[name]);
+    rows.push({
+      field: name,
+      current: current ? before : undefined,
+      proposed: after,
+      changed: current ? before !== after : false,
+    });
+  }
+  return rows;
 }
 
 function ReviewView({ row, error }: { row: Detail; error?: string }) {
+  const pending = row.status === 'IN_REVIEW';
+  const proposed = row.proposed;
+  const rows = proposed ? comparisonRows(row.current, proposed) : [];
+  const changed = rows.filter((item) => item.changed).length;
   return (
     <>
-      <Link href="/product-reviews" className={`${link} text-sm`}>
-        Back to product reviews
-      </Link>
-      <h1 className="mt-2 break-words font-display text-3xl">{row.title}</h1>
-      <p className="mt-2">
-        {row.company} · {actionLabel(row.action, row.current)} ·{' '}
-        {statuses[row.status]} · Version {row.version}
-      </p>
+      <DetailHeader
+        backHref="/product-reviews"
+        backLabel="Back to product reviews"
+        eyebrow={`${actionLabel(row.action, row.current)} · Version ${row.version}`}
+        title={row.title}
+        status={row.status}
+        facts={[
+          { label: 'Supplier', value: row.company },
+          { label: 'Request', value: actionLabel(row.action, row.current) },
+          { label: 'Submitted', value: <QueueDate value={row.submittedAt} /> },
+          {
+            label: 'Fields changed',
+            value: row.current ? String(changed) : 'New listing',
+          },
+        ]}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-4">
+        <p role="alert" className={decision.alert}>
           {Object.hasOwn(errors, error)
             ? errors[error]
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        <Listing label="Current at submission" listing={row.current} />
-        <Listing label="Proposed listing" listing={row.proposed} />
-      </div>
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Product media</h2>
+      <Panel
+        title={
+          row.action === 'ARCHIVE' ? 'Listing to archive' : 'Listing comparison'
+        }
+        id="comparison-title"
+        aside={
+          row.current && proposed ? (
+            <p className={decision.note}>
+              Changed values are highlighted; unchanged values are muted.
+            </p>
+          ) : undefined
+        }
+      >
+        {proposed ? (
+          <CompareTable
+            rows={rows}
+            hasCurrent={Boolean(row.current)}
+            currentLabel="Current at submission"
+            proposedLabel={
+              row.action === 'ARCHIVE' ? 'Listing' : 'Proposed listing'
+            }
+          />
+        ) : (
+          <p className={decision.note}>No listing for comparison.</p>
+        )}
+      </Panel>
+      <Panel title="Product media" id="media-title">
         {row.media.length ? (
-          <ul className="mt-2 space-y-1 break-words text-sm">
+          <ul className="grid gap-2 text-sm">
             {row.media.map((media, index) => (
-              <li key={media.reviewId ?? `${media.label}-${index}`}>
+              <li
+                key={media.reviewId ?? `${media.label}-${index}`}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-(--ds-line) px-3 py-2 break-words"
+              >
                 {media.reviewId ? (
                   <Link
                     href={`/media-reviews/${media.reviewId}`}
-                    className={link}
+                    className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
                   >
                     {media.label}
                   </Link>
                 ) : (
-                  media.label
+                  <span className="font-semibold">{media.label}</span>
                 )}
                 {' · '}
                 {media.status.toLowerCase().replaceAll('_', ' ')}
@@ -242,72 +276,85 @@ function ReviewView({ row, error }: { row: Detail; error?: string }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm">No media is attached.</p>
+          <p className={decision.note}>No media is attached.</p>
         )}
-      </section>
-      {row.status === 'IN_REVIEW' && (
-        <form
+      </Panel>
+      {pending && (
+        <DecisionForm
           action={decideProduct.bind(null, row.id)}
-          className="mt-6 space-y-4 border-t border-forest/20 pt-4"
+          className={decision.form}
+          destructive={{
+            REJECTED: {
+              title: 'Reject this listing submission?',
+              body: 'The supplier is told it was rejected, with your reason. Any approved listing stays as it is.',
+              confirm: 'Confirm rejection',
+            },
+          }}
         >
+          <h2 className={decision.title}>Decision</h2>
           {!row.approvalAvailable && (
-            <p className="text-sm">
+            <p className={decision.note}>
               The company or listing is currently ineligible for approval.
             </p>
           )}
           <input type="hidden" name="version" value={row.version} />
-          <label className="block text-sm font-semibold">
+          <label className={decision.field}>
             Reason for corrections or rejection
             <textarea
               name="reason"
               rows={3}
               maxLength={2000}
-              className="mt-1 block w-full max-w-xl border border-forest/30 bg-white p-2"
+              className={decision.control}
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className={decision.confirm}>
             <input type="checkbox" name="confirm" value="yes" required />I
             confirm the selected decision
           </label>
-          <div className="flex flex-wrap gap-3 text-sm">
+          <div className={decision.actions}>
             <button
               name="decision"
               value="APPROVED"
               disabled={!row.approvalAvailable}
-              className="min-h-11 bg-forest px-4 text-paper disabled:opacity-50"
+              className={decision.approve}
             >
               {row.action === 'ARCHIVE' ? 'Approve archive' : 'Approve listing'}
             </button>
             <button
               name="decision"
               value="CHANGES_REQUESTED"
-              className="min-h-11 border border-forest px-4"
+              className={decision.secondary}
             >
               Request corrections
             </button>
             <button
               name="decision"
               value="REJECTED"
-              className="min-h-11 border border-forest px-4"
+              className={decision.danger}
             >
               Reject
             </button>
           </div>
-        </form>
+        </DecisionForm>
       )}
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Review history</h2>
-        <ul className="mt-3 space-y-3 text-sm">
+      <Panel title="Review history" id="history-title">
+        <ol className="grid gap-3 text-sm">
           {row.history.map((item) => (
-            <li key={item.id}>
-              <Link href={`/product-reviews/${item.id}`} className={link}>
-                Version {item.version} · {actionLabel(item.action)} ·{' '}
-                {statuses[item.status]}
-              </Link>
-              <p className="break-all">
-                <time dateTime={item.submittedAt}>
-                  {item.submittedAt.slice(0, 10)}
-                </time>
+            <li
+              key={item.id}
+              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/product-reviews/${item.id}`}
+                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                >
+                  Version {item.version} · {actionLabel(item.action)}
+                </Link>
+                <StatusChip status={item.status} />
+              </div>
+              <p className="text-(--ds-text-2)">
+                Submitted <QueueDate value={item.submittedAt} />
                 {item.reviewedAt && (
                   <>
                     {' '}
@@ -320,12 +367,14 @@ function ReviewView({ row, error }: { row: Detail; error?: string }) {
                 {item.reviewerId && ` · ${item.reviewerId}`}
               </p>
               {item.reason && (
-                <p className="whitespace-pre-wrap break-words">{item.reason}</p>
+                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                  {item.reason}
+                </p>
               )}
             </li>
           ))}
-        </ul>
-      </section>
+        </ol>
+      </Panel>
     </>
   );
 }

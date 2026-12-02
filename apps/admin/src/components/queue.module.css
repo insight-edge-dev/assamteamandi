@@ -404,17 +404,21 @@ textarea.control {
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 1px;
   overflow: hidden;
   border: 1px solid var(--ds-line);
   border-radius: 0.9rem;
-  background: var(--ds-line);
+  background: var(--ds-surface);
 }
 
+/* Cell borders (clipped at the outer edge) instead of a grey gap background,
+   so an incomplete last row leaves no grey block. */
 .fact {
   display: grid;
   gap: 0.2rem;
+  margin: 0 -1px -1px 0;
   padding: 0.7rem 0.9rem;
+  border-right: 1px solid var(--ds-line);
+  border-bottom: 1px solid var(--ds-line);
   background: var(--ds-surface);
 }
 
@@ -706,5 +710,222 @@ textarea.control {
 
   .back:hover {
     color: var(--ds-text);
+  }
+}
+
+/* Confirmation dialog for destructive decisions. */
+.dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-2);
+}
+
+.dialog::backdrop {
+  background: rgb(9 30 20 / 45%);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: dialogIn var(--ds-dur-panel) var(--ds-ease) both;
+  }
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.dialogIcon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--ds-copper-100);
+  color: var(--ds-copper-ink);
+}
+
+.dialogTitle {
+  font-family: var(--ds-font-brand);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.dialogBody {
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.dangerSolid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--ds-copper-500);
+  border-radius: var(--ds-r-control);
+  background: var(--ds-copper-500);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dangerSolid:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+/* Protected media previews. */
+.previewImage {
+  display: block;
+  width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.75rem;
+  background: repeating-conic-gradient(
+      var(--ds-fill) 0 25%,
+      var(--ds-surface) 0 50%
+    )
+    0 0 / 16px 16px;
+}
+
+.previewUnavailable {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 6rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: 0.75rem;
+  background: var(--ds-canvas);
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+}
+
+/* Current versus proposed comparison. */
+.compare {
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.9rem;
+}
+
+.compareHead {
+  display: none;
+}
+
+.compareRow {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--ds-line);
+  font-size: 0.875rem;
+}
+
+.compareRow:first-of-type {
+  border-top: 0;
+}
+
+.compareField {
+  color: var(--ds-text-2);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.compareValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.compareValue[data-side='current'] {
+  color: var(--ds-text-2);
+}
+
+.compareRow[data-changed] .compareValue[data-side='proposed'] {
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.45rem;
+  background: var(--ds-mint-100);
+  color: var(--ds-mint-ink);
+  font-weight: 600;
+}
+
+.compareRow[data-changed] .compareValue[data-side='current'] {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--ds-copper-500) 55%,
+    transparent
+  );
+}
+
+.compareTag {
+  display: inline-block;
+  margin-right: 0.35rem;
+  color: var(--ds-text-3);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48rem) {
+  .compareHead,
+  .compareRow {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.55fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .compareHead {
+    padding: 0.55rem 0.9rem;
+    background: var(--ds-canvas);
+    color: var(--ds-text-3);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .compareHead + .compareRow {
+    border-top: 1px solid var(--ds-line);
+  }
+
+  .compareTag {
+    display: none;
+  }
+
+  .compare[data-single] .compareHead,
+  .compare[data-single] .compareRow {
+    grid-template-columns: minmax(8rem, 0.4fr) minmax(0, 1fr);
   }
 }

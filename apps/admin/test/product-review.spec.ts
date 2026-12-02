@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
+import { capture } from './capture';
 
 test('admin filters product submissions, compares versions and requests corrections', async ({
   page,
@@ -118,6 +119,10 @@ test('admin filters product submissions, compares versions and requests correcti
     await page.getByLabel('Password').fill('Synthetic reviewer credential');
     await page.getByRole('button', { name: 'Sign in to operations' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Wait for the dashboard to render before probing the mobile menu.
+    await expect(
+      page.getByRole('heading', { name: /^Good to see you/ }),
+    ).toBeVisible();
     const mobileSections = page.getByText('Sections', { exact: true });
     if (await mobileSections.isVisible()) await mobileSections.click();
     await page.getByRole('link', { name: 'Product review' }).click();
@@ -125,6 +130,7 @@ test('admin filters product submissions, compares versions and requests correcti
     await page.getByLabel('Product', { exact: true }).fill('Orthodox');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page).toHaveURL(/product=Orthodox/);
+    await capture(page, 'product-review-queue');
     expect(filterSubmitted).toBe(true);
     await expect(page.getByRole('link', { name: 'Next' })).toHaveAttribute(
       'href',
@@ -135,6 +141,7 @@ test('admin filters product submissions, compares versions and requests correcti
     await expect(page.getByText('Pouch', { exact: true })).toBeVisible();
     await expect(page.getByText('Carton', { exact: true })).toBeVisible();
     await expect(page.getByText(/tea-photo.png.*in review/)).toBeVisible();
+    await capture(page, 'product-review-detail');
     await page.getByLabel('I confirm the selected decision').check();
     await page.getByRole('button', { name: 'Request corrections' }).click();
     await expect(
