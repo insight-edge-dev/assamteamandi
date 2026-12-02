@@ -75,6 +75,24 @@ Open `tmp/local-ui-demo/credentials.json` locally. It is Git-ignored and stored 
   - `node tmp/s70/workspace-matrix.cjs`: Studio and Admin at 8 widths.
   - `node tmp/s70/studio-shots.cjs desktop` (or `mobile`) and `node tmp/s70/admin-shots.cjs desktop` (or `mobile`): screenshots. Leave about a minute between sign-in-heavy scripts.
 
+## S71 Admin review pages
+
+- **Sign in:** sign in at [Admin](http://localhost:3101/login) with the `admin` entry.
+- **What the demo shows:** only the pending **Local Demo · Hillpath Tea Works** application has review data. The product, media, rate, verification and Knowledge queues show their empty states.
+- **Application review:** each review page has a summary header, grouped panels, a **Decision** panel and the history.
+  - Pressing **Reject application** opens a confirmation dialog.
+  - **Cancel** or Escape closes it, and focus returns to the button.
+  - Cancel if you want to keep the training application pending.
+- **Populated reviews:** these come from the Admin fixture specs, which use synthetic data in-process.
+  - In `apps/admin`, run `pnpm exec playwright test`.
+  - Screenshots go to `tmp/s71/fixtures/`.
+- **Automated S71 checks while the demo runs** (leave about a minute between sign-in scripts):
+  - `node tmp/s71/keyboard-pass.cjs`: keyboard-only checks; nothing is submitted.
+  - `node tmp/s71/cross-shots.cjs desktop|mobile`: Marketplace and buyer screens.
+  - `node tmp/s70/admin-shots.cjs desktop|mobile tmp/s71/admin`: Admin screens.
+  - `node tmp/s71/admin-perf.cjs`: Admin measurements.
+- **If the demo stops during database setup:** start Docker Desktop, then run `docker compose up -d postgres` (port 5433) and start the demo again.
+
 ## S70 final completion review
 
 - **Your businesses** ([Studio](http://127.0.0.1:3100/studio)):
