@@ -66,6 +66,15 @@ Open `tmp/local-ui-demo/credentials.json` locally. It is Git-ignored and stored 
   - `node tmp/s68/qa-matrix.cjs`: layout matrix. It stubs only the read-only auth status and context calls.
   - `node tmp/s68/visual.cjs desktop`, then about a minute later `node tmp/s68/visual.cjs mobile`: screenshots. They sign in twice per engine, so space them for the 20-per-minute authentication limit.
 
+## S70 Studio and Admin review
+
+- **Studio:** sign in as `approved-owner` and open [Studio](http://127.0.0.1:3100/studio). Each business opens its **Overview**, with separate publication and verification badges, real counts and next steps. Use the sidebar for every page; on a phone, use **Menu**. `pending-owner` shows the in-review journey.
+- **Admin:** sign in at [Admin](http://localhost:3101/login). The dashboard lists real pending counts per queue; locally it shows 1 application. On a phone, use **Sections**.
+- **Demo suppliers:** they show distinct demonstration marks in the directory, on profiles and on tea cards. The marks are display-only and appear only outside production.
+- **Automated S70 checks while the demo runs:**
+  - `node tmp/s70/workspace-matrix.cjs`: Studio and Admin at 8 widths.
+  - `node tmp/s70/studio-shots.cjs desktop` (or `mobile`) and `node tmp/s70/admin-shots.cjs desktop` (or `mobile`): screenshots. Leave about a minute between sign-in-heavy scripts.
+
 ## Manual acceptance checklist
 
 Use separate browser profiles or private windows when comparing roles. Signing out of one profile is also enough when testing sequentially.

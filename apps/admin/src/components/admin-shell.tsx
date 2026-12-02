@@ -1,8 +1,27 @@
+import Image from 'next/image';
 import Link from 'next/link';
+import type { ComponentType } from 'react';
+import {
+  BookOpenText,
+  Buildings,
+  CaretDown,
+  CaretRight,
+  ClipboardText,
+  ClockCounterClockwise,
+  Coins,
+  GearSix,
+  ImagesSquare,
+  Leaf,
+  PencilLine,
+  SealCheck,
+  SignOut,
+  SquaresFour,
+  UsersThree,
+} from '@phosphor-icons/react/ssr';
+import type { IconProps } from '@phosphor-icons/react';
 import type { AdminIdentity } from '../lib/admin-session';
 import { logout } from '../app/dashboard/actions';
-
-const futureModules = ['Users', 'Audit Logs', 'Settings'];
+import styles from './admin-shell.module.css';
 
 const sections = {
   dashboard: 'Dashboard',
@@ -17,31 +36,127 @@ const sections = {
 } as const;
 type Section = keyof typeof sections;
 
+const icons: Record<Section, ComponentType<IconProps>> = {
+  dashboard: SquaresFour,
+  applications: ClipboardText,
+  companies: Buildings,
+  changes: PencilLine,
+  'media-reviews': ImagesSquare,
+  'product-reviews': Leaf,
+  'rate-reviews': Coins,
+  knowledge: BookOpenText,
+  verifications: SealCheck,
+};
+
+const groups: { title: string; items: Section[] }[] = [
+  { title: 'Overview', items: ['dashboard'] },
+  {
+    title: 'Review queues',
+    items: [
+      'applications',
+      'changes',
+      'product-reviews',
+      'media-reviews',
+      'rate-reviews',
+      'verifications',
+    ],
+  },
+  { title: 'Directory and content', items: ['companies', 'knowledge'] },
+];
+
+/** Planned modules, shown disabled so nobody mistakes them for live powers. */
+const futureModules: { name: string; Icon: ComponentType<IconProps> }[] = [
+  { name: 'Users', Icon: UsersThree },
+  { name: 'Audit Logs', Icon: ClockCounterClockwise },
+  { name: 'Settings', Icon: GearSix },
+];
+
 function Navigation({ section }: { section: Section }) {
   return (
-    <nav aria-label="Admin sections" className="space-y-1 text-sm">
-      {Object.entries(sections).map(([item, label]) => (
-        <Link
-          key={item}
-          aria-current={section === item ? 'page' : undefined}
-          href={item === 'changes' ? '/changes/revisions' : `/${item}`}
-          className={`block min-h-11 border-l-4 px-4 py-3 focus-visible:outline-2 focus-visible:outline-honey ${section === item ? 'border-honey bg-sage font-semibold text-forest' : 'border-transparent text-paper'}`}
-        >
-          {label}
-        </Link>
+    <nav aria-label="Admin sections" className={styles.nav}>
+      {groups.map((group) => (
+        <div key={group.title} className={styles.group}>
+          <p className={styles.groupTitle}>{group.title}</p>
+          <ul>
+            {group.items.map((item) => {
+              const Icon = icons[item];
+              const active = section === item;
+              return (
+                <li key={item}>
+                  <Link
+                    aria-current={active ? 'page' : undefined}
+                    href={
+                      item === 'changes' ? '/changes/revisions' : `/${item}`
+                    }
+                    className={styles.link}
+                  >
+                    <Icon
+                      size={20}
+                      weight={active ? 'fill' : 'regular'}
+                      aria-hidden="true"
+                    />
+                    <span>{sections[item]}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ))}
-      {futureModules.map((name) => (
-        <span
-          key={name}
-          aria-disabled="true"
-          className="block min-h-11 px-5 py-3 text-sage/80"
-          title="Available in a later milestone"
-        >
-          {name} <span className="sr-only">unavailable</span>
-        </span>
-      ))}
+      <div className={styles.group}>
+        <p className={styles.groupTitle}>Later milestones</p>
+        <ul>
+          {futureModules.map(({ name, Icon }) => (
+            <li key={name}>
+              <span
+                aria-disabled="true"
+                className={styles.disabled}
+                title="Available in a later milestone"
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  {name} <span className="sr-only">unavailable</span>
+                </span>
+                <span className={styles.later} aria-hidden="true">
+                  Later
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
+}
+
+function Brand() {
+  return (
+    <Link
+      href="/dashboard"
+      className={styles.brand}
+      aria-label="Operations dashboard"
+    >
+      <Image
+        src="/brand/assam-tea-mandi/reverse.png"
+        alt="Assam Tea Mandi"
+        width={404}
+        height={214}
+        priority
+        className={styles.logo}
+      />
+      <span className={styles.product}>Operations</span>
+    </Link>
+  );
+}
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 export function AdminShell({
@@ -54,54 +169,48 @@ export function AdminShell({
   section?: Section;
 }) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="hidden bg-forest px-4 py-6 text-paper lg:flex lg:flex-col">
-        <div className="border-b border-sage/25 px-3 pb-6">
-          <p className="font-display text-xl leading-tight">Assam Tea Mandi</p>
-          <p className="mt-1 text-xs uppercase tracking-[.2em] text-honey">
-            Operations
-          </p>
-        </div>
-        <div className="mt-7 flex-1">
-          <Navigation section={section} />
-        </div>
-        <div className="border-t border-sage/25 px-3 pt-5 text-xs text-sage">
-          Internal workspace · S1 foundation
-        </div>
+    <div className={styles.shell}>
+      <a href="#main" className={styles.skip}>
+        Skip to content
+      </a>
+      <aside className={styles.sidebar} aria-label="Operations">
+        <Brand />
+        <Navigation section={section} />
+        <p className={styles.foot}>Private administration · audited access</p>
       </aside>
-      <div className="min-w-0">
-        <header className="border-b border-forest/15 bg-white px-5 py-4 sm:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs uppercase tracking-[.15em] text-forest/65">
-                Operations / {sections[section]}
-              </p>
-              <p className="mt-1 font-display text-lg lg:hidden">
-                Assam Tea Mandi
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden text-sm sm:inline">{admin.fullName}</span>
-              <form action={logout}>
-                <button className="min-h-11 border border-forest/25 px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-forest">
-                  Sign out
-                </button>
-              </form>
-            </div>
+      <div className={styles.work}>
+        <header className={styles.topbar}>
+          <div className={styles.mobileBrand}>
+            <Brand />
           </div>
-          <details className="mt-3 lg:hidden">
-            <summary className="min-h-11 cursor-pointer border border-forest/25 px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-forest">
+          <nav aria-label="Breadcrumb" className={styles.crumbs}>
+            <span>Operations</span>
+            <CaretRight size={12} aria-hidden="true" />
+            <span aria-current="page">{sections[section]}</span>
+          </nav>
+          <div className={styles.identity}>
+            <span className={styles.avatar} aria-hidden="true">
+              {initials(admin.fullName)}
+            </span>
+            <span className={styles.name}>{admin.fullName}</span>
+            <form action={logout}>
+              <button className={styles.signOut}>
+                <SignOut size={16} aria-hidden="true" />
+                Sign out
+              </button>
+            </form>
+          </div>
+          <details className={styles.mobileNav}>
+            <summary>
               Sections
+              <CaretDown size={16} aria-hidden="true" />
             </summary>
-            <div className="mt-2 bg-forest p-2 text-paper">
+            <div className={styles.mobilePanel}>
               <Navigation section={section} />
             </div>
           </details>
         </header>
-        <main
-          id="main"
-          className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:py-12"
-        >
+        <main id="main" className={styles.main}>
           {children}
         </main>
       </div>

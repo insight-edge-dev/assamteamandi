@@ -4,6 +4,7 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/bricolage-grotesque/standard.css';
 import '@fontsource-variable/instrument-sans';
 import './globals.css';
+import { PublicChrome } from '../components/public-chrome';
 import { SiteFooter, SiteHeader } from '../components/site-layout';
 import { isProduction } from '../lib/api';
 
@@ -24,11 +25,15 @@ export default function RootLayout({
       className="scroll-pt-6 scheme-light motion-reduce:scroll-auto"
     >
       <body className="flex min-h-dvh flex-col bg-paper font-sans text-base leading-[1.65] text-forest">
-        <SiteHeader />
+        <PublicChrome>
+          <SiteHeader />
+        </PublicChrome>
         <main id="main" tabIndex={-1} className="min-w-0 flex-1">
           {children}
         </main>
-        <SiteFooter />
+        <PublicChrome>
+          <SiteFooter />
+        </PublicChrome>
       </body>
     </html>
   );

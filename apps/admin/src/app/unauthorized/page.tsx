@@ -14,7 +14,7 @@ export default function Unauthorized() {
       </p>
       <Link
         href="/login"
-        className="mt-8 inline-flex min-h-11 items-center border border-forest px-5 font-semibold focus-visible:outline-2 focus-visible:outline-forest"
+        className="mt-8 inline-flex min-h-11 items-center rounded-[0.7rem] border border-forest px-5 font-semibold focus-visible:outline-2 focus-visible:outline-forest"
       >
         Return to sign in
       </Link>

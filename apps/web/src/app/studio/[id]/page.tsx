@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { StudioProfile } from '../../../components/studio-profile';
-import { container } from '../../../components/ui';
+import {
+  StudioPageHeader,
+  StudioSurface,
+} from '../../../components/studio/page-header';
 
 export const metadata: Metadata = {
   title: 'Company draft | Manufacturer Studio',
@@ -13,18 +16,16 @@ export default async function Page({
 }) {
   const { id } = await params;
   return (
-    <section className={`${container} py-8 md:py-14`}>
-      <p className="text-sm font-semibold">
-        Manufacturer Studio / Company profile
-      </p>
-      <h1 className="mt-3 font-display text-4xl tracking-tight md:text-5xl">
-        Shape your business profile.
-      </h1>
-      <p className="mt-4 max-w-2xl">
-        Your saved changes stay private. Public listings need a separate review
-        and approval.
-      </p>
-      <StudioProfile id={id} />
-    </section>
+    <>
+      <StudioPageHeader
+        glyph="profile"
+        eyebrow="Business profile"
+        title="Shape your business profile."
+        lede="Your saved changes stay private. Public listings need a separate review and approval."
+      />
+      <StudioSurface>
+        <StudioProfile id={id} />
+      </StudioSurface>
+    </>
   );
 }

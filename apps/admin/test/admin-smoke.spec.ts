@@ -365,6 +365,8 @@ test('admin sign-in protects the dashboard and signs out through the server', as
     ).toBeDisabled();
     await page.getByRole('link', { name: 'Back to the queue' }).click();
     await page.getByRole('link', { name: 'Contact proposals' }).click();
+    // Wait for the contacts queue; the revisions queue lists the same company.
+    await expect(page).toHaveURL(/\/changes\/contacts$/);
     await page.getByRole('link', { name: change.company }).click();
     await expect(page.getByText('•••27 · different destination')).toBeVisible();
     await page

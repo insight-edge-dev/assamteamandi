@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { StudioContacts } from '../../../../components/studio-contacts';
-import { container } from '../../../../components/ui';
+import {
+  StudioPageHeader,
+  StudioSurface,
+} from '../../../../components/studio/page-header';
 
 export const metadata: Metadata = {
   title: 'Contact settings | Manufacturer Studio',
@@ -13,18 +16,16 @@ export default async function Page({
 }) {
   const { id } = await params;
   return (
-    <section className={`${container} py-8 md:py-14`}>
-      <p className="text-sm font-semibold">
-        Manufacturer Studio / Contact settings
-      </p>
-      <h1 className="mt-3 font-display text-4xl tracking-tight md:text-5xl">
-        A direct way to connect.
-      </h1>
-      <p className="mt-4 max-w-2xl">
-        Contact destinations stay private. A new or changed channel needs review
-        before buyers can use it.
-      </p>
-      <StudioContacts id={id} />
-    </section>
+    <>
+      <StudioPageHeader
+        glyph="contacts"
+        eyebrow="Contact methods"
+        title="A direct way to connect."
+        lede="Contact destinations stay private. A new or changed channel needs review before buyers can use it."
+      />
+      <StudioSurface>
+        <StudioContacts id={id} />
+      </StudioSurface>
+    </>
   );
 }

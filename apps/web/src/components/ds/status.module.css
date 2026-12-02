@@ -1,0 +1,51 @@
+.badge {
+  --tint: var(--ds-stone-100);
+  --ink: var(--ds-stone-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.5rem;
+  padding: 0.15rem 0.55rem 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 620;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.badge[data-tone='draft'] {
+  --tint: var(--ds-stone-100);
+  --ink: var(--ds-stone-ink);
+}
+
+.badge[data-tone='pending'] {
+  --tint: var(--ds-amber-100);
+  --ink: var(--ds-amber-ink);
+}
+
+.badge[data-tone='changes'] {
+  --tint: var(--ds-copper-100);
+  --ink: var(--ds-copper-ink);
+}
+
+.badge[data-tone='approved'] {
+  --tint: var(--ds-mint-100);
+  --ink: var(--ds-mint-ink);
+}
+
+.badge[data-tone='verified'] {
+  --tint: var(--ds-leaf-100);
+  --ink: var(--ds-forest-800);
+}
+
+.badge[data-tone='blocked'] {
+  --tint: #fbeceb;
+  --ink: #7a231b;
+}
+
+.badge[data-tone='inactive'] {
+  --tint: var(--ds-stone-100);
+  --ink: var(--ds-text-3);
+}

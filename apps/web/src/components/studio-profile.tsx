@@ -71,13 +71,7 @@ export function StudioProfile({ id }: { id: string }) {
     }
   }
   return (
-    <div className="mt-8 max-w-3xl border-t border-forest/25 pt-7">
-      <Link
-        href="/studio"
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to your businesses
-      </Link>
+    <div className="max-w-3xl">
       {!draft && !error && (
         <p role="status" className="mt-6">
           Loading private draft…

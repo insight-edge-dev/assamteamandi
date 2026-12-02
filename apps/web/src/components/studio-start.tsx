@@ -3,7 +3,12 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
 import { AccountError, accountRequest } from '../lib/account-api';
-import { button, focus, input } from './ui';
+import { ArrowRight, Plus } from '@phosphor-icons/react/ssr';
+import { Alert } from './ds/form';
+import { StatusBadge } from './ds/status';
+import ds from './ds/ds.module.css';
+import { OnboardingArt } from './studio/illustrations';
+import styles from './studio/start.module.css';
 type Region = components['schemas']['RegionDto'];
 type Draft = components['schemas']['OrganizationDraftDto'];
 export function StudioStart({ regions }: { regions: Region[] }) {
@@ -63,69 +68,101 @@ export function StudioStart({ regions }: { regions: Region[] }) {
       setBusy(false);
     }
   }
+  const roles = { OWNER: 'Owner', EDITOR: 'Editor' } as const;
   return (
-    <div className="mt-10 grid gap-10 border-t border-forest/25 pt-8 lg:grid-cols-2 lg:gap-20">
-      <div>
-        <h2 className="font-display text-2xl">Your businesses</h2>
-        {!ready && (
-          <p className="mt-4 text-sm" role="status">
+    <div className={styles.layout}>
+      <section className={styles.list} aria-labelledby="businesses-title">
+        <h2 id="businesses-title" className={styles.sectionTitle}>
+          Your businesses
+        </h2>
+        {!ready && !error && (
+          <p className={styles.note} role="status">
             Checking account access…
           </p>
         )}
         {error && (
-          <p
-            role="alert"
-            className="mt-4 border-l-4 border-clay bg-sage p-4 text-sm"
+          <Alert
+            tone="error"
+            title={
+              authRequired
+                ? 'Sign in to use Manufacturer Studio'
+                : 'Studio is unavailable'
+            }
+            actions={
+              authRequired ? <Link href="/login">Sign in</Link> : undefined
+            }
           >
-            {error}{' '}
-            {authRequired && (
-              <Link className={`underline ${focus}`} href="/login">
-                Sign in
-              </Link>
-            )}
-          </p>
+            {error}
+          </Alert>
         )}
         {ready && drafts.length === 0 && (
-          <p className="mt-4">
-            No business drafts yet. Your first draft stays private until you
-            submit it for review.
-          </p>
+          <div className={styles.empty}>
+            <OnboardingArt className={styles.art} />
+            <p>
+              No business drafts yet. Your first draft stays private until you
+              submit it for review.
+            </p>
+          </div>
         )}
         {ready && regions.length === 0 && (
-          <p role="status" className="mt-4 text-sm">
+          <p role="status" className={styles.note}>
             Region choices are temporarily unavailable. Draft creation will be
             ready when the marketplace API responds.
           </p>
         )}
-        {drafts.map((draft) => (
-          <article
-            key={draft.id}
-            className="mt-5 border-t border-forest/20 py-4"
-          >
-            <h3 className="font-display text-xl">
-              <Link
-                className={`underline-offset-4 hover:underline ${focus}`}
-                href={`/studio/${draft.id}`}
-              >
-                {draft.publicName}
-              </Link>
-            </h3>
-            <p className="text-sm">
-              {draft.city} · {draft.status} · {draft.role}
+        <ul className={styles.cards}>
+          {drafts.map((draft) => (
+            <li key={draft.id}>
+              <article className={styles.card}>
+                <span className={styles.mark} aria-hidden="true">
+                  {draft.publicName
+                    .split(/\s+/)
+                    .filter((word) => /^[A-Za-z]/.test(word))
+                    .slice(0, 2)
+                    .map((word) => word[0]!.toUpperCase())
+                    .join('')}
+                </span>
+                <div className={styles.cardText}>
+                  <h3>
+                    <Link
+                      href={`/studio/${draft.id}/overview`}
+                      className={styles.stretch}
+                    >
+                      {draft.publicName}
+                    </Link>
+                  </h3>
+                  <p>
+                    {draft.city} · {roles[draft.role]}
+                  </p>
+                </div>
+                <StatusBadge status={draft.status} prefix="Publication:" />
+                <ArrowRight
+                  size={18}
+                  aria-hidden="true"
+                  className={styles.arrow}
+                />
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <form onSubmit={submit} className={styles.form}>
+        <div className={styles.formHead}>
+          <span className={styles.formIcon} aria-hidden="true">
+            <Plus size={18} />
+          </span>
+          <div>
+            <h2 className={styles.sectionTitle}>Start a company draft</h2>
+            <p className={styles.note}>
+              Ownership comes from your verified account and this explicit
+              creation step.
             </p>
-          </article>
-        ))}
-      </div>
-      <form onSubmit={submit} className="space-y-5">
-        <h2 className="font-display text-2xl">Start a company draft</h2>
-        <p className="text-sm">
-          Ownership comes from your verified account and this explicit creation
-          step.
-        </p>
-        <label className="block text-sm font-semibold" htmlFor="publicName">
+          </div>
+        </div>
+        <label className={styles.field} htmlFor="publicName">
           Public business name
           <input
-            className={`${input} mt-2`}
+            className={ds.input}
             id="publicName"
             name="publicName"
             required
@@ -133,10 +170,10 @@ export function StudioStart({ regions }: { regions: Region[] }) {
             maxLength={180}
           />
         </label>
-        <label className="block text-sm font-semibold" htmlFor="legalName">
+        <label className={styles.field} htmlFor="legalName">
           Registered legal name
           <input
-            className={`${input} mt-2`}
+            className={ds.input}
             id="legalName"
             name="legalName"
             required
@@ -144,10 +181,10 @@ export function StudioStart({ regions }: { regions: Region[] }) {
             maxLength={220}
           />
         </label>
-        <label className="block text-sm font-semibold" htmlFor="city">
+        <label className={styles.field} htmlFor="city">
           City
           <input
-            className={`${input} mt-2`}
+            className={ds.input}
             id="city"
             name="city"
             required
@@ -155,10 +192,10 @@ export function StudioStart({ regions }: { regions: Region[] }) {
             maxLength={120}
           />
         </label>
-        <label className="block text-sm font-semibold" htmlFor="regionId">
+        <label className={styles.field} htmlFor="regionId">
           Region
           <select
-            className={`${input} mt-2`}
+            className={ds.input}
             id="regionId"
             name="regionId"
             required
@@ -175,7 +212,7 @@ export function StudioStart({ regions }: { regions: Region[] }) {
           </select>
         </label>
         <button
-          className={`${button} w-full disabled:opacity-60`}
+          className={`${ds.btn} ${ds.primary} ${styles.submit}`}
           disabled={!ready || busy || regions.length === 0}
         >
           {busy ? 'Saving…' : 'Create private draft'}

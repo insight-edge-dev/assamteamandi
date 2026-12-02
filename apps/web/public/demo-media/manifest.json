@@ -1,0 +1,83 @@
+{
+  "version": "s70-1",
+  "generated": "2026-12-02",
+  "scope": "Local demo display only; isDemo records outside production",
+  "suppliers": [
+    {
+      "slug": "borpathar-leaf-works",
+      "organizationId": "5f83d1b0-14a7-4d1c-96cd-119405b4d40f",
+      "direction": "Factory and manufacturer: industrial, precise",
+      "file": "demo-media/suppliers/borpathar-leaf-works.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "brahmaputra-tea-house",
+      "organizationId": "9f64b21e-3b62-41cb-b5a0-8d5ec2ad8ddd",
+      "direction": "Brand and wholesaler: editorial, river-inspired",
+      "file": "demo-media/suppliers/brahmaputra-tea-house.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "jorhat-tea-traders",
+      "organizationId": "d7a9f236-8766-430c-878c-9a98f8290a5d",
+      "direction": "Distributor and wholesaler: structured trade",
+      "file": "demo-media/suppliers/jorhat-tea-traders.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "namrup-tea-collective",
+      "organizationId": "dd27c888-01df-4919-be07-68f85311dbdb",
+      "direction": "Estate and bulk supplier: agricultural",
+      "file": "demo-media/suppliers/namrup-tea-collective.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "sivasagar-leaf-company",
+      "organizationId": "dc1cbb07-4967-4795-a90f-20e13b9f1211",
+      "direction": "Estate and manufacturer: botanical heritage",
+      "file": "demo-media/suppliers/sivasagar-leaf-company.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "tezpur-tea-supply",
+      "organizationId": "c017f923-7477-43bb-9ff4-d5d57778058b",
+      "direction": "Distributor and bulk supplier: logistics",
+      "file": "demo-media/suppliers/tezpur-tea-supply.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "tinsukia-tea-exchange",
+      "organizationId": "88e64649-0992-4adb-99a9-d442feade568",
+      "direction": "Exporter and bulk supplier: international trade",
+      "file": "demo-media/suppliers/tinsukia-tea-exchange.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    },
+    {
+      "slug": "upper-assam-tea-studio",
+      "organizationId": "f5324789-7657-46f0-a700-00f2a49b8179",
+      "direction": "Brand and manufacturer: editorial product",
+      "file": "demo-media/suppliers/upper-assam-tea-studio.svg",
+      "kind": "original SVG demonstration mark",
+      "source": "Hand-authored in S70 by Claude Code; no image generator used",
+      "status": "integrated"
+    }
+  ],
+  "products": {
+    "status": "pending",
+    "note": "Per-tea artwork not produced in S70 session 1; see docs/70_VISUAL_ASSET_BRIEF.md"
+  }
+}

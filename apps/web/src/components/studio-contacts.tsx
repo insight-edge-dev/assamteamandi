@@ -89,13 +89,7 @@ export function StudioContacts({ id }: { id: string }) {
     draft?.role === 'OWNER' &&
     ['DRAFT', 'REJECTED', 'APPROVED'].includes(draft.status);
   return (
-    <div className="mt-8 border-t border-forest/25 pt-7">
-      <Link
-        href={`/studio/${id}`}
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to company profile
-      </Link>
+    <div className="grid gap-6">
       {!draft && !error && (
         <p role="status" className="mt-6">
           Loading private contact settings…

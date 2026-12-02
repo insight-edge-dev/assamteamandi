@@ -9,6 +9,7 @@ import {
   SealCheck,
 } from '@phosphor-icons/react/ssr';
 import { ApiError, getCompany } from '../../../lib/api';
+import { demoMark } from '../../../lib/demo-identities';
 import {
   ContactJump,
   ContactOptions,
@@ -86,7 +87,7 @@ export default async function CompanyProfile({ params }: Props) {
                 name={company.publicName}
                 family={family}
                 process={process}
-                logo={logo?.url}
+                logo={demoMark(company) ?? logo?.url}
                 size="lg"
               />
             </span>

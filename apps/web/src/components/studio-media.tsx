@@ -1,4 +1,5 @@
 'use client';
+import { ImageSquare } from '@phosphor-icons/react/ssr';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -180,13 +181,7 @@ export function StudioMedia({ id }: { id: string }) {
   const editable =
     company && ['DRAFT', 'REJECTED', 'APPROVED'].includes(company.status);
   return (
-    <div className="mt-8 border-t border-forest/25 pt-7">
-      <Link
-        href={`/studio/${id}`}
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to company profile
-      </Link>
+    <div className="grid gap-6">
       {!company && !error && (
         <p role="status" className="mt-6">
           Loading your media…
@@ -236,7 +231,8 @@ export function StudioMedia({ id }: { id: string }) {
                   >
                     <h3 className="font-display text-xl">{names[item]}</h3>
                     {shown.length === 0 ? (
-                      <p className="mt-3 text-sm">
+                      <p className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) px-4 py-3 text-sm text-(--ds-text-2)">
+                        <ImageSquare size={18} aria-hidden="true" />
                         No files in this section yet.
                       </p>
                     ) : (
@@ -253,7 +249,7 @@ export function StudioMedia({ id }: { id: string }) {
                                 alt={asset.altText}
                                 width={asset.width ?? 160}
                                 height={asset.height ?? 120}
-                                className="h-28 w-28 rounded-sm border border-forest/20 object-cover"
+                                className="h-28 w-28 rounded-xl border border-(--ds-line) object-cover"
                               />
                             ) : (
                               <a
@@ -441,7 +437,7 @@ export function StudioMedia({ id }: { id: string }) {
             </section>
             <aside
               id="media-upload"
-              className="h-fit border-t-4 border-forest bg-sage p-5 lg:sticky lg:top-6"
+              className="h-fit rounded-2xl border border-(--ds-line) bg-(--ds-canvas) p-5 lg:sticky lg:top-20"
             >
               <h2 className="font-display text-xl">
                 {replacement

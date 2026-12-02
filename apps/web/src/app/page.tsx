@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { demoMark } from '../lib/demo-identities';
 import { Suspense } from 'react';
 import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react/ssr';
 import {
@@ -111,6 +112,7 @@ function Hero({ data }: { data: Showcase }) {
                 name={featured.publicName}
                 family={featured.teaTypes[0]?.slug}
                 process={featured.processingMethods[0]?.slug}
+                logo={demoMark(featured)}
                 size="sm"
               />
               <div className="min-w-0">

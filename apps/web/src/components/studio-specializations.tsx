@@ -103,13 +103,7 @@ export function StudioSpecializations({
     },
   ];
   return (
-    <div className="mt-8 max-w-4xl border-t border-forest/25 pt-7">
-      <Link
-        href={`/studio/${id}`}
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to company profile
-      </Link>
+    <div className="max-w-4xl grid gap-6">
       {!draft && !error && (
         <p role="status" className="mt-6">
           Loading private specializations…

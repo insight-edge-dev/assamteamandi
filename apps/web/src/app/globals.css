@@ -78,6 +78,56 @@
   --ds-shadow-2:
     0 1px 2px rgb(6 40 26 / 5%), 0 12px 32px -16px rgb(6 40 26 / 22%);
   --ds-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /*
+   * S70 semantic accents. Each has one job; do not mix them decoratively.
+   * amber = pending or awaiting review, copper = changes requested,
+   * mint = approved or published, stone = neutral or inactive, ivory = warm surface.
+   */
+  --ds-amber-100: #fbeed8;
+  --ds-amber-500: #c98a2e;
+  --ds-amber-ink: #6a4513;
+  --ds-copper-100: #f7e6db;
+  --ds-copper-500: #b3623a;
+  --ds-copper-ink: #6e3418;
+  --ds-mint-100: #e2f3ea;
+  --ds-mint-500: #3c9a70;
+  --ds-mint-ink: #12513a;
+  --ds-stone-100: #eef1ef;
+  --ds-stone-300: #cdd5d0;
+  --ds-stone-ink: #4e5c55;
+  --ds-ivory: #fbf9f3;
+
+  /* Motion: microinteractions, controls, panels and larger transitions. */
+  --ds-dur-micro: 140ms;
+  --ds-dur-fast: 200ms;
+  --ds-dur-panel: 260ms;
+  --ds-dur-large: 420ms;
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Shared entrance motion, used sparingly for content that appears after loading. */
+@media (prefers-reduced-motion: no-preference) {
+  .ds-rise {
+    animation: ds-rise var(--ds-dur-large) var(--ds-ease) both;
+  }
+
+  .ds-fade {
+    animation: ds-fade var(--ds-dur-fast) var(--ds-ease) both;
+  }
+}
+
+@keyframes ds-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes ds-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 html {

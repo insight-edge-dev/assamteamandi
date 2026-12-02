@@ -18,7 +18,7 @@ const root = '/knowledge';
 const uuid = /^[0-9a-f-]{36}$/i;
 const control =
   'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
-const link = 'underline underline-offset-4';
+const link = 'inline-flex min-h-11 items-center underline underline-offset-4';
 const button = 'min-h-11 bg-forest px-4 text-sm text-paper';
 const statuses = {
   DRAFT: 'Draft',

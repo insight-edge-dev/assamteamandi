@@ -128,8 +128,10 @@ async function prepareApplication(owner: Page, company: string) {
     .selectOption({ label: 'Assam' });
   await owner.getByRole('button', { name: 'Create private draft' }).click();
   await owner.getByRole('link', { name: company, exact: true }).click();
-  await expect(owner).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
-  const studio = new URL(owner.url()).pathname;
+  // Studio opens on the business overview (S70); the profile editor is its base route.
+  await expect(owner).toHaveURL(/\/studio\/[0-9a-f-]{36}\/overview$/);
+  const studio = new URL(owner.url()).pathname.replace(/\/overview$/, '');
+  await owner.goto(`${web}${studio}`);
   await owner
     .getByLabel('Company description')
     .fill('Synthetic tea manufacturer for local workflow verification only.');

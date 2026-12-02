@@ -1,0 +1,67 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+.text {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 46rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+  font-weight: 620;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background: var(--ds-leaf-100);
+  color: var(--ds-forest-800);
+}
+
+.title {
+  font-family: var(--ds-font-brand);
+  font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem);
+  font-stretch: 96%;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.lede {
+  color: var(--ds-text-2);
+  font-size: 0.9688rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.surface {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+}
+
+/* Legacy components open with a top margin meant for the old page flow. */
+.surface > div > :first-child {
+  margin-top: 0;
+}

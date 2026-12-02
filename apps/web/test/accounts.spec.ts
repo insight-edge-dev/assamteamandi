@@ -774,7 +774,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
         await page
           .locator('h1')
           .evaluate((el) => getComputedStyle(el).fontFamily),
-      ).toContain('Outfit Variable');
+      ).toContain('Bricolage Grotesque Variable');
       expect(
         await page
           .locator('body')

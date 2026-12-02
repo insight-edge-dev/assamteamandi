@@ -213,6 +213,33 @@ export async function adminApplicationRequest(
   return response;
 }
 
+/**
+ * Read-only pending total for a review queue the administrator can already
+ * open. Never redirects: any failure returns null so the dashboard can say the
+ * count is unavailable instead of guessing.
+ */
+export async function adminQueueTotal(
+  path:
+    | `applications?${string}`
+    | `changes/${'revisions' | 'contacts'}?${string}`
+    | `media-reviews?${string}`
+    | `product-reviews?${string}`
+    | `rate-reviews?${string}`
+    | `knowledge/articles?${string}`
+    | `verifications?${string}`,
+): Promise<number | null> {
+  try {
+    const session = await browserSession();
+    if (!session) return null;
+    const response = await adminRequest(path, { token: session.accessToken });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { total?: unknown };
+    return typeof body.total === 'number' ? body.total : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function currentAdmin(): Promise<AdminIdentity | null> {
   const session = await browserSession();
   if (!session) return null;

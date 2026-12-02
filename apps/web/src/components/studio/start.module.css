@@ -1,0 +1,176 @@
+.layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.list,
+.form {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+}
+
+.sectionTitle {
+  font-family: var(--ds-font-brand);
+  font-size: 1.125rem;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+}
+
+.note {
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.empty p {
+  max-width: 34ch;
+}
+
+.art {
+  width: 9.5rem;
+  height: auto;
+}
+
+.cards {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.85rem 2.75rem 0.85rem 0.85rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.9rem;
+  transition:
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    background-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+.card:has(.stretch:focus-visible) {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+.stretch:focus-visible {
+  outline: none;
+}
+
+.stretch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--ds-emblem-field);
+  color: var(--ds-gold-400);
+  font-family: var(--ds-font-brand);
+  font-weight: 650;
+}
+
+.cardText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cardText h3 {
+  font-family: var(--ds-font-brand);
+  font-size: 1rem;
+  font-weight: 640;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cardText p {
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+}
+
+.arrow {
+  position: absolute;
+  right: 1rem;
+  color: var(--ds-text-3);
+  transition: transform var(--ds-dur-fast) var(--ds-ease);
+}
+
+.formHead {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.formIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  background: var(--ds-gold-100);
+  color: var(--ds-gold-ink);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 620;
+}
+
+.submit {
+  width: 100%;
+  min-height: 3rem;
+}
+
+@media (max-width: 30rem) {
+  .card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .card > :nth-child(3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 1fr);
+    align-items: start;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    border-color: var(--ds-line-strong);
+    background: var(--ds-canvas);
+  }
+
+  .card:hover .arrow {
+    color: var(--ds-forest-800);
+    transform: translateX(2px);
+  }
+}

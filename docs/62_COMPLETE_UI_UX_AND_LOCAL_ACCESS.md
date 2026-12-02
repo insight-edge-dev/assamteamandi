@@ -150,3 +150,7 @@ Sign-in, registration, verification, recovery, reset, the buyer dashboard and pr
 - an eligibility checklist before contact confirmation.
 
 The security behaviour is unchanged. Web specs, S60 and the new Gate 3 acceptance test passed in both engines. The local demo has no contact-ready supplier, so the eligible contact journey is evidenced by the isolated acceptance run. See [the Gate 3 report](68_S65_GATE_3_BUYER_AUTH_COMPLETION.md).
+
+## S70 session 1 (2 December 2026)
+
+Manufacturer Studio now has its own workspace shell and a real-data Overview at `/studio/[id]/overview`; the business list opens it. Admin has a new shell and a dashboard of real pending counts. Demo suppliers show distinct original SVG marks; this is display-only and the database is unchanged. All suites, the role checks and the width matrix passed. See [the S70 master plan](70_S70_MODERNIZATION_MASTER_PLAN.md) and docs 71–74.

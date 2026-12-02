@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { MapPin, SealCheck } from '@phosphor-icons/react/ssr';
 import { ApiError, getTea, teaPath } from '../../../../../lib/api';
+import { demoMark } from '../../../../../lib/demo-identities';
 import {
   ContactJump,
   ContactOptions,
@@ -111,6 +112,7 @@ export default async function TeaProfile({ params }: Props) {
               <SupplierMark
                 name={tea.supplier.publicName}
                 family={tea.teaType.slug}
+                logo={demoMark(tea.supplier)}
                 size="xs"
               />
               <span>
@@ -187,6 +189,7 @@ export default async function TeaProfile({ params }: Props) {
                 <SupplierMark
                   name={tea.supplier.publicName}
                   family={tea.teaType.slug}
+                  logo={demoMark(tea.supplier)}
                   size="md"
                 />
                 <div className="min-w-0">

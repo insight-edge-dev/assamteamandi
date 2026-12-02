@@ -8,6 +8,7 @@ import {
   SealCheck,
 } from '@phosphor-icons/react/ssr';
 import { teaPath, type Company, type Tea } from '../../lib/api';
+import { demoMark } from '../../lib/demo-identities';
 import styles from './cards.module.css';
 import ds from './ds.module.css';
 
@@ -104,7 +105,7 @@ function markFor(company: Company, size?: 'xs' | 'sm' | 'md' | 'lg') {
       name={company.publicName}
       family={company.teaTypes[0]?.slug}
       process={company.processingMethods[0]?.slug}
-      logo={logoOf(company)}
+      logo={demoMark(company) ?? logoOf(company)}
       size={size}
     />
   );
@@ -342,6 +343,7 @@ export function ProductCard({
           <SupplierMark
             name={tea.supplier.publicName}
             family={tea.teaType.slug}
+            logo={demoMark(tea.supplier)}
             size="xs"
           />
           {tea.supplier.publicName}

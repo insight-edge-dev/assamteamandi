@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { StudioMedia } from '../../../../components/studio-media';
-import { container } from '../../../../components/ui';
+import {
+  StudioPageHeader,
+  StudioSurface,
+} from '../../../../components/studio/page-header';
 
 export const metadata: Metadata = {
   title: 'Media | Manufacturer Studio',
@@ -14,17 +17,16 @@ export default async function Page({
 }) {
   const { id } = await params;
   return (
-    <section className={`${container} py-8 md:py-14`}>
-      <p className="text-sm font-semibold">Manufacturer Studio / Media</p>
-      <h1 className="mt-3 font-display text-4xl tracking-tight md:text-5xl">
-        Show the work behind your tea.
-      </h1>
-      <p className="mt-4 max-w-2xl">
-        Add your own company and product images or brochures. New files stay
-        private until reviewed; approved media remains visible while
-        replacements wait.
-      </p>
-      <StudioMedia id={id} />
-    </section>
+    <>
+      <StudioPageHeader
+        glyph="media"
+        eyebrow="Media and brochures"
+        title="Show the work behind your tea."
+        lede="Add your own company and product images or brochures. New files stay private until reviewed; approved media remains visible while replacements wait."
+      />
+      <StudioSurface>
+        <StudioMedia id={id} />
+      </StudioSurface>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { CatalogEmptyArt } from './studio/illustrations';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
@@ -184,13 +185,7 @@ export function StudioCatalog({
   const editable =
     draft && ['DRAFT', 'REJECTED', 'APPROVED'].includes(draft.status);
   return (
-    <div className="mt-8 border-t border-forest/25 pt-7">
-      <Link
-        href={`/studio/${id}`}
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to company profile
-      </Link>
+    <div className="grid gap-6">
       {!draft && !error && (
         <p role="status" className="mt-6">
           Loading private catalog…
@@ -222,10 +217,13 @@ export function StudioCatalog({
           <div>
             <h2 className="font-display text-2xl">{draft.publicName} teas</h2>
             {products.length === 0 && (
-              <p className="mt-4 text-sm">
-                No teas yet. Add your first product draft with its type and
-                origin.
-              </p>
+              <div className="mt-4 grid justify-items-center gap-2 rounded-2xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) px-4 py-6 text-center text-sm text-(--ds-text-2)">
+                <CatalogEmptyArt className="h-auto w-36" />
+                <p>
+                  No teas yet. Add your first product draft with its type and
+                  origin.
+                </p>
+              </div>
             )}
             <div className="mt-4 divide-y divide-forest/20 border-t border-forest/20">
               {products.map((tea) => {

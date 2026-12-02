@@ -1,13 +1,146 @@
 @import 'tailwindcss';
 @import '../../../../packages/config/ui-theme.css';
 
+/* S70: Admin uses the same design-system palette and type as the Marketplace. */
 @theme {
-  --color-forest: #183f35;
-  --color-leaf: #77a17a;
-  --color-paper: #f6f7f0;
-  --color-sage: #e1ebdd;
-  --color-clay: #c17b48;
-  --color-honey: #f0bd62;
-  --font-sans: 'DM Sans Variable', Arial, sans-serif;
-  --font-display: var(--atm-display);
+  --color-forest: #0a3a24;
+  --color-leaf: #4a9a2c;
+  --color-paper: #f4f7f5;
+  --color-sage: #edf2ee;
+  --color-clay: #b3623a;
+  --color-honey: #efc764;
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+:root {
+  --ds-canvas: #f4f7f5;
+  --ds-surface: #ffffff;
+  --ds-fill: #edf2ee;
+  --ds-fill-strong: #e2e9e4;
+  --ds-line: #dbe3dd;
+  --ds-line-strong: #bccac0;
+  --ds-text: #0c1a13;
+  --ds-text-2: #42534a;
+  --ds-text-3: #5f6f66;
+  --ds-forest-950: #06281a;
+  --ds-forest-900: #0a3a24;
+  --ds-forest-800: #0d4a2d;
+  --ds-forest-700: #145d39;
+  --ds-leaf-600: #2b7a1f;
+  --ds-leaf-500: #4a9a2c;
+  --ds-leaf-200: #cfe6c2;
+  --ds-leaf-100: #e7f3df;
+  --ds-gold-500: #e2b03c;
+  --ds-gold-400: #efc764;
+  --ds-gold-100: #fbf2d8;
+  --ds-gold-ink: #6e5112;
+  --ds-straw-100: #f6efdf;
+  --ds-straw-ink: #6b5729;
+  --ds-bark-100: #f1e8df;
+  --ds-bark-ink: #5b3b22;
+  --ds-on-dark: #f2f7f3;
+  --ds-on-dark-2: #b9cbbf;
+  --ds-focus: #1c6b45;
+  --ds-emblem-field: #014725; /* exact field colour of reverse.png */
+  --ds-font-brand:
+    'Bricolage Grotesque Variable', 'Instrument Sans Variable', system-ui,
+    sans-serif;
+  --ds-font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+  /* Radius rule: controls 10px, cards 16px, panels 24px, chips full. */
+  --ds-r-control: 0.625rem;
+  --ds-r-card: 1rem;
+  --ds-r-panel: 1.5rem;
+  --ds-shadow-1: 0 1px 2px rgb(6 40 26 / 6%);
+  --ds-shadow-2:
+    0 1px 2px rgb(6 40 26 / 5%), 0 12px 32px -16px rgb(6 40 26 / 22%);
+  --ds-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /*
+   * S70 semantic accents. Each has one job; do not mix them decoratively.
+   * amber = pending or awaiting review, copper = changes requested,
+   * mint = approved or published, stone = neutral or inactive, ivory = warm surface.
+   */
+  --ds-amber-100: #fbeed8;
+  --ds-amber-500: #c98a2e;
+  --ds-amber-ink: #6a4513;
+  --ds-copper-100: #f7e6db;
+  --ds-copper-500: #b3623a;
+  --ds-copper-ink: #6e3418;
+  --ds-mint-100: #e2f3ea;
+  --ds-mint-500: #3c9a70;
+  --ds-mint-ink: #12513a;
+  --ds-stone-100: #eef1ef;
+  --ds-stone-300: #cdd5d0;
+  --ds-stone-ink: #4e5c55;
+  --ds-ivory: #fbf9f3;
+
+  /* Motion: microinteractions, controls, panels and larger transitions. */
+  --ds-dur-micro: 140ms;
+  --ds-dur-fast: 200ms;
+  --ds-dur-panel: 260ms;
+  --ds-dur-large: 420ms;
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-size: 0.9375rem;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+/* Legacy side-stripe notices become full bordered notices. */
+.border-l-4 {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 0.75rem;
+}
+
+.font-display {
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.border-l-2 {
+  padding: 0.85rem 1rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+/* Review pages: consistent controls and carded queue lists. */
+#main
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='file']),
+    select,
+    textarea
+  ) {
+  border-color: var(--ds-line-strong);
+  border-radius: 0.7rem;
+  background-color: #fff;
+}
+
+#main :where(button) {
+  border-radius: 0.7rem;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    transform var(--ds-dur-micro) var(--ds-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #main :where(button):active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+#main :where(ul.divide-y) {
+  padding-inline: 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: #fff;
 }

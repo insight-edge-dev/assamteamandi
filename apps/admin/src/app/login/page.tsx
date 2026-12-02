@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { login } from './actions';
 import { adminLoginReady } from '../../lib/admin-session';
@@ -11,13 +12,21 @@ export default async function Login({
   const ready = await adminLoginReady();
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(320px,42%)_1fr]">
-      <section className="flex flex-col justify-between bg-forest px-6 py-8 text-paper sm:px-12 lg:px-16">
+      <section className="flex flex-col justify-between bg-[var(--ds-emblem-field)] px-6 py-8 text-paper sm:px-12 lg:px-16">
         <Link
           href="/"
-          className="font-display text-2xl tracking-tight focus-visible:outline-2 focus-visible:outline-honey"
+          aria-label="Assam Tea Mandi operations"
+          className="inline-grid justify-items-start gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-honey"
         >
-          Assam Tea Mandi
-          <span className="block font-sans text-xs uppercase tracking-[.22em] text-sage">
+          <Image
+            src="/brand/assam-tea-mandi/reverse.png"
+            alt="Assam Tea Mandi"
+            width={404}
+            height={214}
+            priority
+            className="h-auto w-32"
+          />
+          <span className="text-xs font-semibold uppercase tracking-[.22em] text-honey">
             Operations
           </span>
         </Link>
@@ -34,7 +43,7 @@ export default async function Login({
           </p>
         </div>
         <p className="text-sm text-sage">
-          Internal access only · assammandi.com
+          Internal access only · admin.assamteamandi.com
         </p>
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
@@ -76,7 +85,7 @@ export default async function Login({
                 type="email"
                 autoComplete="username"
                 required
-                className="min-h-12 w-full border border-forest/30 bg-white px-3 focus-visible:outline-2 focus-visible:outline-forest"
+                className="min-h-12 w-full rounded-[0.7rem] border border-[var(--ds-line-strong)] bg-white px-3 focus-visible:outline-2 focus-visible:outline-forest"
               />
             </div>
             <div>
@@ -92,12 +101,12 @@ export default async function Login({
                 type="password"
                 autoComplete="current-password"
                 required
-                className="min-h-12 w-full border border-forest/30 bg-white px-3 focus-visible:outline-2 focus-visible:outline-forest"
+                className="min-h-12 w-full rounded-[0.7rem] border border-[var(--ds-line-strong)] bg-white px-3 focus-visible:outline-2 focus-visible:outline-forest"
               />
             </div>
             <button
               disabled={!ready}
-              className="min-h-12 w-full bg-forest px-5 font-semibold text-paper focus-visible:outline-2 focus-visible:outline-clay disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-12 w-full rounded-[0.7rem] bg-forest px-5 font-semibold text-paper focus-visible:outline-2 focus-visible:outline-clay disabled:cursor-not-allowed disabled:opacity-60"
             >
               Sign in to operations
             </button>
@@ -105,7 +114,7 @@ export default async function Login({
           <p className="mt-7 text-sm text-forest/75">
             Need account recovery? Contact your platform operator.{' '}
             <a
-              href="https://assammandi.com"
+              href="https://assamteamandi.com"
               className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-forest"
             >
               Go to marketplace

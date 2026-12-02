@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import '@fontsource-variable/outfit';
 import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/bricolage-grotesque/standard.css';
+import '@fontsource-variable/instrument-sans';
 import './globals.css';
 
 export const metadata: Metadata = {

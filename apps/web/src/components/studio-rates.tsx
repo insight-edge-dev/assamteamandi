@@ -151,13 +151,7 @@ export function StudioRates({
   const editable =
     state && ['DRAFT', 'REJECTED', 'APPROVED'].includes(state.company.status);
   return (
-    <div className="mt-8 border-t border-forest/25 pt-7">
-      <Link
-        href={`/studio/${id}`}
-        className={`text-sm underline underline-offset-4 ${focus}`}
-      >
-        Back to company profile
-      </Link>
+    <div className="grid gap-6">
       {!state && !error && (
         <p role="status" className="mt-6">
           Loading private rates…
