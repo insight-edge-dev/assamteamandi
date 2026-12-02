@@ -609,7 +609,8 @@
 
 .productSpecs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Columns fit their values so long origins do not break mid-word. */
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
   gap: 0.5rem;
   margin-top: 0.35rem;
   padding-top: 0.75rem;
@@ -626,7 +627,8 @@
   margin-top: 0.1rem;
   font-size: 0.8438rem;
   font-weight: 620;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* ---------- Interaction ---------- */
@@ -696,4 +698,18 @@
   .spotlightFoot svg {
     transition: transform 180ms var(--ds-ease);
   }
+}
+
+/* S70: grade chip over illustrative demo artwork. */
+.gradeChip {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.45rem;
+  background: rgb(255 255 255 / 92%);
+  color: var(--ds-text);
+  font-family: var(--ds-font-brand);
+  font-size: 0.875rem;
+  font-weight: 650;
 }

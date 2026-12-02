@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { MapPin, SealCheck } from '@phosphor-icons/react/ssr';
 import { ApiError, getTea, teaPath } from '../../../../../lib/api';
-import { demoMark } from '../../../../../lib/demo-identities';
+import { demoMark, demoTeaArt } from '../../../../../lib/demo-identities';
 import {
   ContactJump,
   ContactOptions,
@@ -54,6 +54,7 @@ export default async function TeaProfile({ params }: Props) {
   if (p.companySlug !== tea.supplier.slug || p.productSlug !== tea.slug)
     permanentRedirect(teaPath(tea));
   const photo = tea.media.find((item) => item.mimeType.startsWith('image/'));
+  const art = photo ? undefined : demoTeaArt(tea);
   const supplierPath = `/companies/${tea.supplier.slug}`;
   const specifications = Object.entries(tea.specifications);
   return (
@@ -81,6 +82,17 @@ export default async function TeaProfile({ params }: Props) {
                 sizes="(min-width: 52rem) 42vw, 100vw"
                 unoptimized
               />
+            ) : art ? (
+              <Image
+                src={art}
+                alt={`Illustration of ${tea.processingMethod?.name ?? ''} ${tea.grade?.name ?? ''} ${tea.teaType.name.toLowerCase()} (demo artwork, not a product photo)`.replace(
+                  /s+/g,
+                  ' ',
+                )}
+                fill
+                sizes="(min-width: 52rem) 42vw, 100vw"
+                unoptimized
+              />
             ) : (
               tea.grade && (
                 <span className={dt.specimenGrade} aria-hidden="true">
@@ -97,7 +109,9 @@ export default async function TeaProfile({ params }: Props) {
             </div>
             {!photo && (
               <figcaption className={dt.specimenNote}>
-                No product photo supplied
+                {art
+                  ? 'Illustrative artwork · not a product photo'
+                  : 'No product photo supplied'}
               </figcaption>
             )}
           </figure>

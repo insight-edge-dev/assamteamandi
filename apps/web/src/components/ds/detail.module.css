@@ -1086,3 +1086,15 @@
       border-color 160ms ease;
   }
 }
+
+/* S70: abstract cover banner for demo supplier profiles. */
+.identity[data-cover] {
+  background:
+    var(--cover) top center / 100% 7rem no-repeat,
+    var(--ds-surface);
+  padding-top: calc(7rem - 2.25rem);
+}
+
+.identity[data-cover]::after {
+  display: none;
+}

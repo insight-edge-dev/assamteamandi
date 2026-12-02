@@ -1,4 +1,5 @@
 import { isProduction } from './api';
+import { demoCoverSlugs, demoTeaArtIds } from './demo-art.generated';
 
 /**
  * S70 demonstration marks for the eight fictional demo suppliers.
@@ -59,4 +60,21 @@ export function demoMark(supplier: { slug: string; isDemo: boolean }) {
   )
     return undefined;
   return `/demo-media/suppliers/${supplier.slug}.svg`;
+}
+
+/**
+ * Illustrative tea artwork (procedural SVG matched to processing and grade)
+ * for demo products without a published photo. Not a product photograph.
+ */
+export function demoTeaArt(tea: { id: string; supplier: { isDemo: boolean } }) {
+  if (!tea.supplier.isDemo || isProduction() || !demoTeaArtIds.has(tea.id))
+    return undefined;
+  return `/demo-media/teas/${tea.id}.svg`;
+}
+
+/** Abstract cover banner for a demo supplier profile. */
+export function demoCover(supplier: { slug: string; isDemo: boolean }) {
+  if (!supplier.isDemo || isProduction() || !demoCoverSlugs.has(supplier.slug))
+    return undefined;
+  return `/demo-media/covers/${supplier.slug}.svg`;
 }

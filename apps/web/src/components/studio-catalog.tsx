@@ -5,10 +5,40 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
 import { AccountError, accountRequest } from '../lib/account-api';
 import type { Taxonomy } from '../lib/api';
-import { button, focus, input } from './ui';
+import {
+  Archive,
+  ImagesSquare,
+  MagnifyingGlass,
+  PaperPlaneTilt,
+  PencilSimple,
+  Plus,
+} from '@phosphor-icons/react/ssr';
+import { Alert } from './ds/form';
+import ds from './ds/ds.module.css';
+import styles from './studio/catalog.module.css';
 
 type Tea = components['schemas']['StudioTeaDto'];
 type Draft = components['schemas']['OrganizationDraftDto'];
+type Media = components['schemas']['StudioMediaDto'];
+type Filter = 'all' | 'draft' | 'review' | 'live' | 'archived';
+
+function filterOf(tea: Tea): Exclude<Filter, 'all'> {
+  if (tea.status === 'ARCHIVED' || tea.status === 'SUSPENDED')
+    return 'archived';
+  if (tea.status === 'IN_REVIEW' || tea.reviewStatus === 'IN_REVIEW')
+    return 'review';
+  if (tea.status === 'APPROVED') return 'live';
+  return 'draft';
+}
+
+function toneFor(label: string) {
+  if (/requested|Archive changes/.test(label)) return 'changes';
+  if (/Submitted|Archive requested/.test(label)) return 'pending';
+  if (label === 'Approved') return 'approved';
+  if (/Rejected/.test(label)) return 'blocked';
+  if (/Archived|Suspended|Withdrawn/.test(label)) return 'inactive';
+  return 'draft';
+}
 
 const reviewLabels = {
   DRAFT: 'Draft',
@@ -59,8 +89,26 @@ export function StudioCatalog({
   const [authRequired, setAuthRequired] = useState(false);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [media, setMedia] = useState<Media[]>([]);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [dirty, setDirty] = useState(false);
+  const [descriptionLength, setDescriptionLength] = useState(0);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   useEffect(() => {
     let active = true;
+    // Photos are optional context; the catalog works without them.
+    accountRequest<Media[]>(`/studio/organizations/${id}/media`)
+      .then((items) => active && setMedia(items))
+      .catch(() => {});
     Promise.all([
       accountRequest<Draft>(`/studio/organizations/${id}`),
       accountRequest<Tea[]>(`/studio/organizations/${id}/products`),
@@ -128,6 +176,8 @@ export function StudioCatalog({
       );
       setSelected(null);
       form.reset();
+      setDirty(false);
+      setDescriptionLength(0);
       setNotice('Tea draft saved.');
     } catch (reason) {
       setAuthRequired(reason instanceof AccountError && reason.status === 401);
@@ -184,49 +234,148 @@ export function StudioCatalog({
   const approvedCompany = draft?.status === 'APPROVED';
   const editable =
     draft && ['DRAFT', 'REJECTED', 'APPROVED'].includes(draft.status);
+  const names = (
+    list: { id: string; name: string }[] | undefined,
+    value: unknown,
+  ) =>
+    (typeof value === 'string' &&
+      list?.find((item) => item.id === value)?.name) ||
+    null;
+  const counts = {
+    all: products.length,
+    draft: products.filter((tea) => filterOf(tea) === 'draft').length,
+    review: products.filter((tea) => filterOf(tea) === 'review').length,
+    live: products.filter((tea) => filterOf(tea) === 'live').length,
+    archived: products.filter((tea) => filterOf(tea) === 'archived').length,
+  };
+  const visible = products.filter(
+    (tea) =>
+      (filter === 'all' || filterOf(tea) === filter) &&
+      (!query.trim() ||
+        tea.title.toLowerCase().includes(query.trim().toLowerCase())),
+  );
+  function edit(tea: Tea | null) {
+    if (dirty && !window.confirm('Discard your unsaved changes to this tea?'))
+      return;
+    setDirty(false);
+    setSelected(tea);
+    setDescriptionLength(tea?.description.length ?? 0);
+    requestAnimationFrame(() =>
+      document.getElementById('tea-editor')?.scrollIntoView({ block: 'start' }),
+    );
+  }
   return (
-    <div className="grid gap-6">
+    <div className={styles.catalog}>
       {!draft && !error && (
-        <p role="status" className="mt-6">
-          Loading private catalog…
-        </p>
+        <div role="status" className={styles.loading}>
+          <span className="sr-only">Loading private catalog…</span>
+          {[0, 1, 2].map((n) => (
+            <i key={n} className={styles.skeletonRow} aria-hidden="true" />
+          ))}
+        </div>
       )}
       {error && (
-        <p
-          role="alert"
-          className="mt-6 border-l-4 border-clay bg-sage p-4 text-sm"
+        <Alert
+          tone="error"
+          title={
+            authRequired
+              ? 'Sign in to manage your catalog'
+              : 'That did not go through'
+          }
+          actions={
+            authRequired ? <Link href="/login">Sign in</Link> : undefined
+          }
         >
-          {error}{' '}
-          {authRequired && (
-            <Link href="/login" className={`underline ${focus}`}>
-              Sign in
-            </Link>
-          )}
-        </p>
+          {error}
+        </Alert>
       )}
-      {notice && (
-        <p
-          role="status"
-          className="mt-6 border-l-4 border-leaf bg-sage p-4 text-sm"
-        >
-          {notice}
-        </p>
-      )}
+      {notice && <Alert tone="success" title={notice} />}
       {draft && (
-        <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.8fr)]">
-          <div>
-            <h2 className="font-display text-2xl">{draft.publicName} teas</h2>
+        <div className={styles.layout}>
+          <section className={styles.listPanel} aria-labelledby="catalog-title">
+            <div className={styles.listHead}>
+              <div>
+                <h2 id="catalog-title" className={styles.panelTitle}>
+                  {draft.publicName} teas
+                </h2>
+                <p className={styles.panelNote}>
+                  {products.length} {products.length === 1 ? 'tea' : 'teas'} ·
+                  each is reviewed separately before publication
+                </p>
+              </div>
+              {editable && (
+                <button
+                  type="button"
+                  className={`${ds.btn} ${ds.secondary}`}
+                  onClick={() => edit(null)}
+                >
+                  <Plus size={16} aria-hidden="true" /> New tea
+                </button>
+              )}
+            </div>
+            {products.length > 0 && (
+              <div className={styles.tools}>
+                <label className={styles.search}>
+                  <MagnifyingGlass size={18} aria-hidden="true" />
+                  <span className="sr-only">Search teas by name</span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search teas"
+                  />
+                </label>
+                <div
+                  className={styles.filters}
+                  role="group"
+                  aria-label="Filter by status"
+                >
+                  {(
+                    [
+                      ['all', 'All'],
+                      ['draft', 'Drafts'],
+                      ['review', 'In review'],
+                      ['live', 'Published'],
+                      ['archived', 'Archived'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                      className={styles.filter}
+                    >
+                      {label} <span>{counts[value]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {products.length === 0 && (
-              <div className="mt-4 grid justify-items-center gap-2 rounded-2xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) px-4 py-6 text-center text-sm text-(--ds-text-2)">
-                <CatalogEmptyArt className="h-auto w-36" />
+              <div className={styles.empty}>
+                <CatalogEmptyArt className={styles.emptyArt} />
                 <p>
                   No teas yet. Add your first product draft with its type and
                   origin.
                 </p>
               </div>
             )}
-            <div className="mt-4 divide-y divide-forest/20 border-t border-forest/20">
-              {products.map((tea) => {
+            {products.length > 0 && visible.length === 0 && (
+              <p className={styles.noMatch} role="status">
+                No teas match this filter.
+              </p>
+            )}
+            {visible.length > 0 && (
+              <div className={styles.columns} aria-hidden="true">
+                <span>Tea</span>
+                <span>Classification</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
+            )}
+            <ul className={styles.rows}>
+              {visible.map((tea) => {
                 const published = tea.status === 'APPROVED';
                 const privateDraft =
                   tea.status === 'DRAFT' || tea.status === 'REJECTED';
@@ -241,210 +390,313 @@ export function StudioCatalog({
                   approvedCompany &&
                   canEdit &&
                   (privateDraft || tea.reviewStatus === 'DRAFT');
+                const label = statusLabel(tea);
+                const type = names(taxonomy?.teaTypes, tea.teaTypeId);
+                const grade = names(taxonomy?.grades, tea.gradeId);
+                const processing = names(
+                  taxonomy?.processingMethods,
+                  tea.processingMethodId,
+                );
+                const origin = names(taxonomy?.regions, tea.originId);
+                const photos = media.filter(
+                  (item) =>
+                    item.productId === tea.id &&
+                    item.category === 'PRODUCT' &&
+                    item.status !== 'RETIRED',
+                );
                 return (
-                  <article key={tea.id} className="py-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-3">
-                      <h3 className="font-display text-xl">{tea.title}</h3>
-                      <span className="text-xs font-semibold uppercase tracking-wide">
-                        {statusLabel(tea)}
+                  <li
+                    key={tea.id}
+                    className={styles.row}
+                    data-selected={selected?.id === tea.id ? '' : undefined}
+                  >
+                    <div className={styles.identity}>
+                      <span
+                        className={styles.thumb}
+                        data-family={type?.toLowerCase().split(' ')[0]}
+                        aria-hidden="true"
+                      >
+                        {grade ?? (type ? type[0] : 'T')}
                       </span>
+                      <div className={styles.identityText}>
+                        <h3>{tea.title}</h3>
+                        <p>{tea.description || 'Description not added yet.'}</p>
+                        <Link
+                          href={`/studio/${id}/media`}
+                          className={styles.photos}
+                        >
+                          <ImagesSquare size={14} aria-hidden="true" />
+                          {photos.length
+                            ? `${photos.length} product ${photos.length === 1 ? 'photo' : 'photos'}`
+                            : 'Add product photos'}
+                        </Link>
+                      </div>
                     </div>
-                    <p className="mt-2 line-clamp-2 text-sm">
-                      {tea.description || 'Description not added yet.'}
-                    </p>
-                    {published && statusLabel(tea) !== 'Approved' && (
-                      <p className="mt-2 text-sm">
-                        The approved listing remains live.
-                      </p>
-                    )}
-                    {tea.reviewReason && (
-                      <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-                        Review reason: {tea.reviewReason}
-                      </p>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-5 text-sm">
+                    <dl className={styles.classes}>
+                      <div>
+                        <dt>Type</dt>
+                        <dd>{type ?? '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Grade</dt>
+                        <dd>{grade ?? 'Not specified'}</dd>
+                      </div>
+                      <div>
+                        <dt>Processing</dt>
+                        <dd>{processing ?? 'Not specified'}</dd>
+                      </div>
+                      <div>
+                        <dt>Origin</dt>
+                        <dd>{origin ?? '—'}</dd>
+                      </div>
+                    </dl>
+                    <div className={styles.status}>
+                      <span className={styles.badge} data-tone={toneFor(label)}>
+                        {label}
+                      </span>
+                      {published && label !== 'Approved' && (
+                        <p className={styles.statusNote}>
+                          The approved listing remains live.
+                        </p>
+                      )}
+                      {tea.reviewReason && (
+                        <p className={styles.reason}>
+                          Review reason: {tea.reviewReason}
+                        </p>
+                      )}
+                    </div>
+                    <div className={styles.actions}>
                       {canEdit && (
                         <button
                           type="button"
-                          className={`underline underline-offset-4 ${focus}`}
-                          onClick={() => setSelected(tea)}
+                          className={styles.action}
+                          onClick={() => edit(tea)}
                           disabled={busy}
                         >
+                          <PencilSimple size={16} aria-hidden="true" />
                           {published ? 'Edit listing' : 'Edit draft'}
                         </button>
                       )}
                       {canSubmit && (
                         <button
                           type="button"
-                          className={`min-h-11 underline underline-offset-4 ${focus}`}
+                          className={`${styles.action} ${styles.primaryAction}`}
                           onClick={() => void requestReview(tea, false)}
                           disabled={busy}
                         >
+                          <PaperPlaneTilt size={16} aria-hidden="true" />
                           Submit for review
                         </button>
                       )}
                       {canEdit && (
                         <button
                           type="button"
-                          className={`underline underline-offset-4 ${focus}`}
+                          className={styles.action}
                           onClick={() => void requestReview(tea, true)}
                           disabled={busy}
                         >
+                          <Archive size={16} aria-hidden="true" />
                           {published ? 'Request archive' : 'Archive draft'}
                         </button>
                       )}
+                      {!canEdit && !canSubmit && (
+                        <span className={styles.locked}>
+                          {reviewing
+                            ? 'Locked while in review'
+                            : 'No actions available'}
+                        </span>
+                      )}
                     </div>
-                  </article>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
+
           {editable && (
             <form
+              id="tea-editor"
               key={selected?.id ?? 'new'}
               onSubmit={save}
-              className="space-y-5 border-t border-forest/25 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+              onInput={() => setDirty(true)}
+              className={styles.editor}
+              aria-labelledby="editor-title"
             >
-              <h2 className="font-display text-2xl">
-                {selected ? 'Edit tea draft' : 'Add a tea draft'}
-              </h2>
+              <div className={styles.editorHead}>
+                <span className={styles.editorIcon} aria-hidden="true">
+                  {selected ? <PencilSimple size={18} /> : <Plus size={18} />}
+                </span>
+                <div>
+                  <h2 id="editor-title" className={styles.panelTitle}>
+                    {selected ? 'Edit tea draft' : 'Add a tea draft'}
+                  </h2>
+                  <p className={styles.panelNote}>
+                    {selected
+                      ? selected.status === 'APPROVED'
+                        ? 'Edits are saved as a private draft; the approved listing stays live until review.'
+                        : 'Saved changes stay private until you submit them for review.'
+                      : 'New teas are private drafts until submitted and approved.'}
+                  </p>
+                </div>
+              </div>
               {!taxonomy && (
-                <p role="status" className="text-sm">
-                  Tea classifications are unavailable. Saving is paused.
-                </p>
+                <Alert
+                  tone="warning"
+                  title="Tea classifications are unavailable. Saving is paused."
+                />
               )}
-              <label className="block text-sm font-semibold">
-                Tea name
-                <input
-                  className={`${input} mt-2`}
-                  name="title"
-                  defaultValue={selected?.title ?? ''}
-                  required
-                  minLength={2}
-                  maxLength={180}
-                />
-              </label>
-              <label className="block text-sm font-semibold">
-                Description
-                <textarea
-                  className={`${input} mt-2 min-h-32`}
-                  name="description"
-                  defaultValue={selected?.description ?? ''}
-                  maxLength={6000}
-                />
-              </label>
-              <label className="block text-sm font-semibold">
-                Tea type
-                <select
-                  className={`${input} mt-2`}
-                  name="teaTypeId"
-                  defaultValue={selected?.teaTypeId ?? ''}
-                  required
-                >
-                  <option value="" disabled>
-                    Choose a type
-                  </option>
-                  {taxonomy?.teaTypes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Origin
-                <select
-                  className={`${input} mt-2`}
-                  name="originId"
-                  defaultValue={selected?.originId ?? ''}
-                  required
-                >
-                  <option value="" disabled>
-                    Choose an origin
-                  </option>
-                  {taxonomy?.regions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Grade (optional)
-                <select
-                  className={`${input} mt-2`}
-                  name="gradeId"
-                  defaultValue={
-                    typeof selected?.gradeId === 'string'
-                      ? selected.gradeId
-                      : ''
-                  }
-                >
-                  <option value="">Not specified</option>
-                  {taxonomy?.grades.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Processing method (optional)
-                <select
-                  className={`${input} mt-2`}
-                  name="processingMethodId"
-                  defaultValue={
-                    typeof selected?.processingMethodId === 'string'
-                      ? selected.processingMethodId
-                      : ''
-                  }
-                >
-                  <option value="">Not specified</option>
-                  {taxonomy?.processingMethods.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold">
-                  Specifications (optional)
-                </legend>
-                {specificationNames.map((name) => (
-                  <label key={name} className="block text-sm">
-                    {name}
-                    <input
-                      className={`${input} mt-1`}
-                      name={`spec-${name}`}
-                      defaultValue={specificationValue(selected, name)}
-                      maxLength={500}
-                    />
-                  </label>
-                ))}
+              <fieldset className={styles.section}>
+                <legend>Identity</legend>
+                <label className={styles.field}>
+                  Tea name
+                  <input
+                    className={ds.input}
+                    name="title"
+                    defaultValue={selected?.title ?? ''}
+                    required
+                    minLength={2}
+                    maxLength={180}
+                  />
+                </label>
+                <label className={styles.field}>
+                  Description
+                  <textarea
+                    className={`${ds.input} ${styles.textarea}`}
+                    name="description"
+                    defaultValue={selected?.description ?? ''}
+                    maxLength={6000}
+                    onInput={(event) =>
+                      setDescriptionLength(event.currentTarget.value.length)
+                    }
+                    aria-describedby="description-count"
+                  />
+                </label>
+                <span id="description-count" className={styles.count}>
+                  {descriptionLength} / 6000 characters
+                </span>
               </fieldset>
-              <button
-                className={`${button} disabled:opacity-60`}
-                disabled={busy || !taxonomy}
-              >
-                {busy ? 'Saving…' : 'Save tea draft'}
-              </button>
-              {selected && (
+              <fieldset className={styles.section}>
+                <legend>Classification</legend>
+                <div className={styles.grid}>
+                  <label className={styles.field}>
+                    Tea type
+                    <select
+                      className={ds.input}
+                      name="teaTypeId"
+                      defaultValue={selected?.teaTypeId ?? ''}
+                      required
+                    >
+                      <option value="" disabled>
+                        Choose a type
+                      </option>
+                      {taxonomy?.teaTypes.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.field}>
+                    Origin
+                    <select
+                      className={ds.input}
+                      name="originId"
+                      defaultValue={selected?.originId ?? ''}
+                      required
+                    >
+                      <option value="" disabled>
+                        Choose an origin
+                      </option>
+                      {taxonomy?.regions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.field}>
+                    Grade (optional)
+                    <select
+                      className={ds.input}
+                      name="gradeId"
+                      defaultValue={
+                        typeof selected?.gradeId === 'string'
+                          ? selected.gradeId
+                          : ''
+                      }
+                    >
+                      <option value="">Not specified</option>
+                      {taxonomy?.grades.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.field}>
+                    Processing method (optional)
+                    <select
+                      className={ds.input}
+                      name="processingMethodId"
+                      defaultValue={
+                        typeof selected?.processingMethodId === 'string'
+                          ? selected.processingMethodId
+                          : ''
+                      }
+                    >
+                      <option value="">Not specified</option>
+                      {taxonomy?.processingMethods.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset className={styles.section}>
+                <legend>Specifications (optional)</legend>
+                <div className={styles.grid}>
+                  {specificationNames.map((name) => (
+                    <label key={name} className={styles.field}>
+                      {name}
+                      <input
+                        className={ds.input}
+                        name={`spec-${name}`}
+                        defaultValue={specificationValue(selected, name)}
+                        maxLength={500}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className={styles.editorFoot}>
+                {dirty && (
+                  <span className={styles.unsaved}>Unsaved changes</span>
+                )}
+                {selected && (
+                  <button
+                    type="button"
+                    onClick={() => edit(null)}
+                    className={`${ds.btn} ${ds.ghost}`}
+                  >
+                    Cancel edit
+                  </button>
+                )}
                 <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className={`ml-4 text-sm underline underline-offset-4 ${focus}`}
+                  className={`${ds.btn} ${ds.primary}`}
+                  disabled={busy || !taxonomy}
                 >
-                  Cancel edit
+                  {busy ? 'Saving…' : 'Save tea draft'}
                 </button>
-              )}
+              </div>
             </form>
           )}
           {!editable && (
-            <p className="text-sm">
+            <Alert tone="info" title="New drafts are unavailable">
               New drafts are unavailable while the company profile is in its
               current publication state.
-            </p>
+            </Alert>
           )}
         </div>
       )}

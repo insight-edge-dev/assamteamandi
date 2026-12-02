@@ -378,6 +378,8 @@ export function DiscoverySkeleton() {
         className={`${ds.container} ${styles.page}`}
         role="status"
         aria-busy="true"
+        // At least one viewport tall so the footer does not jump when results stream in.
+        style={{ minHeight: '100dvh' }}
       >
         <span className="sr-only">Loading listings…</span>
         <div aria-hidden="true" className="grid gap-4">

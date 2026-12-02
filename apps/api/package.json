@@ -25,7 +25,8 @@
     "admin:reprovision": "tsx scripts/admin-grant.ts reprovision",
     "auth:link-existing": "tsx scripts/link-auth-account.ts",
     "auth:jsk-diagnostic": "node --env-file=../../.env --import tsx scripts/jsk-diagnostic.ts",
-    "auth:email-diagnostic": "node --env-file=../../.env --import tsx scripts/email-diagnostic.ts"
+    "auth:email-diagnostic": "node --env-file=../../.env --import tsx scripts/email-diagnostic.ts",
+    "demo:enrich": "tsx scripts/demo-enrich.ts"
   },
   "dependencies": {
     "@assam/config": "workspace:*",

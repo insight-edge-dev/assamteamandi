@@ -68,8 +68,9 @@ function contactProblem(reason: unknown, fallback: string): Problem {
     case 'CONTACT_UNAVAILABLE':
       return {
         tone: 'error',
-        title: 'This supplier is not available for contact',
-        body: 'The supplier, tea or contact method may have been withdrawn or is no longer published.',
+        title: 'Contact unavailable',
+        // Keep the API's exact sentence; the supplier, tea or method may have been withdrawn.
+        body: reason.message,
         action: { href: '/companies', label: 'Browse suppliers' },
       };
     case 'PROFESSIONAL_PROFILE_REQUIRED':

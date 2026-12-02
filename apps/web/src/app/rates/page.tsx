@@ -81,100 +81,109 @@ export default async function Page({
             listed.
           </p>
         </header>
-        <form action="/rates" className={dt.filterBar}>
-          {query.has('company') && (
-            <input name="company" type="hidden" value={query.get('company')!} />
-          )}
-          {query.has('limit') && (
-            <input name="limit" type="hidden" value={query.get('limit')!} />
-          )}
-          <div className={dt.filterFields} data-columns="4">
-            <div className={dt.field}>
-              <label htmlFor="rate-q" className={ds.label}>
-                Search rates
-              </label>
+        {/* With nothing published and no filters applied, a filter form only adds height. */}
+        {(rates.total > 0 || filtered) && (
+          <form action="/rates" className={dt.filterBar}>
+            {query.has('company') && (
               <input
-                id="rate-q"
-                name="q"
-                type="search"
-                defaultValue={query.get('q') ?? ''}
-                maxLength={120}
-                placeholder="Tea, grade or supplier"
-                className={ds.input}
+                name="company"
+                type="hidden"
+                value={query.get('company')!}
               />
-            </div>
-            {choices.map(({ key, label, items }) => (
-              <div key={key} className={dt.field}>
-                <label htmlFor={`rate-${key}`} className={ds.label}>
-                  {label}
+            )}
+            {query.has('limit') && (
+              <input name="limit" type="hidden" value={query.get('limit')!} />
+            )}
+            <div className={dt.filterFields} data-columns="4">
+              <div className={dt.field}>
+                <label htmlFor="rate-q" className={ds.label}>
+                  Search rates
+                </label>
+                <input
+                  id="rate-q"
+                  name="q"
+                  type="search"
+                  defaultValue={query.get('q') ?? ''}
+                  maxLength={120}
+                  placeholder="Tea, grade or supplier"
+                  className={ds.input}
+                />
+              </div>
+              {choices.map(({ key, label, items }) => (
+                <div key={key} className={dt.field}>
+                  <label htmlFor={`rate-${key}`} className={ds.label}>
+                    {label}
+                  </label>
+                  <select
+                    id={`rate-${key}`}
+                    name={key}
+                    defaultValue={query.get(key) ?? ''}
+                    className={ds.input}
+                  >
+                    <option value="">All</option>
+                    {query.has(key) &&
+                      !items?.some((item) => item.slug === query.get(key)) && (
+                        <option value={query.get(key)!}>
+                          {query.get(key)}
+                        </option>
+                      )}
+                    {items?.map((item) => (
+                      <option key={item.id} value={item.slug}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+              <div className={dt.field}>
+                <label htmlFor="rate-priced" className={ds.label}>
+                  Price availability
                 </label>
                 <select
-                  id={`rate-${key}`}
-                  name={key}
-                  defaultValue={query.get(key) ?? ''}
+                  id="rate-priced"
+                  name="priced"
+                  defaultValue={query.get('priced') ?? ''}
                   className={ds.input}
                 >
                   <option value="">All</option>
-                  {query.has(key) &&
-                    !items?.some((item) => item.slug === query.get(key)) && (
-                      <option value={query.get(key)!}>{query.get(key)}</option>
-                    )}
-                  {items?.map((item) => (
-                    <option key={item.id} value={item.slug}>
-                      {item.name}
-                    </option>
-                  ))}
+                  <option value="true">With a price</option>
+                  <option value="false">Request price</option>
                 </select>
               </div>
-            ))}
-            <div className={dt.field}>
-              <label htmlFor="rate-priced" className={ds.label}>
-                Price availability
-              </label>
-              <select
-                id="rate-priced"
-                name="priced"
-                defaultValue={query.get('priced') ?? ''}
-                className={ds.input}
-              >
-                <option value="">All</option>
-                <option value="true">With a price</option>
-                <option value="false">Request price</option>
-              </select>
+              <div className={dt.field}>
+                <label htmlFor="rate-sort" className={ds.label}>
+                  Sort by
+                </label>
+                <select
+                  id="rate-sort"
+                  name="sort"
+                  defaultValue={query.get('sort') ?? 'recent'}
+                  className={ds.input}
+                >
+                  <option value="recent">Last confirmed</option>
+                  <option value="expiring">Expiring first</option>
+                  <option value="price">Price, low to high</option>
+                </select>
+              </div>
             </div>
-            <div className={dt.field}>
-              <label htmlFor="rate-sort" className={ds.label}>
-                Sort by
-              </label>
-              <select
-                id="rate-sort"
-                name="sort"
-                defaultValue={query.get('sort') ?? 'recent'}
-                className={ds.input}
-              >
-                <option value="recent">Last confirmed</option>
-                <option value="expiring">Expiring first</option>
-                <option value="price">Price, low to high</option>
-              </select>
+            <div className={dt.filterActions}>
+              <p className={ds.meta}>
+                Rates are informational. There is no checkout; agree terms
+                directly with the supplier.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {filtered && (
+                  <Link href="/rates" className={`${ds.btn} ${ds.ghost}`}>
+                    Clear
+                  </Link>
+                )}
+                <button type="submit" className={`${ds.btn} ${ds.primary}`}>
+                  Apply filters
+                </button>
+              </div>
             </div>
-          </div>
-          <div className={dt.filterActions}>
-            <p className={ds.meta}>
-              Rates are informational. There is no checkout; agree terms
-              directly with the supplier.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {filtered && (
-                <Link href="/rates" className={`${ds.btn} ${ds.ghost}`}>
-                  Clear
-                </Link>
-              )}
-              <button type="submit" className={`${ds.btn} ${ds.primary}`}>
-                Apply filters
-              </button>
-            </div>
-          </div>
-        </form>
+          </form>
+        )}
         <p role="status" className={dt.statusLine}>
           <strong>{rates.total}</strong> {rates.total === 1 ? 'rate' : 'rates'}{' '}
           found

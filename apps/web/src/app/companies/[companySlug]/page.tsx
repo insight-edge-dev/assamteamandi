@@ -9,7 +9,7 @@ import {
   SealCheck,
 } from '@phosphor-icons/react/ssr';
 import { ApiError, getCompany } from '../../../lib/api';
-import { demoMark } from '../../../lib/demo-identities';
+import { demoCover, demoMark } from '../../../lib/demo-identities';
 import {
   ContactJump,
   ContactOptions,
@@ -66,6 +66,7 @@ export default async function CompanyProfile({ params }: Props) {
   );
   const family = company.teaTypes[0]?.slug;
   const process = company.processingMethods[0]?.slug;
+  const cover = demoCover(company);
   return (
     <div className={ds.root}>
       <div className={`${ds.container} ${dt.page}`}>
@@ -80,6 +81,12 @@ export default async function CompanyProfile({ params }: Props) {
           className={dt.identity}
           data-family={family}
           data-process={process}
+          data-cover={cover ? '' : undefined}
+          style={
+            cover
+              ? ({ '--cover': `url(${cover})` } as React.CSSProperties)
+              : undefined
+          }
         >
           <div className={dt.identityTop}>
             <span className={dt.identityMark}>

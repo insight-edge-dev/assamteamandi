@@ -59,3 +59,28 @@
   - media grid thumbnails;
   - the rate editor.
 - An 8-width matrix for signed-in Studio pages has not been run (see doc 74).
+
+## Session 2 (2 December 2026)
+
+- **Tea catalog management: COMPLETE.** Rebuilt on the real product API.
+  - Search by name and status filters with live counts (All, Drafts, In review, Published, Archived).
+  - A management table from 56 rem wide (tea identity with grade thumbnail, two-line description and a product-photo link with a real count; classification; status badge with review reason; actions). Below 56 rem each tea becomes a card.
+  - Icon actions: Edit, Submit for review, Request or archive. Rows in review are marked "Locked while in review".
+  - A shimmer loading state that is still under reduced motion.
+- **Product editor: COMPLETE.**
+  - Sections: Identity (name, description with a live character count), Classification (type, origin, grade, processing) and Specifications.
+  - Unsaved-change marker and a browser leave warning; switching to another tea while there are unsaved edits asks first.
+  - Save and submit messages appear only after the API confirms.
+  - The editor sits below the table so the table keeps its width.
+  - Every original API call, permission rule and label is unchanged.
+- **Media manager: PARTIAL.**
+  - Assets are now a responsive thumbnail grid (4:3 previews, PDF tiles, status chips).
+  - Upload, replace, reorder, removal and review logic is unchanged and still fails closed.
+  - Not done: a drag-to-reorder interface and an in-page preview dialog.
+- **Evidence and verification: COMPLETE for clarity.**
+  - A two-panel explainer separates Publication approval from Business verification and states that verification is never inferred from publication.
+  - Document handling is unchanged and private.
+- **Company profile, contacts and rates editors: PARTIAL.** They use the scoped design-system restyle from session 1. A deeper section-by-section redesign of the rate editor and profile form is still to do.
+- **Screenshots:**
+  - `tmp/s70/acceptance/studio-catalog-{desktop,mobile}.png` and `tmp/s70/acceptance/studio-media-{desktop,mobile}.png`: a real tea created in the disposable database during S60.
+  - `tmp/s70/studio/`: the demo owners.

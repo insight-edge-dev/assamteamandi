@@ -65,3 +65,36 @@
 .surface > div > :first-child {
   margin-top: 0;
 }
+
+.tracks {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.track {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.9rem;
+  background: var(--ds-surface);
+  color: var(--ds-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.track[data-verify] {
+  border-color: var(--ds-leaf-200);
+  background: var(--ds-leaf-100);
+}
+
+.trackTitle {
+  margin-bottom: 0.2rem;
+  color: var(--ds-text);
+  font-weight: 650;
+}
+
+@media (min-width: 48rem) {
+  .tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

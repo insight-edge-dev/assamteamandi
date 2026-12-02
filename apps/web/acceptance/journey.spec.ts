@@ -240,6 +240,24 @@ async function submitProduct(owner: Page, studio: string, product: string) {
   await expect(
     owner.getByText('Submitted for review', { exact: true }),
   ).toBeVisible();
+  // S70 visual evidence of the populated catalog in the isolated database.
+  const shots = resolve(__dirname, '../../../tmp/s70/acceptance');
+  await mkdir(shots, { recursive: true });
+  const engine = test.info().project.name === 'chromium' ? 'desktop' : 'mobile';
+  if (engine === 'desktop')
+    await owner.setViewportSize({ width: 1440, height: 900 });
+  await owner.evaluate(() => window.scrollTo(0, 0));
+  await owner.screenshot({
+    path: join(shots, `studio-catalog-${engine}.png`),
+    fullPage: true,
+  });
+  await owner.goto(owner.url().replace(/\/teas$/, '/media'));
+  await owner.waitForLoadState('networkidle');
+  await owner.evaluate(() => window.scrollTo(0, 0));
+  await owner.screenshot({
+    path: join(shots, `studio-media-${engine}.png`),
+    fullPage: true,
+  });
 }
 
 test('buyer verifies, supplier earns publication, and an independent reviewer enables protected contact', async ({

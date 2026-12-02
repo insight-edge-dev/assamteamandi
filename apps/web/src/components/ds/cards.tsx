@@ -8,7 +8,7 @@ import {
   SealCheck,
 } from '@phosphor-icons/react/ssr';
 import { teaPath, type Company, type Tea } from '../../lib/api';
-import { demoMark } from '../../lib/demo-identities';
+import { demoMark, demoTeaArt } from '../../lib/demo-identities';
 import styles from './cards.module.css';
 import ds from './ds.module.css';
 
@@ -302,6 +302,7 @@ export function ProductCard({
   heading?: Heading;
 }) {
   const photo = tea.media.find((item) => item.mimeType.startsWith('image/'));
+  const art = photo ? undefined : demoTeaArt(tea);
   return (
     <article className={styles.product}>
       <div
@@ -317,6 +318,24 @@ export function ProductCard({
             sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 45vw, 85vw"
             unoptimized
           />
+        ) : art ? (
+          <>
+            <Image
+              src={art}
+              alt={`Illustration of ${tea.processingMethod?.name ?? ''} ${tea.grade?.name ?? ''} ${tea.teaType.name.toLowerCase()} (demo artwork, not a product photo)`.replace(
+                /\s+/g,
+                ' ',
+              )}
+              fill
+              sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 45vw, 85vw"
+              unoptimized
+            />
+            {tea.grade && (
+              <span className={styles.gradeChip} aria-hidden="true">
+                {tea.grade.name}
+              </span>
+            )}
+          </>
         ) : (
           tea.grade && (
             <span className={styles.grade} aria-hidden="true">

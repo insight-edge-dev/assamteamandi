@@ -1,5 +1,5 @@
 {
-  "version": "s70-1",
+  "version": "s70-2",
   "generated": "2026-12-02",
   "scope": "Local demo display only; isDemo records outside production",
   "suppliers": [
@@ -77,7 +77,221 @@
     }
   ],
   "products": {
-    "status": "pending",
-    "note": "Per-tea artwork not produced in S70 session 1; see docs/70_VISUAL_ASSET_BRIEF.md"
+    "source": "Procedural original SVG (apps/web/scripts/generate-demo-art.mjs); illustrations, not photographs",
+    "items": [
+      {
+        "productId": "4b4046ad-0ddd-48ee-b5e6-0d287b3e7829",
+        "supplier": "tinsukia-tea-exchange",
+        "slug": "breakfast-black-tea",
+        "depicts": "CTC BP",
+        "file": "demo-media/teas/4b4046ad-0ddd-48ee-b5e6-0d287b3e7829.svg"
+      },
+      {
+        "productId": "67637fa5-98da-40a5-a938-15976a7588ca",
+        "supplier": "tezpur-tea-supply",
+        "slug": "breakfast-black-tea",
+        "depicts": "CTC BP",
+        "file": "demo-media/teas/67637fa5-98da-40a5-a938-15976a7588ca.svg"
+      },
+      {
+        "productId": "77c4fadb-3401-45d0-9982-b745927c790f",
+        "supplier": "borpathar-leaf-works",
+        "slug": "breakfast-black-tea",
+        "depicts": "CTC BP",
+        "file": "demo-media/teas/77c4fadb-3401-45d0-9982-b745927c790f.svg"
+      },
+      {
+        "productId": "7f3d7227-c9bd-4ecc-bbb8-76e32d00c644",
+        "supplier": "upper-assam-tea-studio",
+        "slug": "breakfast-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/7f3d7227-c9bd-4ecc-bbb8-76e32d00c644.svg"
+      },
+      {
+        "productId": "adb9e92c-1ddd-434a-956c-dc4255655355",
+        "supplier": "namrup-tea-collective",
+        "slug": "breakfast-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/adb9e92c-1ddd-434a-956c-dc4255655355.svg"
+      },
+      {
+        "productId": "b2db6599-db3b-41da-b52f-4fe146763a33",
+        "supplier": "jorhat-tea-traders",
+        "slug": "breakfast-black-tea",
+        "depicts": "CTC BP",
+        "file": "demo-media/teas/b2db6599-db3b-41da-b52f-4fe146763a33.svg"
+      },
+      {
+        "productId": "389782f8-cf2d-4956-862f-bd8a0f7cc247",
+        "supplier": "sivasagar-leaf-company",
+        "slug": "breakfast-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/389782f8-cf2d-4956-862f-bd8a0f7cc247.svg"
+      },
+      {
+        "productId": "7902f040-712d-4086-afd6-e8a0233c7390",
+        "supplier": "brahmaputra-tea-house",
+        "slug": "breakfast-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/7902f040-712d-4086-afd6-e8a0233c7390.svg"
+      },
+      {
+        "productId": "048f63f4-c8ac-463b-ad46-b512f65f0452",
+        "supplier": "tinsukia-tea-exchange",
+        "slug": "everyday-black-tea",
+        "depicts": "CTC BOP",
+        "file": "demo-media/teas/048f63f4-c8ac-463b-ad46-b512f65f0452.svg"
+      },
+      {
+        "productId": "31130873-7fdf-4a44-aa67-21ba6def25c9",
+        "supplier": "upper-assam-tea-studio",
+        "slug": "everyday-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/31130873-7fdf-4a44-aa67-21ba6def25c9.svg"
+      },
+      {
+        "productId": "6ba5ab70-51b2-417c-8769-f109b2a67696",
+        "supplier": "tezpur-tea-supply",
+        "slug": "everyday-black-tea",
+        "depicts": "CTC BOP",
+        "file": "demo-media/teas/6ba5ab70-51b2-417c-8769-f109b2a67696.svg"
+      },
+      {
+        "productId": "7ed54345-c536-4e16-9a89-cb98728e159e",
+        "supplier": "namrup-tea-collective",
+        "slug": "everyday-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/7ed54345-c536-4e16-9a89-cb98728e159e.svg"
+      },
+      {
+        "productId": "a128819f-afd1-40a3-aad4-60278b7b2818",
+        "supplier": "borpathar-leaf-works",
+        "slug": "everyday-black-tea",
+        "depicts": "CTC BOP",
+        "file": "demo-media/teas/a128819f-afd1-40a3-aad4-60278b7b2818.svg"
+      },
+      {
+        "productId": "ccba37d7-cf2d-48d7-90b7-a9f2f469d4b1",
+        "supplier": "jorhat-tea-traders",
+        "slug": "everyday-black-tea",
+        "depicts": "CTC BOP",
+        "file": "demo-media/teas/ccba37d7-cf2d-48d7-90b7-a9f2f469d4b1.svg"
+      },
+      {
+        "productId": "819fc074-1267-46b7-bc98-b33901ccd96e",
+        "supplier": "sivasagar-leaf-company",
+        "slug": "everyday-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/819fc074-1267-46b7-bc98-b33901ccd96e.svg"
+      },
+      {
+        "productId": "f40bb3be-908a-481f-bfc7-7ce61656ab4c",
+        "supplier": "brahmaputra-tea-house",
+        "slug": "everyday-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/f40bb3be-908a-481f-bfc7-7ce61656ab4c.svg"
+      },
+      {
+        "productId": "2711989d-2af8-4494-b014-381af186f5f2",
+        "supplier": "jorhat-tea-traders",
+        "slug": "select-black-tea",
+        "depicts": "CTC Dust",
+        "file": "demo-media/teas/2711989d-2af8-4494-b014-381af186f5f2.svg"
+      },
+      {
+        "productId": "58d4a4b0-d85d-4806-95fe-98bbff53544e",
+        "supplier": "namrup-tea-collective",
+        "slug": "select-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/58d4a4b0-d85d-4806-95fe-98bbff53544e.svg"
+      },
+      {
+        "productId": "71b66e9f-0890-425d-8371-a587ae307b5d",
+        "supplier": "borpathar-leaf-works",
+        "slug": "select-black-tea",
+        "depicts": "CTC Dust",
+        "file": "demo-media/teas/71b66e9f-0890-425d-8371-a587ae307b5d.svg"
+      },
+      {
+        "productId": "984e1852-f7b6-49f1-9513-45051ea57303",
+        "supplier": "tezpur-tea-supply",
+        "slug": "select-black-tea",
+        "depicts": "CTC Dust",
+        "file": "demo-media/teas/984e1852-f7b6-49f1-9513-45051ea57303.svg"
+      },
+      {
+        "productId": "c2714d05-6d22-46d5-8b28-f77db846f23c",
+        "supplier": "upper-assam-tea-studio",
+        "slug": "select-black-tea",
+        "depicts": "orthodox black whole leaf",
+        "file": "demo-media/teas/c2714d05-6d22-46d5-8b28-f77db846f23c.svg"
+      },
+      {
+        "productId": "d5eee943-bad5-4898-8281-da0cd7313d6a",
+        "supplier": "tinsukia-tea-exchange",
+        "slug": "select-black-tea",
+        "depicts": "CTC Dust",
+        "file": "demo-media/teas/d5eee943-bad5-4898-8281-da0cd7313d6a.svg"
+      },
+      {
+        "productId": "70430e64-3cde-4466-8200-e97c38f5c3fb",
+        "supplier": "sivasagar-leaf-company",
+        "slug": "select-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/70430e64-3cde-4466-8200-e97c38f5c3fb.svg"
+      },
+      {
+        "productId": "c6a09dae-b74f-4e1f-a43f-6dd2b31ffeff",
+        "supplier": "brahmaputra-tea-house",
+        "slug": "select-green-tea",
+        "depicts": "orthodox green whole leaf",
+        "file": "demo-media/teas/c6a09dae-b74f-4e1f-a43f-6dd2b31ffeff.svg"
+      }
+    ]
+  },
+  "covers": {
+    "source": "Procedural original SVG (same generator)",
+    "items": [
+      {
+        "slug": "borpathar-leaf-works",
+        "motif": "factory",
+        "file": "demo-media/covers/borpathar-leaf-works.svg"
+      },
+      {
+        "slug": "brahmaputra-tea-house",
+        "motif": "brand",
+        "file": "demo-media/covers/brahmaputra-tea-house.svg"
+      },
+      {
+        "slug": "jorhat-tea-traders",
+        "motif": "distributor",
+        "file": "demo-media/covers/jorhat-tea-traders.svg"
+      },
+      {
+        "slug": "namrup-tea-collective",
+        "motif": "estate",
+        "file": "demo-media/covers/namrup-tea-collective.svg"
+      },
+      {
+        "slug": "sivasagar-leaf-company",
+        "motif": "botanical",
+        "file": "demo-media/covers/sivasagar-leaf-company.svg"
+      },
+      {
+        "slug": "tezpur-tea-supply",
+        "motif": "logistics",
+        "file": "demo-media/covers/tezpur-tea-supply.svg"
+      },
+      {
+        "slug": "tinsukia-tea-exchange",
+        "motif": "export",
+        "file": "demo-media/covers/tinsukia-tea-exchange.svg"
+      },
+      {
+        "slug": "upper-assam-tea-studio",
+        "motif": "editorial",
+        "file": "demo-media/covers/upper-assam-tea-studio.svg"
+      }
+    ]
   }
 }

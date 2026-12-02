@@ -75,6 +75,17 @@ Open `tmp/local-ui-demo/credentials.json` locally. It is Git-ignored and stored 
   - `node tmp/s70/workspace-matrix.cjs`: Studio and Admin at 8 widths.
   - `node tmp/s70/studio-shots.cjs desktop` (or `mobile`) and `node tmp/s70/admin-shots.cjs desktop` (or `mobile`): screenshots. Leave about a minute between sign-in-heavy scripts.
 
+## Demo content enrichment (optional, local only)
+
+From PowerShell at the repository root, with the demo provisioned, set `$env:NODE_ENV='development'`, `$env:DEPLOYMENT_ENV='development'` and `$env:ASSAM_LOCAL_DEMO='enabled'`, then run:
+
+- `pnpm --filter @assam/api demo:enrich --confirm=ENRICH_LOCAL_DEMO_CONTENT` to enrich the eight demo companies and their 24 teas.
+- `pnpm --filter @assam/api demo:enrich --rollback --confirm=ROLLBACK_LOCAL_DEMO_CONTENT` to undo it.
+
+The script refuses any database other than the S61B demo database and changes only description, capability and specification text.
+
+To regenerate the demo artwork, run `node apps/web/scripts/generate-demo-art.mjs`.
+
 ## Manual acceptance checklist
 
 Use separate browser profiles or private windows when comparing roles. Signing out of one profile is also enough when testing sequentially.

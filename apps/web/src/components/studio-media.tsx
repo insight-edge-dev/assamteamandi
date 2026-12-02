@@ -236,11 +236,11 @@ export function StudioMedia({ id }: { id: string }) {
                         No files in this section yet.
                       </p>
                     ) : (
-                      <ul className="mt-4 space-y-4">
+                      <ul className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                         {shown.map((asset) => (
                           <li
                             key={asset.id}
-                            className="grid min-w-0 gap-4 border-b border-forest/15 pb-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
+                            className="grid min-w-0 content-start gap-3 rounded-2xl border border-(--ds-line) bg-white p-3 transition-shadow duration-200 hover:shadow-[var(--ds-shadow-2)]"
                           >
                             {asset.mimeType.startsWith('image/') ? (
                               <Image
@@ -249,11 +249,11 @@ export function StudioMedia({ id }: { id: string }) {
                                 alt={asset.altText}
                                 width={asset.width ?? 160}
                                 height={asset.height ?? 120}
-                                className="h-28 w-28 rounded-xl border border-(--ds-line) object-cover"
+                                className="aspect-[4/3] h-auto w-full rounded-xl border border-(--ds-line) bg-(--ds-canvas) object-cover"
                               />
                             ) : (
                               <a
-                                className={`inline-flex min-h-12 items-center underline ${focus}`}
+                                className={`flex aspect-[4/3] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) font-semibold underline ${focus}`}
                                 href={`/api/account/studio/organizations/${id}/media/${asset.id}/content`}
                               >
                                 Download PDF
@@ -266,7 +266,7 @@ export function StudioMedia({ id }: { id: string }) {
                               <p className="mt-1 break-all">
                                 {asset.originalFileName}
                               </p>
-                              <p className="mt-1 font-semibold">
+                              <p className="mt-2 inline-flex rounded-full bg-(--ds-fill) px-2.5 py-0.5 text-xs font-semibold capitalize">
                                 {asset.status
                                   .replaceAll('_', ' ')
                                   .toLowerCase()}

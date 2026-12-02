@@ -76,3 +76,41 @@ All results are from real runs on 2 December 2026, against the final builds of t
 - **Assets:** per-tea artwork and supplier covers are pending (doc 70).
 - **Demo text enrichment:** needs an approved database script (doc 73).
 - **Codex:** delegation is pending until the quota resets.
+
+## Session 2 results (2 December 2026)
+
+| Check                                                                   | Result                                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| TypeScript, ESLint, Prettier, web build                                 | Pass                                                             |
+| S60 plus Gate 3 acceptance (with the redesigned catalog)                | 4/4                                                              |
+| Account, auth and marketplace specs (api mode)                          | 80/80                                                            |
+| Fixture-mode specs (Studio product review, rates, Knowledge and others) | 12/12, after fixing one Gate 3 regression                        |
+| Five demo roles and cross-tenant denial; Admin coverage                 | Pass                                                             |
+| Studio and Admin width matrix                                           | 272 checks: no overflow, one h1 per page, no targets under 44 px |
+
+**Gate 3 regression found and fixed:** the "Contact unavailable" alert had replaced the API's exact message. It now shows that message again as its body.
+
+**Performance** (Chromium, local production build; real browser measurements, not Lighthouse):
+
+| Page                               | JS     | All transfer              | DOMContentLoaded | CLS                           |
+| ---------------------------------- | ------ | ------------------------- | ---------------- | ----------------------------- |
+| `/`                                | 152 KB | 1.87 MB (licensed photos) | 342 ms           | 0                             |
+| `/companies`                       | 148 KB | 417 KB                    | 213 ms           | 0.184 before the fix, 0 after |
+| `/companies/namrup-tea-collective` | 166 KB | 410 KB                    | 229 ms           | 0.001                         |
+| `/teas`                            | 148 KB | 478 KB                    | 271 ms           | 0.247 before the fix, 0 after |
+| `/rates`                           | n/a    | n/a                       | n/a              | 0.057                         |
+| `/studio`                          | 220 KB | 457 KB                    | 224 ms           | 0                             |
+
+- **CLS fix:** the footer jumped when streamed results replaced a short skeleton; the skeleton now reserves one viewport of height.
+- **Lighthouse:** not installed locally, so no Lighthouse scores are claimed.
+
+**Marketplace follow-ups fixed:**
+
+- Tea-card values no longer break mid-word.
+- The empty rate directory no longer shows a tall filter form when there is nothing to filter.
+
+**Remaining:**
+
+- Seeded monogram placeholders still appear under Public media; a spec asserts that image.
+- Screen-reader QA with real assistive technology has not been done.
+- Admin review pages have only the session 1 CSS refinements; no table or diff redesign yet.

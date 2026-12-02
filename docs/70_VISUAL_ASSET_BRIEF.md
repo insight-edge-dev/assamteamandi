@@ -38,3 +38,17 @@
 - Claude validates, integrates and tests each result.
 
 **Photorealistic assets:** none were produced, because no generator is available. They stay pending until an authorised tool exists.
+
+## Session 2 additions (manifest s70-2)
+
+- **Generator:** `apps/web/scripts/generate-demo-art.mjs` draws procedural, original SVG and writes `src/lib/demo-art.generated.ts`, so the app only references files that exist. Each product ID seeds its own random layout, so every tea is distinct.
+- **24 tea illustrations** (`demo-media/teas/<productId>.svg`), drawn from each record's processing and grade:
+  - CTC BP: medium granules;
+  - CTC BOP: small granules;
+  - CTC dust: fine particles;
+  - orthodox black: long twisted leaf with occasional golden tips;
+  - orthodox green: flat green leaf.
+- **File size:** 412 KB in total; the largest (dust) is 44 KB uncompressed.
+- **Labelling:** shown as "Illustrative artwork · not a product photo", with alt text describing what is depicted.
+- **8 cover banners** (`demo-media/covers/<slug>.svg`) use each supplier's palette and role motif: factory grid, estate rows, crates, meridians or editorial disc.
+- **Not produced:** gallery photographs, photorealistic images, and dedicated Admin queue illustrations beyond the existing clear-queue art. No image generator is available, and Codex was not called because its quota resets on 3 December 2026 at 22:28.
