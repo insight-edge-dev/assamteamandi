@@ -53,16 +53,16 @@ All are in `tmp/s70/final/` (local, not committed).
 
 ## 4. Tests
 
-| Command                                                                                                                   | Result           |
-| ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `pnpm exec tsc --noEmit`, `eslint`, `prettier --check` (web and admin)                                                    | Pass             |
-| `pnpm --filter @assam/web build`, `pnpm build` in `apps/admin`                                                            | Pass             |
-| `PLAYWRIGHT_UPSTREAM=api pnpm exec playwright test` (accounts, auth, marketplace, Studio media, review and change review) | 84/84            |
-| `PLAYWRIGHT_UPSTREAM=fixture pnpm exec playwright test` (7 fixture specs)                                                 | 12/12            |
-| New `test/studio-rates-visual.spec.ts` (fixture)                                                                          | 2/2              |
-| `pnpm --filter @assam/api test:acceptance` (S60 plus Gate 3, disposable DB)                                               | 4/4              |
-| `pnpm exec playwright test` in `apps/admin`                                                                               | 14/14            |
-| Responsive matrix (368 checks), role isolation, Admin authorization                                                       | Pass (section 5) |
+| Command                                                                                                                                                | Result           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `pnpm exec tsc --noEmit`, `eslint`, `prettier --check` (web and admin)                                                                                 | Pass             |
+| `pnpm --filter @assam/web build`, `pnpm build` in `apps/admin`                                                                                         | Pass             |
+| `PLAYWRIGHT_UPSTREAM=api pnpm exec playwright test` (accounts, auth-s2, marketplace, Studio media, review and change review; rerun on the final build) | 86/86            |
+| `PLAYWRIGHT_UPSTREAM=fixture pnpm exec playwright test` (7 fixture specs)                                                                              | 12/12            |
+| New `test/studio-rates-visual.spec.ts` (fixture)                                                                                                       | 2/2              |
+| `pnpm --filter @assam/api test:acceptance` (S60 plus Gate 3, disposable DB)                                                                            | 4/4              |
+| `pnpm exec playwright test` in `apps/admin`                                                                                                            | 14/14            |
+| Responsive matrix (368 checks), role isolation, Admin authorization                                                                                    | Pass (section 5) |
 
 **Test changes:**
 
