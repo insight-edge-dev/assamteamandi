@@ -221,7 +221,9 @@ function Categories({ data }: { data: Showcase }) {
                 sizes="(min-width: 52rem) 50vw, 100vw"
               />
               <span className={home.tileCount}>
-                {total} {total === 1 ? 'tea' : 'teas'}
+                {total
+                  ? `${total} ${total === 1 ? 'tea' : 'teas'}`
+                  : 'No listings yet'}
               </span>
               <h3>{term.name}</h3>
               <p>{copy.text}</p>

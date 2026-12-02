@@ -169,6 +169,18 @@
   font-size: 0.875rem;
 }
 
+.rowExcerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 46ch;
+  margin-top: 0.1rem;
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .rowStatus {
   display: flex;
   flex-wrap: wrap;
@@ -207,6 +219,16 @@
   font-size: 0.8125rem;
   font-weight: 560;
   white-space: nowrap;
+}
+
+.spec[data-kind='tea'] {
+  background: var(--ds-leaf-100);
+  color: var(--ds-forest-800);
+}
+
+.spec[data-kind='process'] {
+  border: 1px solid var(--ds-line-strong);
+  background: transparent;
 }
 
 .rowCatalog {

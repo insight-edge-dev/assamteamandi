@@ -22,6 +22,18 @@ const statuses = {
   ARCHIVED: 'Archived',
 };
 const units = { KG: 'kg', TONNE: 'tonne' };
+/** "1 tonne", "2 tonnes"; kilograms stay "kg". */
+const unitLabel = (quantity: string, unit: 'KG' | 'TONNE') =>
+  unit === 'TONNE' && Number(quantity) !== 1 ? 'tonnes' : units[unit];
+const statusTone: Record<string, string> = {
+  DRAFT: 'bg-(--ds-fill) text-(--ds-text-2)',
+  IN_REVIEW: 'bg-(--ds-amber-100) text-(--ds-amber-ink)',
+  APPROVED: 'bg-(--ds-mint-100) text-(--ds-mint-ink)',
+  CHANGES_REQUESTED: 'bg-(--ds-copper-100) text-(--ds-copper-ink)',
+  REJECTED: 'bg-(--ds-bark-100) text-(--ds-bark-ink)',
+  EXPIRED: 'bg-(--ds-stone-100) text-(--ds-stone-ink)',
+  ARCHIVED: 'bg-(--ds-stone-100) text-(--ds-stone-ink)',
+};
 const field = `${input} mt-1`;
 const rateGroup =
   'min-w-0 rounded-xl border border-(--ds-line) bg-white p-3.5 sm:p-5';
@@ -286,7 +298,9 @@ export function StudioRates({
                         {tea ?? type ?? 'Tea rate'}
                         {grade && ` · ${grade}`}
                       </h3>
-                      <p className="inline-flex w-fit rounded-full bg-(--ds-fill) px-2.5 py-0.5 text-xs font-semibold">
+                      <p
+                        className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusTone[rate.status] ?? statusTone.DRAFT}`}
+                      >
                         {statuses[rate.status]}
                       </p>
                       {rate.status === 'EXPIRED' && rate.canWithdraw && (
@@ -310,8 +324,11 @@ export function StudioRates({
                             ? 'Request price'
                             : `₹${rate.currentApproved.priceInrPerKg} per kg`}{' '}
                           · MOQ {rate.currentApproved.minimumQuantity}{' '}
-                          {units[rate.currentApproved.minimumUnit]} · Valid{' '}
-                          {rate.currentApproved.validFrom} through{' '}
+                          {unitLabel(
+                            rate.currentApproved.minimumQuantity,
+                            rate.currentApproved.minimumUnit,
+                          )}{' '}
+                          · Valid {rate.currentApproved.validFrom} through{' '}
                           {rate.currentApproved.validUntil}
                         </p>
                       )}
@@ -320,7 +337,8 @@ export function StudioRates({
                         {rate.priceInrPerKg === null
                           ? 'Request price'
                           : `₹${rate.priceInrPerKg} per kg`}{' '}
-                        · MOQ {rate.minimumQuantity} {units[rate.minimumUnit]}
+                        · MOQ {rate.minimumQuantity}{' '}
+                        {unitLabel(rate.minimumQuantity, rate.minimumUnit)}
                       </p>
                       <p>
                         Valid {rate.validFrom} through {rate.validUntil}
@@ -541,7 +559,7 @@ export function StudioRates({
                       Leave blank to show Request price.
                     </span>
                   </label>
-                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-end gap-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-end gap-3 sm:items-start">
                     <label className="block min-w-0 text-sm font-semibold">
                       Minimum quantity
                       <input

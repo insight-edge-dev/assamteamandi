@@ -156,6 +156,9 @@ export function SupplierRow({
           <p className={styles.rowRoles}>
             {company.roles.map((role) => role.name).join(', ')}
           </p>
+          {company.excerpt && (
+            <p className={styles.rowExcerpt}>{company.excerpt}</p>
+          )}
           <p className={styles.rowStatus}>
             <Verification verified={company.verified} quiet />
             {company.isDemo && <DemoTag />}
@@ -168,20 +171,31 @@ export function SupplierRow({
       </p>
       <div className={styles.rowSpecs}>
         {specialties.length ? (
-          specialties.map((term) => (
-            <span key={term.id} className={styles.spec}>
-              {term.name}
-            </span>
-          ))
+          <>
+            {company.teaTypes.map((term) => (
+              <span key={term.id} className={styles.spec} data-kind="tea">
+                {term.name}
+              </span>
+            ))}
+            {company.processingMethods.map((term) => (
+              <span key={term.id} className={styles.spec} data-kind="process">
+                {term.name}
+              </span>
+            ))}
+          </>
         ) : (
           <span className={ds.meta}>Not listed</span>
         )}
       </div>
       <p className={styles.rowCatalog}>
-        <span className={ds.num}>
-          <strong>{company.productCount}</strong>{' '}
-          {company.productCount === 1 ? 'tea' : 'teas'}
-        </span>
+        {company.productCount ? (
+          <span className={ds.num}>
+            <strong>{company.productCount}</strong>{' '}
+            {company.productCount === 1 ? 'tea' : 'teas'}
+          </span>
+        ) : (
+          <span className={ds.meta}>No teas yet</span>
+        )}
         <ArrowRight size={16} aria-hidden="true" />
       </p>
     </article>
