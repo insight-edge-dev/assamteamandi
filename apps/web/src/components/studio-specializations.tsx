@@ -179,9 +179,53 @@ export function StudioSpecializations({
               </button>
             </form>
           ) : (
-            <p className="mt-6 text-sm">
-              These details are locked in the current publication state.
-            </p>
+            <div className="mt-6 grid gap-4">
+              <div className="grid gap-3 sm:grid-cols-3">
+                {groups.map((group) => {
+                  const chosen = group.items.filter((item) =>
+                    group.selected.includes(item.id),
+                  );
+                  return (
+                    <section
+                      key={group.key}
+                      className="rounded-2xl border border-(--ds-line) bg-white p-4"
+                      aria-label={group.heading}
+                    >
+                      <h3 className="text-sm font-semibold text-(--ds-text-2)">
+                        {group.heading}
+                      </h3>
+                      {chosen.length ? (
+                        <ul className="mt-3 flex flex-wrap gap-1.5">
+                          {chosen.map((item) => (
+                            <li
+                              key={item.id}
+                              className="rounded-full bg-(--ds-leaf-100) px-3 py-1 text-sm font-semibold text-(--ds-forest-800)"
+                            >
+                              {item.name}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-3 text-sm text-(--ds-text-3)">
+                          None selected
+                        </p>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-(--ds-line) bg-(--ds-canvas) px-4 py-3 text-sm text-(--ds-text-2)">
+                These details are locked in the current publication state.
+                {draft.status === 'APPROVED' && (
+                  <Link
+                    href={`/studio/${id}/revision`}
+                    className="inline-flex min-h-11 items-center font-semibold text-(--ds-text) underline underline-offset-4"
+                  >
+                    Propose changes through a profile revision
+                  </Link>
+                )}
+              </p>
+            </div>
           )}
         </>
       )}

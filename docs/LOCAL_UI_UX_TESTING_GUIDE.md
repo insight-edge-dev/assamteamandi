@@ -79,6 +79,7 @@ Open `tmp/local-ui-demo/credentials.json` locally. It is Git-ignored and stored 
 
 From PowerShell at the repository root, with the demo provisioned, set `$env:NODE_ENV='development'`, `$env:DEPLOYMENT_ENV='development'` and `$env:ASSAM_LOCAL_DEMO='enabled'`, then run:
 
+- `pnpm --filter @assam/api demo:enrich --dry-run` to preview every change without writing anything.
 - `pnpm --filter @assam/api demo:enrich --confirm=ENRICH_LOCAL_DEMO_CONTENT` to enrich the eight demo companies and their 24 teas.
 - `pnpm --filter @assam/api demo:enrich --rollback --confirm=ROLLBACK_LOCAL_DEMO_CONTENT` to undo it.
 

@@ -113,6 +113,19 @@ async function confirmPhone(page: Page, actor: Identity) {
   return account.id;
 }
 
+/** S70 visual evidence from the disposable database (read-only capture). */
+async function captureAdmin(page: Page, name: string) {
+  const shots = resolve(__dirname, '../../../tmp/s70/acceptance');
+  await mkdir(shots, { recursive: true });
+  const engine = test.info().project.name === 'chromium' ? 'desktop' : 'mobile';
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: join(shots, name + '-' + engine + '.png'),
+    fullPage: true,
+  });
+}
+
 async function newActor(browser: Browser) {
   const context = await browser.newContext({ ...test.info().project.use });
   return context.newPage();
@@ -424,6 +437,7 @@ test('buyer verifies, supplier earns publication, and an independent reviewer en
           owner.getByText(/proposed changes are under review/i),
         ).toBeVisible();
         await reviewer.goto(`${admin}/changes/contacts`);
+        await captureAdmin(reviewer, 'admin-change-queue');
         await reviewer
           .getByRole('link', { name: company, exact: true })
           .click();

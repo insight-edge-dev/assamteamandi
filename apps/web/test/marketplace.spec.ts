@@ -100,10 +100,17 @@ test('supplier profile, public media and product detail preserve contact privacy
   });
   await expect(contactPanel).toBeVisible();
   expect((await contactPanel.boundingBox())!.height).toBeLessThan(300);
-  const logo = page.getByAltText(
-    'Borpathar Leaf Works fictional demo monogram',
-  );
+  // S70: the supplier mark in the profile header must load; the logo is no
+  // longer repeated as a separate gallery item.
+  const logo = page
+    .locator(
+      'header img[src*="/demo-media/suppliers/borpathar-leaf-works.svg"]',
+    )
+    .first();
   await expect(logo).toBeVisible();
+  await expect(
+    page.getByAltText('Borpathar Leaf Works fictional demo monogram'),
+  ).toHaveCount(0);
   await logo.scrollIntoViewIfNeeded();
   await expect
     .poll(() =>

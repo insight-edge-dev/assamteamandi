@@ -213,6 +213,52 @@ export function StudioMedia({ id }: { id: string }) {
                 files are private and never appear on your public profile
                 automatically.
               </p>
+              {(() => {
+                // Empty sections collapse into one panel instead of repeated placeholders.
+                const empty = categories.filter(
+                  (item) =>
+                    !assets.some(
+                      (asset) =>
+                        asset.category === item &&
+                        (asset.status !== 'REJECTED' || asset.reviewStatus),
+                    ),
+                );
+                if (!empty.length) return null;
+                return (
+                  <section
+                    className="mt-6 rounded-2xl border border-dashed border-(--ds-line-strong) bg-(--ds-canvas) p-4"
+                    aria-labelledby="media-empty-title"
+                  >
+                    <h3 id="media-empty-title" className="font-display text-lg">
+                      Not added yet
+                    </h3>
+                    <p className="mt-1 text-sm text-(--ds-text-2)">
+                      {empty.length === categories.length
+                        ? 'No media yet. Choose a section to start your first private upload.'
+                        : 'These sections have no files. Choose one to start an upload.'}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {empty.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          disabled={!editable}
+                          onClick={() => {
+                            setCategory(item);
+                            document
+                              .getElementById('media-upload')
+                              ?.scrollIntoView({ block: 'start' });
+                          }}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-(--ds-line-strong) bg-white px-4 text-sm font-semibold transition-colors duration-200 hover:border-(--ds-forest-800) disabled:opacity-60 ${focus}`}
+                        >
+                          <ImageSquare size={16} aria-hidden="true" />
+                          {names[item]}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })()}
               {categories.map((item) => {
                 const shown = assets
                   .filter(
@@ -224,6 +270,7 @@ export function StudioMedia({ id }: { id: string }) {
                     (a, b) =>
                       a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
                   );
+                if (shown.length === 0) return null;
                 return (
                   <section
                     key={item}

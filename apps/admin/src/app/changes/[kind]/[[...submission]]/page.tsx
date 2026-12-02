@@ -122,35 +122,62 @@ function ReviewDetail({
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <section className="mt-6 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Current and proposed values</h2>
+      <section className="mt-6" aria-labelledby="comparison-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="comparison-title" className="font-display text-xl">
+            Current and proposed values
+          </h2>
+          {item.changes.length > 0 && (
+            <p className="text-sm text-(--ds-text-2)">
+              {item.changes.length}{' '}
+              {item.changes.length === 1 ? 'field changes' : 'fields change'};
+              unchanged fields are not listed
+            </p>
+          )}
+        </div>
         {item.changes.length === 0 && (
           <p className="mt-2 text-sm">
             The submitted fields match the current profile.
           </p>
         )}
-        {item.changes.map((change) => (
-          <div
-            key={change.field}
-            className="border-b border-forest/20 py-4 text-sm"
-          >
-            <h3 className="mb-2 font-semibold">{change.field}</h3>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <dt className="font-semibold">Current</dt>
-                <dd className="whitespace-pre-wrap break-words">
-                  {change.current || 'None'}
-                </dd>
+        {item.changes.length > 0 && (
+          <div className="mt-3 overflow-hidden rounded-2xl border border-(--ds-line) bg-white">
+            <div
+              className="hidden grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-(--ds-line) bg-(--ds-canvas) px-4 py-2 text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase md:grid"
+              aria-hidden="true"
+            >
+              <span>Field</span>
+              <span>Current (approved)</span>
+              <span>Proposed</span>
+            </div>
+            {item.changes.map((change) => (
+              <div
+                key={change.field}
+                className="grid gap-2 border-b border-(--ds-line) px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
+              >
+                <h3 className="font-semibold">{change.field}</h3>
+                <dl className="contents">
+                  <div className="rounded-lg px-3 py-2 text-(--ds-text-2) md:bg-transparent md:p-0">
+                    <dt className="text-xs font-semibold text-(--ds-text-3) md:sr-only">
+                      Current
+                    </dt>
+                    <dd className="break-words whitespace-pre-wrap">
+                      {change.current || 'None'}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-(--ds-mint-500)/40 bg-(--ds-mint-100) px-3 py-2 text-(--ds-mint-ink)">
+                    <dt className="text-xs font-semibold md:sr-only">
+                      Proposed
+                    </dt>
+                    <dd className="font-medium break-words whitespace-pre-wrap">
+                      {change.proposed || 'None'}
+                    </dd>
+                  </div>
+                </dl>
               </div>
-              <div>
-                <dt className="font-semibold">Proposed</dt>
-                <dd className="whitespace-pre-wrap break-words">
-                  {change.proposed || 'None'}
-                </dd>
-              </div>
-            </dl>
+            ))}
           </div>
-        ))}
+        )}
       </section>
       <form
         action={reviewChange.bind(null, kind, item.id)}

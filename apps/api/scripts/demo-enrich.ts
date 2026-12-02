@@ -38,7 +38,11 @@ type Journal = {
   >;
   products: Record<
     string,
-    { description: string; specifications: Record<string, unknown> }
+    {
+      description: string;
+      specifications: Record<string, unknown>;
+      title?: string;
+    }
   >;
 };
 
@@ -150,7 +154,45 @@ type ProductRow = {
 };
 
 /** Text derived only from the record's own type, grade, processing and origin. */
+const prefixes: Record<string, string> = {
+  '5f83d1b0-14a7-4d1c-96cd-119405b4d40f': 'Borpathar',
+  '9f64b21e-3b62-41cb-b5a0-8d5ec2ad8ddd': 'Brahmaputra',
+  'd7a9f236-8766-430c-878c-9a98f8290a5d': 'Jorhat',
+  'dd27c888-01df-4919-be07-68f85311dbdb': 'Namrup',
+  'dc1cbb07-4967-4795-a90f-20e13b9f1211': 'Sivasagar',
+  'c017f923-7477-43bb-9ff4-d5d57778058b': 'Tezpur',
+  '88e64649-0992-4adb-99a9-d442feade568': 'Tinsukia',
+  'f5324789-7657-46f0-a700-00f2a49b8179': 'Upper Assam',
+};
+
+/** Distinct demo title from the stable slug, grade and processing, never the current title. */
+function titleFor(row: ProductRow) {
+  const prefix = prefixes[row.organizationId] ?? 'Demo';
+  const tier = row.slug.startsWith('breakfast')
+    ? 'breakfast'
+    : row.slug.startsWith('everyday')
+      ? 'everyday'
+      : 'select';
+  if (row.processing === 'ctc') {
+    if (row.grade === 'Dust') return `${prefix} Quick-Brew CTC Dust`;
+    if (row.grade === 'BOP') return `${prefix} Everyday CTC BOP`;
+    return `${prefix} Breakfast CTC BP`;
+  }
+  if (row.teaType === 'green')
+    return {
+      breakfast: `${prefix} Morning Green`,
+      everyday: `${prefix} Daily Green Leaf`,
+      select: `${prefix} Select Green Whole Leaf`,
+    }[tier];
+  return {
+    breakfast: `${prefix} Morning Orthodox`,
+    everyday: `${prefix} Classic Orthodox Leaf`,
+    select: `${prefix} Select Orthodox Whole Leaf`,
+  }[tier];
+}
+
 function productPlan(row: ProductRow, supplier: string) {
+  const title = titleFor(row);
   const ctc = row.processing === 'ctc';
   const green = row.teaType === 'green';
   const grade = row.grade ?? 'ungraded';
@@ -170,7 +212,7 @@ function productPlan(row: ProductRow, supplier: string) {
     : green
       ? 'light green tea served without milk'
       : 'full-leaf black tea brewed by the pot';
-  const description = `${row.title} from ${supplier}, shown as ${leaf} from ${row.origin}, suited in principle to ${use}. Demonstration listing: no tasting results, laboratory data, prices or stock are claimed.`;
+  const description = `${title} from ${supplier}, shown as ${leaf} from ${row.origin}, suited in principle to ${use}. Demonstration listing: no tasting results, laboratory data, prices or stock are claimed.`;
   const specifications = {
     ...row.specifications,
     Format: ctc
@@ -187,7 +229,7 @@ function productPlan(row: ProductRow, supplier: string) {
     Availability: 'Demonstration only',
     Storage: 'Cool, dry and away from strong odours',
   };
-  return { description, specifications };
+  return { title, description, specifications };
 }
 
 async function target() {
@@ -261,7 +303,7 @@ async function products(db: Client) {
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-async function enrich(db: Client, name: string) {
+async function enrich(db: Client, name: string, dryRun = false) {
   const journal: Journal = existsSync(journalPath)
     ? (JSON.parse(await readFile(journalPath, 'utf8')) as Journal)
     : { version: 1, database: name, organizations: {}, products: {} };
@@ -315,6 +357,7 @@ async function enrich(db: Client, name: string) {
     for (const row of rows) {
       const plan = productPlan(row, names.get(row.organizationId)!);
       if (
+        row.title === plan.title &&
         row.description === plan.description &&
         same(row.specifications, plan.specifications)
       )
@@ -323,11 +366,25 @@ async function enrich(db: Client, name: string) {
         description: row.description,
         specifications: row.specifications,
       };
+      // Entries journaled before titles were enriched still need the original title.
+      journal.products[row.id]!.title ??= row.title;
       await db.query(
-        'UPDATE "TeaProduct" SET description = $2, specifications = $3 WHERE id = $1',
-        [row.id, plan.description, JSON.stringify(plan.specifications)],
+        'UPDATE "TeaProduct" SET title = $2, description = $3, specifications = $4 WHERE id = $1',
+        [
+          row.id,
+          plan.title,
+          plan.description,
+          JSON.stringify(plan.specifications),
+        ],
       );
-      changes.push(`tea ${row.id} (${row.slug}): description, specifications`);
+      changes.push(
+        `tea ${row.id} (${row.slug}): title, description, specifications`,
+      );
+    }
+    if (dryRun) {
+      // Preview only: discard every planned change and write no journal.
+      await db.query('ROLLBACK');
+      return changes.map((change) => `would change ${change}`);
     }
     // Journal first, then commit: a failed write leaves the database untouched.
     await writeFile(journalPath, JSON.stringify(journal, null, 2), {
@@ -372,12 +429,13 @@ async function rollback(db: Client, name: string) {
     }
     for (const [id, original] of Object.entries(journal.products)) {
       await db.query(
-        'UPDATE "TeaProduct" SET description = $2, specifications = $3 WHERE id = $1 AND "organizationId" = ANY($4::uuid[])',
+        'UPDATE "TeaProduct" SET title = COALESCE($5, title), description = $2, specifications = $3 WHERE id = $1 AND "organizationId" = ANY($4::uuid[])',
         [
           id,
           original.description,
           JSON.stringify(original.specifications),
           organizations.map((org) => org.id),
+          original.title ?? null,
         ],
       );
       notes.push(`restored tea ${id}`);
@@ -400,10 +458,13 @@ async function rollback(db: Client, name: string) {
 async function main() {
   const args = process.argv.slice(2);
   const undo = args.includes('--rollback');
+  const dryRun = args.includes('--dry-run');
   const expected = undo
     ? '--confirm=ROLLBACK_LOCAL_DEMO_CONTENT'
     : '--confirm=ENRICH_LOCAL_DEMO_CONTENT';
-  if (!args.includes(expected)) throw new Error(`Add ${expected} to proceed.`);
+  // A dry run writes nothing, so it needs no confirmation; it still checks every guard.
+  if (!dryRun && !args.includes(expected))
+    throw new Error(`Add ${expected} to proceed (or --dry-run to preview).`);
   const { url, name } = await target();
   const db = new Client({
     connectionString: url,
@@ -411,9 +472,11 @@ async function main() {
   });
   await db.connect();
   try {
-    const notes = undo ? await rollback(db, name) : await enrich(db, name);
+    const notes = undo
+      ? await rollback(db, name)
+      : await enrich(db, name, dryRun);
     process.stdout.write(
-      `${undo ? 'Rollback' : 'Enrichment'} on local demo database ${name}: ${notes.length ? notes.length + ' change(s)' : 'already up to date'}\n` +
+      `${undo ? 'Rollback' : dryRun ? 'Dry run' : 'Enrichment'} on local demo database ${name}: ${notes.length ? notes.length + ' change(s)' : 'already up to date'}\n` +
         notes.map((note) => `  - ${note}\n`).join(''),
     );
   } finally {

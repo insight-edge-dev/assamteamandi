@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { adminApiKey, adminApiPort, adminOrigin } from './admin-fixture';
@@ -360,6 +361,14 @@ test('admin sign-in protects the dashboard and signs out through the server', as
     await page.getByRole('link', { name: change.company }).click();
     await expect(page.getByText('Dibrugarh', { exact: true })).toBeVisible();
     await expect(page.getByText('Guwahati', { exact: true })).toBeVisible();
+    // S70 visual evidence of the field comparison (fixture data only).
+    await page.screenshot({
+      path: resolve(
+        __dirname,
+        `../../../tmp/s70/acceptance/admin-revision-comparison-${test.info().project.name}.png`,
+      ),
+      fullPage: true,
+    });
     await expect(
       page.getByRole('button', { name: 'Approve change' }),
     ).toBeDisabled();

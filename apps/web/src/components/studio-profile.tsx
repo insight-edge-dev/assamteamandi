@@ -3,7 +3,19 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
 import { AccountError, accountRequest } from '../lib/account-api';
-import { button, focus, input } from './ui';
+import {
+  AddressBook,
+  ArrowRight,
+  ImagesSquare,
+  Leaf,
+  LockSimple,
+  PencilSimple,
+  Tag,
+} from '@phosphor-icons/react/ssr';
+import { Alert } from './ds/form';
+import { StatusBadge } from './ds/status';
+import ds from './ds/ds.module.css';
+import styles from './studio/profile.module.css';
 import { StudioReviewStatus } from './studio-review-status';
 
 type Draft = components['schemas']['OrganizationDraftDto'];
@@ -70,172 +82,237 @@ export function StudioProfile({ id }: { id: string }) {
       setBusy(false);
     }
   }
+  const editableProfile = draft && ['DRAFT', 'REJECTED'].includes(draft.status);
+  const related = [
+    {
+      href: `/studio/${id}/specializations`,
+      title: 'Specializations',
+      note: 'Business types, teas and processing',
+      Icon: Tag,
+    },
+    {
+      href: `/studio/${id}/teas`,
+      title: 'Tea catalog',
+      note: 'Products and their review status',
+      Icon: Leaf,
+    },
+    {
+      href: `/studio/${id}/media`,
+      title: 'Media and brochures',
+      note: 'Logo, cover, gallery and PDFs',
+      Icon: ImagesSquare,
+    },
+    {
+      href: `/studio/${id}/contacts`,
+      title: 'Contact methods',
+      note: 'Private destinations for buyers',
+      Icon: AddressBook,
+    },
+  ];
   return (
-    <div className="max-w-3xl">
+    <div className={styles.profile}>
       {!draft && !error && (
-        <p role="status" className="mt-6">
+        <p role="status" className={styles.note}>
           Loading private draft…
         </p>
       )}
       {error && (
-        <p
-          role="alert"
-          className="mt-6 border-l-4 border-clay bg-sage p-4 text-sm"
+        <Alert
+          tone="error"
+          title={
+            authRequired
+              ? 'Sign in to manage this business'
+              : 'That did not go through'
+          }
+          actions={
+            authRequired ? <Link href="/login">Sign in</Link> : undefined
+          }
         >
-          {error}{' '}
-          {authRequired && (
-            <Link href="/login" className={`underline ${focus}`}>
-              Sign in
-            </Link>
-          )}
-        </p>
+          {error}
+        </Alert>
       )}
       {draft && (
         <>
           {draft.status === 'SUSPENDED' && (
-            <p
-              role="status"
-              className="mt-5 border-l-4 border-clay bg-sage p-4 text-sm"
-            >
-              <strong>Company suspended.</strong> Your company is currently
-              hidden from the marketplace and supplier enquiries are
-              unavailable.
-            </p>
+            <Alert tone="warning" title="Company suspended.">
+              Your company is currently hidden from the marketplace and supplier
+              enquiries are unavailable.
+            </Alert>
           )}
           {draft.initialReview && draft.status !== 'SUSPENDED' && (
             <StudioReviewStatus review={draft.initialReview} />
           )}
-          <Link
-            href={`/studio/${id}/teas`}
-            className={`mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-          >
-            Manage tea catalog
-          </Link>
-          {draft.role === 'OWNER' && (
-            <Link
-              href={`/studio/${id}/rates`}
-              className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-            >
-              Manage wholesale rates
-            </Link>
-          )}
-          <Link
-            href={`/studio/${id}/contacts`}
-            className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-          >
-            Contact settings
-          </Link>
-          <Link
-            href={`/studio/${id}/specializations`}
-            className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-          >
-            Business and tea specializations
-          </Link>
-          <Link
-            href={`/studio/${id}/evidence`}
-            className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-          >
-            Evidence and publication
-          </Link>
-          <Link
-            href={`/studio/${id}/media`}
-            className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-          >
-            Media and brochures
-          </Link>
-          {draft.status === 'APPROVED' && (
-            <Link
-              href={`/studio/${id}/revision`}
-              className={`ml-6 mt-6 inline-block text-sm font-semibold underline underline-offset-4 ${focus}`}
-            >
-              Propose profile changes
-            </Link>
-          )}
-          <div className="mt-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-forest/25 pb-4">
-            <h2 className="font-display text-2xl">{draft.publicName}</h2>
-            <span className="text-sm font-semibold">
-              {draft.status} · {draft.role}
-            </span>
+          <div className={styles.head}>
+            <div>
+              <h2 className={styles.name}>{draft.publicName}</h2>
+              <p className={styles.legal}>
+                {draft.legalName} · {draft.city}, {draft.countryCode}
+              </p>
+            </div>
+            <div className={styles.badges}>
+              <StatusBadge status={draft.status} prefix="Publication:" />
+              <span className={styles.role}>
+                {draft.role === 'OWNER' ? 'Owner' : 'Editor'}
+              </span>
+            </div>
           </div>
-          {['DRAFT', 'REJECTED'].includes(draft.status) ? (
-            <form key={draft.id} onSubmit={save} className="mt-6 grid gap-5">
-              <label className="text-sm font-semibold">
-                Public business name
-                <input
-                  className={`${input} mt-2`}
-                  name="publicName"
-                  defaultValue={draft.publicName}
-                  required
-                  minLength={2}
-                  maxLength={180}
-                />
-              </label>
-              <label className="text-sm font-semibold">
-                Registered legal name
-                <input
-                  className={`${input} mt-2`}
-                  name="legalName"
-                  defaultValue={draft.legalName}
-                  required
-                  minLength={2}
-                  maxLength={220}
-                />
-              </label>
-              <label className="text-sm font-semibold">
-                City
-                <input
-                  className={`${input} mt-2`}
-                  name="city"
-                  defaultValue={draft.city}
-                  required
-                  minLength={2}
-                  maxLength={120}
-                />
-              </label>
-              <p className="text-sm">
-                Country: {draft.countryCode}. Region was selected when this
-                draft was created.
-              </p>
-              <label className="text-sm font-semibold">
-                Company description
-                <textarea
-                  className={`${input} mt-2 min-h-36`}
-                  name="description"
-                  defaultValue={draft.description}
-                  maxLength={6000}
-                />
-              </label>
-              <label className="text-sm font-semibold">
-                Capabilities, separated by commas
-                <input
-                  className={`${input} mt-2`}
-                  name="capabilities"
-                  defaultValue={draft.capabilities.join(', ')}
-                  aria-describedby="capability-help"
-                />
-              </label>
-              <p id="capability-help" className="-mt-3 text-xs">
-                List up to 12 specific capabilities, such as orthodox processing
-                or bulk packing.
-              </p>
-              <button
-                className={`${button} w-fit disabled:opacity-60`}
-                disabled={busy}
-              >
-                {busy ? 'Saving…' : 'Save private draft'}
-              </button>
-              {saved && (
-                <p role="status" className="text-sm">
-                  Draft saved.
+
+          {editableProfile ? (
+            <form key={draft.id} onSubmit={save} className={styles.form}>
+              <fieldset className={styles.section}>
+                <legend>Identity and location</legend>
+                <div className={styles.grid}>
+                  <label className={styles.field}>
+                    Public business name
+                    <input
+                      className={ds.input}
+                      name="publicName"
+                      defaultValue={draft.publicName}
+                      required
+                      minLength={2}
+                      maxLength={180}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    Registered legal name
+                    <input
+                      className={ds.input}
+                      name="legalName"
+                      defaultValue={draft.legalName}
+                      required
+                      minLength={2}
+                      maxLength={220}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    City
+                    <input
+                      className={ds.input}
+                      name="city"
+                      defaultValue={draft.city}
+                      required
+                      minLength={2}
+                      maxLength={120}
+                    />
+                  </label>
+                  <p className={styles.hint}>
+                    Country: {draft.countryCode}. Region was selected when this
+                    draft was created.
+                  </p>
+                </div>
+              </fieldset>
+              <fieldset className={styles.section}>
+                <legend>About the business</legend>
+                <label className={styles.field}>
+                  Company description
+                  <textarea
+                    className={`${ds.input} ${styles.textarea}`}
+                    name="description"
+                    defaultValue={draft.description}
+                    maxLength={6000}
+                  />
+                </label>
+                <label className={styles.field}>
+                  Capabilities, separated by commas
+                  <input
+                    className={ds.input}
+                    name="capabilities"
+                    defaultValue={draft.capabilities.join(', ')}
+                    aria-describedby="capability-help"
+                  />
+                </label>
+                <p id="capability-help" className={styles.hint}>
+                  List up to 12 specific capabilities, such as orthodox
+                  processing or bulk packing.
                 </p>
-              )}
+              </fieldset>
+              <div className={styles.actions}>
+                {saved && (
+                  <p role="status" className={styles.saved}>
+                    Draft saved.
+                  </p>
+                )}
+                <button className={`${ds.btn} ${ds.primary}`} disabled={busy}>
+                  {busy ? 'Saving…' : 'Save private draft'}
+                </button>
+              </div>
             </form>
           ) : (
-            <p className="mt-6">
-              Editing is unavailable while this profile is in its current
-              publication state.
-            </p>
+            <>
+              <dl className={styles.sheet}>
+                <div>
+                  <dt>Public business name</dt>
+                  <dd>{draft.publicName}</dd>
+                </div>
+                <div>
+                  <dt>Registered legal name</dt>
+                  <dd>{draft.legalName}</dd>
+                </div>
+                <div>
+                  <dt>Location</dt>
+                  <dd>
+                    {draft.city}, {draft.countryCode}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Public profile address</dt>
+                  <dd>/companies/{draft.slug}</dd>
+                </div>
+                <div className={styles.wide}>
+                  <dt>Company description</dt>
+                  <dd>{draft.description || 'No description saved yet.'}</dd>
+                </div>
+                <div className={styles.wide}>
+                  <dt>Capabilities</dt>
+                  <dd>
+                    {draft.capabilities.length ? (
+                      <ul className={styles.chips}>
+                        {draft.capabilities.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      'None listed'
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <div className={styles.next}>
+                <LockSimple size={18} aria-hidden="true" />
+                <p>
+                  {draft.status === 'APPROVED'
+                    ? 'Your published profile is read-only here. Changes go through a separate review while the current version stays live.'
+                    : draft.status === 'IN_REVIEW'
+                      ? 'Editing is paused while an independent reviewer checks your application.'
+                      : 'Editing is unavailable while this profile is in its current publication state.'}
+                </p>
+                {draft.status === 'APPROVED' && (
+                  <Link
+                    href={`/studio/${id}/revision`}
+                    className={`${ds.btn} ${ds.primary}`}
+                  >
+                    <PencilSimple size={16} aria-hidden="true" /> Propose
+                    profile changes
+                  </Link>
+                )}
+              </div>
+            </>
           )}
+          <nav
+            aria-label="Related business settings"
+            className={styles.related}
+          >
+            {related.map(({ href, title, note, Icon }) => (
+              <Link key={href} href={href} className={styles.card}>
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  <strong>{title}</strong>
+                  <span>{note}</span>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
         </>
       )}
     </div>

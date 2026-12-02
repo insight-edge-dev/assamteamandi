@@ -208,7 +208,10 @@ export default async function CompanyProfile({ params }: Props) {
               <div className={dt.blockHead}>
                 <h2 id="media">Public media</h2>
               </div>
-              <Gallery media={company.media} />
+              {/* The logo already identifies the supplier above; do not repeat it as gallery media. */}
+              <Gallery
+                media={company.media.filter((item) => item.purpose !== 'LOGO')}
+              />
             </section>
           </div>
           <div className={dt.aside}>

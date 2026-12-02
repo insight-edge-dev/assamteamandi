@@ -116,67 +116,113 @@ function rng(seedText) {
 const f = (n) => Math.round(n * 10) / 10;
 
 function teaSvg(tea) {
+  // Catalog-style still life: the tea rests in a shallow ceramic dish on a
+  // softly lit backdrop. Texture follows the record's processing and grade.
   const r = rng(tea.id);
   const W = 500;
   const H = 400;
-  const parts = [];
   const ctc = tea.processing === 'ctc';
   const green = tea.type === 'green';
-  const bg = green ? '#e9efd8' : '#efe4d6';
-  parts.push(`<rect width="${W}" height="${H}" fill="${bg}"/>`);
+  const cx = W / 2;
+  const cy = H * 0.56;
+  const rx = W * 0.36;
+  const ry = H * 0.27;
+  const backdrop = green ? ['#f3f1e6', '#dfe2cc'] : ['#f4ece2', '#e2d3c1'];
+  const defs = [
+    `<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${backdrop[0]}"/><stop offset="1" stop-color="${backdrop[1]}"/></radialGradient>`,
+    `<radialGradient id="dish" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#ece6dc"/><stop offset="1" stop-color="#d4cabb"/></radialGradient>`,
+    `<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>`,
+  ];
+  const parts = [
+    `<rect width="${W}" height="${H}" fill="url(#bg)"/>`,
+    `<ellipse cx="${cx + 8}" cy="${cy + ry * 0.62}" rx="${rx * 1.02}" ry="${ry * 0.42}" fill="#3a2a1a" opacity=".22" filter="url(#soft)"/>`,
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.12}" ry="${ry * 1.12}" fill="url(#dish)"/>`,
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.12}" ry="${ry * 1.12}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>`,
+    `<ellipse cx="${cx}" cy="${cy + 4}" rx="${rx * 0.98}" ry="${ry * 0.95}" fill="${green ? '#d6d2b8' : '#cdbfae'}"/>`,
+  ];
+  // Points inside the dish well, denser toward the centre to read as a heap.
+  const point = () => {
+    const a = r() * Math.PI * 2;
+    const d = Math.pow(r(), 0.7);
+    return [
+      cx + Math.cos(a) * d * rx * 0.8,
+      cy + 2 + Math.sin(a) * d * ry * 0.74,
+    ];
+  };
+  // A shaded base in the tea's own colour so the heap reads as solid, not scattered.
+  const base = ctc
+    ? ['#5a3a1f', '#2a170b']
+    : green
+      ? ['#7d9446', '#4b5f22']
+      : ['#4a2f1a', '#1e1109'];
+  defs.push(
+    `<radialGradient id="heap" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="${base[0]}"/><stop offset="1" stop-color="${base[1]}"/></radialGradient>`,
+    `<filter id="edge" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>`,
+  );
+  parts.push(
+    `<ellipse cx="${cx}" cy="${cy + 2}" rx="${f(rx * 0.8)}" ry="${f(ry * 0.72)}" fill="url(#heap)" filter="url(#edge)"/>`,
+  );
   if (ctc) {
-    const size = tea.grade === 'Dust' ? 1.6 : tea.grade === 'BOP' ? 3.2 : 4.6;
-    const count = tea.grade === 'Dust' ? 2600 : tea.grade === 'BOP' ? 620 : 360;
-    const tones = ['#2a170d', '#3b2213', '#4a2c17', '#5b3a1e', '#6e4825'];
-    // A heap: denser toward the lower centre, with a soft shadow.
-    parts.push(
-      `<ellipse cx="${W / 2}" cy="${H * 0.82}" rx="${W * 0.42}" ry="${H * 0.07}" fill="#000" opacity=".08"/>`,
+    const dust = tea.grade === 'Dust';
+    const size = dust ? 1.5 : tea.grade === 'BOP' ? 3.4 : 5;
+    const count = dust ? 2600 : tea.grade === 'BOP' ? 700 : 420;
+    const tones = ['#2b170c', '#3c2312', '#4d2e17', '#5e3a1d', '#704723'];
+    if (dust) {
+      const paths = tones.map(() => []);
+      for (let i = 0; i < count; i++) {
+        const [x, y] = point();
+        paths[(r() * 5) | 0].push(`M${f(x)} ${f(y)}h0`);
+      }
+      paths.forEach((d, i) =>
+        parts.push(
+          `<path d="${d.join('')}" stroke="${tones[i]}" stroke-width="${f(size * 1.6)}" stroke-linecap="round"/>`,
+        ),
+      );
+    } else {
+      // Shaded granules: one radial gradient per tone, highlight toward the light.
+      tones.forEach((tone, i) =>
+        defs.push(
+          `<radialGradient id="g${i}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#a0703f"/><stop offset=".45" stop-color="${tone}"/><stop offset="1" stop-color="#160b05"/></radialGradient>`,
+        ),
+      );
+      const granules = [];
+      for (let i = 0; i < count; i++) {
+        const [x, y] = point();
+        const s = size * (0.7 + r() * 0.6);
+        granules.push([
+          y,
+          `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(s)}" ry="${f(s * (0.75 + r() * 0.25))}" fill="url(#g${(r() * 5) | 0})"/>`,
+        ]);
+      }
+      granules.sort((a, b) => a[0] - b[0]).forEach(([, g]) => parts.push(g));
+    }
+  } else if (green) {
+    defs.push(
+      '<linearGradient id="leafA" x1="0" x2="1"><stop offset="0" stop-color="#5d7a2c"/><stop offset="1" stop-color="#8fa857"/></linearGradient>',
+      '<linearGradient id="leafB" x1="0" x2="1"><stop offset="0" stop-color="#4f6a24"/><stop offset="1" stop-color="#7d9a45"/></linearGradient>',
     );
-    // One round-capped path per tone keeps hundreds of particles light.
-    const paths = tones.map(() => []);
-    for (let i = 0; i < count; i++) {
-      const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r());
-      const x = W / 2 + Math.cos(a) * d * W * 0.4;
-      const y = H * 0.6 + Math.sin(a) * d * H * 0.26 - (1 - d) * H * 0.12;
-      const len = tea.grade === 'Dust' ? 0 : size * (0.3 + r() * 0.5);
-      const turn = r() * Math.PI;
-      paths[(r() * 5) | 0].push(
-        `M${f(x)} ${f(y)}l${f(Math.cos(turn) * len)} ${f(Math.sin(turn) * len)}`,
+    for (let i = 0; i < 70; i++) {
+      const [x, y] = point();
+      const len = 34 + r() * 26;
+      const w = 6 + r() * 4;
+      const rot = (r() * 360) | 0;
+      const bend = (r() - 0.5) * 10;
+      parts.push(
+        `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})"><path d="M0 0Q${f(len / 2)} ${f(-w + bend)} ${f(len)} 0Q${f(len / 2)} ${f(w + bend)} 0 0Z" fill="url(#leaf${r() < 0.5 ? 'A' : 'B'})"/><path d="M2 0Q${f(len / 2)} ${f(bend / 2)} ${f(len - 2)} 0" stroke="#c3d39a" stroke-width=".9" fill="none" opacity=".8"/></g>`,
       );
     }
-    paths.forEach((d, i) =>
-      parts.push(
-        `<path d="${d.join('')}" stroke="${tones[i]}" stroke-width="${f(size * 1.5)}" stroke-linecap="round" fill="none"/>`,
-      ),
-    );
   } else {
-    const tones = green
-      ? ['#5f7a2e', '#6f8a35', '#7f9a44', '#55702a', '#8aa552']
-      : ['#24150c', '#33200f', '#422914', '#2c1a0e', '#4d3018'];
-    const count = green ? 46 : 70;
-    for (let i = 0; i < count; i++) {
-      const x = 40 + r() * (W - 80);
-      const y = 60 + r() * (H - 120);
-      const len = (green ? 60 : 70) + r() * 50;
-      const rot = (r() * 180) | 0;
-      const bend = (r() - 0.5) * 28;
-      const width = green ? 9 + r() * 6 : 4 + r() * 3;
-      const tone = tones[(r() * 5) | 0];
-      if (green) {
-        parts.push(
-          `<path d="M0 0 Q${f(len / 2)} ${f(-width + bend / 3)} ${f(len)} 0 Q${f(len / 2)} ${f(width + bend / 3)} 0 0Z" fill="${tone}" opacity=".92" transform="translate(${f(x)} ${f(y)}) rotate(${rot})"/>`,
-        );
-      } else {
-        parts.push(
-          `<path d="M0 0 C${f(len * 0.3)} ${f(bend)} ${f(len * 0.6)} ${f(-bend)} ${f(len)} ${f(bend / 2)}" stroke="${tone}" stroke-width="${f(width)}" stroke-linecap="round" fill="none" transform="translate(${f(x)} ${f(y)}) rotate(${rot})"/>`,
-        );
-        // Occasional golden tip on whole-leaf black tea.
-        if (r() < 0.18)
-          parts.push(
-            `<circle cx="0" cy="0" r="${f(width * 0.7)}" fill="#c99a3e" transform="translate(${f(x)} ${f(y)}) rotate(${rot}) translate(${f(len)} ${f(bend / 2)})"/>`,
-          );
-      }
+    const tones = ['#1f120a', '#2c1a0e', '#3a2313', '#462b17'];
+    for (let i = 0; i < 95; i++) {
+      const [x, y] = point();
+      const len = 28 + r() * 30;
+      const rot = (r() * 360) | 0;
+      const bend = (r() - 0.5) * 16;
+      const width = 3.2 + r() * 2.2;
+      const d = `M0 0C${f(len * 0.3)} ${f(bend)} ${f(len * 0.65)} ${f(-bend)} ${f(len)} ${f(bend / 3)}`;
+      parts.push(
+        `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})"><path d="${d}" stroke="${tones[(r() * 4) | 0]}" stroke-width="${f(width)}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#8a5a32" stroke-width="${f(width * 0.3)}" stroke-linecap="round" fill="none" opacity=".55" transform="translate(0 ${f(-width * 0.25)})"/>${r() < 0.2 ? `<circle cx="${f(len)}" cy="${f(bend / 3)}" r="${f(width * 0.65)}" fill="#c8973c"/>` : ''}</g>`,
+      );
     }
   }
   const label = ctc
@@ -184,7 +230,7 @@ function teaSvg(tea) {
     : green
       ? 'Orthodox green'
       : 'Orthodox black';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Illustration of ${label} tea">${parts.join('')}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Illustration of ${label} tea"><defs>${defs.join('')}</defs>${parts.join('')}</svg>\n`;
 }
 
 function coverSvg(slug, p) {
