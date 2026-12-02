@@ -1,13 +1,16 @@
 'use client';
 import { CatalogEmptyArt } from './studio/illustrations';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { components } from '@assam/contracts';
 import { AccountError, accountRequest } from '../lib/account-api';
 import type { Taxonomy } from '../lib/api';
 import {
   Archive,
+  CheckCircle,
+  Eye,
   ImagesSquare,
+  Leaf,
   MagnifyingGlass,
   PaperPlaneTilt,
   PencilSimple,
@@ -21,6 +24,43 @@ type Tea = components['schemas']['StudioTeaDto'];
 type Draft = components['schemas']['OrganizationDraftDto'];
 type Media = components['schemas']['StudioMediaDto'];
 type Filter = 'all' | 'draft' | 'review' | 'live' | 'archived';
+/** Current (possibly unsaved) editor inputs, used only for the private preview. */
+type PreviewValues = {
+  title: string;
+  description: string;
+  teaTypeId: string;
+  originId: string;
+  gradeId: string;
+  processingMethodId: string;
+};
+const emptyPreview: PreviewValues = {
+  title: '',
+  description: '',
+  teaTypeId: '',
+  originId: '',
+  gradeId: '',
+  processingMethodId: '',
+};
+function readPreview(form: HTMLFormElement): PreviewValues {
+  const values = new FormData(form);
+  const text = (key: keyof PreviewValues) => String(values.get(key) ?? '');
+  return {
+    title: text('title'),
+    description: text('description'),
+    teaTypeId: text('teaTypeId'),
+    originId: text('originId'),
+    gradeId: text('gradeId'),
+    processingMethodId: text('processingMethodId'),
+  };
+}
+function tintFor(typeName: string | null) {
+  const name = typeName?.toLowerCase() ?? '';
+  if (name.includes('green')) return 'green';
+  if (name.includes('white')) return 'white';
+  if (name.includes('oolong')) return 'oolong';
+  if (name) return 'black';
+  return 'none';
+}
 
 function filterOf(tea: Tea): Exclude<Filter, 'all'> {
   if (tea.status === 'ARCHIVED' || tea.status === 'SUSPENDED')
@@ -94,6 +134,12 @@ export function StudioCatalog({
   const [filter, setFilter] = useState<Filter>('all');
   const [dirty, setDirty] = useState(false);
   const [descriptionLength, setDescriptionLength] = useState(0);
+  const [preview, setPreview] = useState<PreviewValues>(emptyPreview);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // The form is keyed by the selected tea; read its fresh defaults once mounted.
+    if (formRef.current) setPreview(readPreview(formRef.current));
+  }, [selected, draft]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -176,6 +222,7 @@ export function StudioCatalog({
       );
       setSelected(null);
       form.reset();
+      setPreview(readPreview(form));
       setDirty(false);
       setDescriptionLength(0);
       setNotice('Tea draft saved.');
@@ -517,8 +564,13 @@ export function StudioCatalog({
             <form
               id="tea-editor"
               key={selected?.id ?? 'new'}
+              ref={formRef}
               onSubmit={save}
-              onInput={() => setDirty(true)}
+              onInput={(event) => {
+                setDirty(true);
+                setPreview(readPreview(event.currentTarget));
+              }}
+              onChange={(event) => setPreview(readPreview(event.currentTarget))}
               className={styles.editor}
               aria-labelledby="editor-title"
             >
@@ -545,135 +597,236 @@ export function StudioCatalog({
                   title="Tea classifications are unavailable. Saving is paused."
                 />
               )}
-              <fieldset className={styles.section}>
-                <legend>Identity</legend>
-                <label className={styles.field}>
-                  Tea name
-                  <input
-                    className={ds.input}
-                    name="title"
-                    defaultValue={selected?.title ?? ''}
-                    required
-                    minLength={2}
-                    maxLength={180}
-                  />
-                </label>
-                <label className={styles.field}>
-                  Description
-                  <textarea
-                    className={`${ds.input} ${styles.textarea}`}
-                    name="description"
-                    defaultValue={selected?.description ?? ''}
-                    maxLength={6000}
-                    onInput={(event) =>
-                      setDescriptionLength(event.currentTarget.value.length)
-                    }
-                    aria-describedby="description-count"
-                  />
-                </label>
-                <span id="description-count" className={styles.count}>
-                  {descriptionLength} / 6000 characters
-                </span>
-              </fieldset>
-              <fieldset className={styles.section}>
-                <legend>Classification</legend>
-                <div className={styles.grid}>
-                  <label className={styles.field}>
-                    Tea type
-                    <select
-                      className={ds.input}
-                      name="teaTypeId"
-                      defaultValue={selected?.teaTypeId ?? ''}
-                      required
-                    >
-                      <option value="" disabled>
-                        Choose a type
-                      </option>
-                      {taxonomy?.teaTypes.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={styles.field}>
-                    Origin
-                    <select
-                      className={ds.input}
-                      name="originId"
-                      defaultValue={selected?.originId ?? ''}
-                      required
-                    >
-                      <option value="" disabled>
-                        Choose an origin
-                      </option>
-                      {taxonomy?.regions.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={styles.field}>
-                    Grade (optional)
-                    <select
-                      className={ds.input}
-                      name="gradeId"
-                      defaultValue={
-                        typeof selected?.gradeId === 'string'
-                          ? selected.gradeId
-                          : ''
-                      }
-                    >
-                      <option value="">Not specified</option>
-                      {taxonomy?.grades.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={styles.field}>
-                    Processing method (optional)
-                    <select
-                      className={ds.input}
-                      name="processingMethodId"
-                      defaultValue={
-                        typeof selected?.processingMethodId === 'string'
-                          ? selected.processingMethodId
-                          : ''
-                      }
-                    >
-                      <option value="">Not specified</option>
-                      {taxonomy?.processingMethods.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </fieldset>
-              <fieldset className={styles.section}>
-                <legend>Specifications (optional)</legend>
-                <div className={styles.grid}>
-                  {specificationNames.map((name) => (
-                    <label key={name} className={styles.field}>
-                      {name}
+              <nav className={styles.sectionNav} aria-label="Editor sections">
+                {[
+                  [
+                    'tea-identity',
+                    'Identity',
+                    preview.title.trim().length >= 2,
+                  ],
+                  [
+                    'tea-classification',
+                    'Classification',
+                    Boolean(preview.teaTypeId && preview.originId),
+                  ],
+                  ['tea-specifications', 'Specifications', null],
+                ].map(([href, label, done]) => (
+                  <a
+                    key={String(href)}
+                    href={`#${href}`}
+                    className={styles.sectionLink}
+                  >
+                    {done ? (
+                      <CheckCircle
+                        size={16}
+                        weight="fill"
+                        className={styles.sectionDone}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className={styles.sectionDot} aria-hidden="true" />
+                    )}
+                    {String(label)}
+                    {done !== null && (
+                      <span className="sr-only">
+                        {done
+                          ? ' (required fields complete)'
+                          : ' (required fields to complete)'}
+                      </span>
+                    )}
+                  </a>
+                ))}
+              </nav>
+              <div className={styles.editorBody}>
+                <div className={styles.editorFields}>
+                  <fieldset id="tea-identity" className={styles.section}>
+                    <legend>Identity</legend>
+                    <p className={styles.sectionHelp}>
+                      The name and description buyers read on the tea page.
+                    </p>
+                    <label className={styles.field}>
+                      <span className={styles.labelRow}>
+                        Tea name
+                        <span className={styles.req} aria-hidden="true">
+                          Required
+                        </span>
+                      </span>
                       <input
                         className={ds.input}
-                        name={`spec-${name}`}
-                        defaultValue={specificationValue(selected, name)}
-                        maxLength={500}
+                        name="title"
+                        defaultValue={selected?.title ?? ''}
+                        required
+                        minLength={2}
+                        maxLength={180}
                       />
                     </label>
-                  ))}
+                    <label className={styles.field}>
+                      Description
+                      <textarea
+                        className={`${ds.input} ${styles.textarea}`}
+                        name="description"
+                        defaultValue={selected?.description ?? ''}
+                        maxLength={6000}
+                        onInput={(event) =>
+                          setDescriptionLength(event.currentTarget.value.length)
+                        }
+                        aria-describedby="description-count"
+                      />
+                    </label>
+                    <span id="description-count" className={styles.count}>
+                      {descriptionLength} / 6000 characters
+                    </span>
+                  </fieldset>
+                  <fieldset id="tea-classification" className={styles.section}>
+                    <legend>Classification</legend>
+                    <p className={styles.sectionHelp}>
+                      Used for marketplace filters. Type and origin are
+                      required.
+                    </p>
+                    <div className={styles.grid}>
+                      <label className={styles.field}>
+                        <span className={styles.labelRow}>
+                          Tea type
+                          <span className={styles.req} aria-hidden="true">
+                            Required
+                          </span>
+                        </span>
+                        <select
+                          className={ds.input}
+                          name="teaTypeId"
+                          defaultValue={selected?.teaTypeId ?? ''}
+                          required
+                        >
+                          <option value="" disabled>
+                            Choose a type
+                          </option>
+                          {taxonomy?.teaTypes.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.labelRow}>
+                          Origin
+                          <span className={styles.req} aria-hidden="true">
+                            Required
+                          </span>
+                        </span>
+                        <select
+                          className={ds.input}
+                          name="originId"
+                          defaultValue={selected?.originId ?? ''}
+                          required
+                        >
+                          <option value="" disabled>
+                            Choose an origin
+                          </option>
+                          {taxonomy?.regions.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        Grade (optional)
+                        <select
+                          className={ds.input}
+                          name="gradeId"
+                          defaultValue={
+                            typeof selected?.gradeId === 'string'
+                              ? selected.gradeId
+                              : ''
+                          }
+                        >
+                          <option value="">Not specified</option>
+                          {taxonomy?.grades.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        Processing method (optional)
+                        <select
+                          className={ds.input}
+                          name="processingMethodId"
+                          defaultValue={
+                            typeof selected?.processingMethodId === 'string'
+                              ? selected.processingMethodId
+                              : ''
+                          }
+                        >
+                          <option value="">Not specified</option>
+                          {taxonomy?.processingMethods.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </fieldset>
+                  <fieldset id="tea-specifications" className={styles.section}>
+                    <legend>Specifications (optional)</legend>
+                    <p className={styles.sectionHelp}>
+                      Add only what you can stand behind. Leave anything unknown
+                      blank.
+                    </p>
+                    <div className={styles.grid}>
+                      {specificationNames.map((name) => (
+                        <label key={name} className={styles.field}>
+                          {name}
+                          <input
+                            className={ds.input}
+                            name={`spec-${name}`}
+                            defaultValue={specificationValue(selected, name)}
+                            maxLength={500}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 </div>
-              </fieldset>
+                <TeaPreview
+                  values={preview}
+                  company={draft.publicName}
+                  typeName={names(taxonomy?.teaTypes, preview.teaTypeId)}
+                  origin={names(taxonomy?.regions, preview.originId)}
+                  grade={names(taxonomy?.grades, preview.gradeId)}
+                  processing={names(
+                    taxonomy?.processingMethods,
+                    preview.processingMethodId,
+                  )}
+                  photo={
+                    selected
+                      ? media.find(
+                          (item) =>
+                            item.category === 'PRODUCT' &&
+                            item.productId === selected.id &&
+                            item.mimeType.startsWith('image/') &&
+                            !['REJECTED', 'RETIRED'].includes(item.status),
+                        )
+                      : undefined
+                  }
+                  orgId={id}
+                />
+              </div>
               <div className={styles.editorFoot}>
-                {dirty && (
-                  <span className={styles.unsaved}>Unsaved changes</span>
-                )}
+                <span
+                  className={styles.unsaved}
+                  data-state={dirty ? 'dirty' : 'clean'}
+                  aria-live="polite"
+                >
+                  {dirty
+                    ? 'Unsaved changes'
+                    : selected
+                      ? 'No unsaved changes'
+                      : 'Nothing saved yet'}
+                </span>
                 {selected && (
                   <button
                     type="button"
@@ -701,5 +854,86 @@ export function StudioCatalog({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Private, local-only preview of the marketplace tea card built from the
+ * editor's current inputs. Nothing here is fetched from or sent to a public
+ * route; the photo, when present, uses the owner-only Studio media route.
+ */
+function TeaPreview({
+  values,
+  company,
+  typeName,
+  origin,
+  grade,
+  processing,
+  photo,
+  orgId,
+}: {
+  values: PreviewValues;
+  company: string;
+  typeName: string | null;
+  origin: string | null;
+  grade: string | null;
+  processing: string | null;
+  photo: Media | undefined;
+  orgId: string;
+}) {
+  const title = values.title.trim();
+  const description = values.description.trim();
+  return (
+    <aside className={styles.preview} aria-labelledby="tea-preview-title">
+      <div className={styles.previewHead}>
+        <Eye size={16} aria-hidden="true" />
+        <h3 id="tea-preview-title">Card preview</h3>
+        <span className={styles.previewBadge}>Private</span>
+      </div>
+      <article
+        className={styles.previewCard}
+        aria-label="Preview of how this tea card could appear after approval"
+      >
+        <div className={styles.previewArt} data-tint={tintFor(typeName)}>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- owner-only private media route
+            <img
+              src={`/api/account/studio/organizations/${orgId}/media/${photo.id}/content`}
+              alt=""
+            />
+          ) : (
+            <Leaf size={40} weight="duotone" aria-hidden="true" />
+          )}
+        </div>
+        <div className={styles.previewBody}>
+          <p className={styles.previewEyebrow}>
+            {[typeName ?? 'Tea type', grade].filter(Boolean).join(' · ')}
+          </p>
+          <p
+            className={styles.previewTitle}
+            data-empty={title ? undefined : ''}
+          >
+            {title || 'Untitled tea'}
+          </p>
+          <p className={styles.previewCompany}>{company}</p>
+          <p
+            className={styles.previewText}
+            data-empty={description ? undefined : ''}
+          >
+            {description || 'Your description will appear here.'}
+          </p>
+          {(origin || processing) && (
+            <ul className={styles.previewChips} aria-label="Classification">
+              {origin && <li>{origin}</li>}
+              {processing && <li>{processing}</li>}
+            </ul>
+          )}
+        </div>
+      </article>
+      <p className={styles.previewNote}>
+        Built from your unsaved inputs on this device. Buyers see the card only
+        after approval{photo ? '' : ', with photos from approved media'}.
+      </p>
+    </aside>
   );
 }
