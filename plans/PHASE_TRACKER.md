@@ -14,6 +14,32 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S74.1 final UI/UX completion, 3 December 2026.
+  - **Routes recomposed:** tea-type and region landings (editorial band, counts ledger, sibling navigation), account recovery and reset (recovery panel), and Admin login and unauthorized (shared operations frame).
+  - **Rate and article detail:** verified with labelled synthetic fixtures, covering populated, restricted, empty and error states. Article detail gained a facts rail; both routes gained contextual 404s.
+  - **Visual review fixes:**
+    - region band text clipping;
+    - "Region" kicker;
+    - duplicate city and region on rate detail;
+    - Studio overview empty-area collapse on phones;
+    - Admin phone header height.
+  - **Accessibility:**
+    - focus return after closing the new-business form, previously racy;
+    - Admin kicker contrast.
+  - **Performance:** the directory filter was profiled across 7 runs. Same-page link prefetching was the cause; disabling it cut the median click-to-settled time from 2,987 ms to 1,318 ms.
+  - **Verified on the final build:**
+    - lint, format and typecheck;
+    - API unit 100/100 and integration 95/95;
+    - Admin 16 passed, 2 skipped; web fixture 17 passed, 3 skipped; web API-mode 86/86;
+    - S60 plus Gate 3 4/4;
+    - 8-width matrix: 640 checks with 0 overflow, 0 missing `h1`, 0 clipped text and 4 targets at 40–41 px;
+    - contrast: 0 failures in 5,183 elements;
+    - keyboard 38/38;
+    - five-role, cross-tenant and Admin authorization checks.
+  - **Codex** remains unavailable: the configured `gpt-5.5` is rejected for this ChatGPT account. All work is Claude's.
+  - **Open:** no NVDA or JAWS pass; Lighthouse not run; one intermittent acceptance failure not root-caused; API integration suites are order-dependent.
+  - **Not owner-approved;** the approval pack is in doc 83, section 11. Local only.
+  - See docs/83_S74_1_FINAL_UI_UX_ACCEPTANCE.md.
 - S74 full-platform UI/UX rollout, 3 December 2026.
   - **Marketplace:** the directory, catalog, Knowledge Hub and rates use full-bleed editorial bands. Tea detail gets fixed alt text, de-duplicated specifications and real "More from {supplier}" teas.
   - **Studio:** plain workspace titles on every route; evidence and verification as three numbered steps; a profile-changes workspace with a "Currently live" rail.
