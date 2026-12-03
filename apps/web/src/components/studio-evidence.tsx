@@ -143,7 +143,7 @@ export function StudioEvidence({ id }: { id: string }) {
     company?.role === 'OWNER' &&
     ['DRAFT', 'REJECTED', 'APPROVED'].includes(company.status);
   return (
-    <div className="max-w-4xl grid gap-6">
+    <div className="grid gap-5">
       {!company && !error && (
         <p role="status" className="mt-6">
           Loading private evidence…
@@ -175,29 +175,47 @@ export function StudioEvidence({ id }: { id: string }) {
           {company.initialReview && (
             <StudioReviewStatus review={company.initialReview} />
           )}
-          <div className="mt-8 border-b border-forest/20 pb-5">
-            <h2 className="font-display text-2xl">{company.publicName}</h2>
-            <p className="mt-2 text-sm font-semibold uppercase tracking-wide">
-              {company.status.replaceAll('_', ' ')}
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-(--ds-line) pb-5">
+            <div className="grid gap-1">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-(--ds-forest-700)">
+                Business
+              </p>
+              <h2 className="font-display text-2xl font-semibold">
+                {company.publicName}
+              </h2>
+            </div>
+            <p className="inline-flex items-center gap-2 text-xs font-semibold text-(--ds-text-3)">
+              Publication status
+              <span
+                className={`rounded-full px-2.5 py-1 text-[0.6875rem] font-bold tracking-wider ${company.status === 'APPROVED' ? 'bg-(--ds-mint-100) text-(--ds-mint-ink)' : company.status === 'IN_REVIEW' ? 'bg-(--ds-amber-100) text-(--ds-amber-ink)' : 'bg-(--ds-fill) text-(--ds-text-2)'}`}
+              >
+                {company.status.replaceAll('_', ' ')}
+              </span>
             </p>
-            <p className="mt-3 max-w-2xl text-sm">
+            <p className="w-full max-w-2xl text-sm text-(--ds-text-2)">
               Accepted file formats: PDF, JPEG or PNG, up to 10 MB each.
               Documents are kept private and are never published with your
               company profile.
             </p>
           </div>
-          <div className="grid gap-8 py-7 md:grid-cols-2">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-(--ds-forest-700)">
+            Step 1 · Private documents
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
             {evidenceCategories.map(([kind, label]) => (
-              <section key={kind} className="border-t border-forest/25 pt-5">
-                <h3 className="font-display text-xl">{label}</h3>
+              <section
+                key={kind}
+                className="grid content-start gap-4 rounded-2xl border border-(--ds-line) bg-white p-5 sm:p-6"
+              >
+                <h3 className="font-display text-lg font-semibold">{label}</h3>
                 {assets.filter((asset) => asset.kind === kind).length ? (
-                  <ul className="mt-4 space-y-3 text-sm">
+                  <ul className="space-y-2 text-sm">
                     {assets
                       .filter((asset) => asset.kind === kind)
                       .map((asset) => (
                         <li
                           key={asset.id}
-                          className="border-l-2 border-leaf pl-3"
+                          className="rounded-xl border-l-4 border-(--ds-leaf-500) bg-(--ds-canvas) px-3 py-2"
                         >
                           <span className="block break-all font-semibold">
                             {asset.originalFileName}
@@ -210,11 +228,13 @@ export function StudioEvidence({ id }: { id: string }) {
                       ))}
                   </ul>
                 ) : (
-                  <p className="mt-4 text-sm">No document uploaded yet.</p>
+                  <p className="rounded-xl border border-dashed border-(--ds-line-strong) px-3 py-4 text-sm text-(--ds-text-2)">
+                    No document uploaded yet.
+                  </p>
                 )}
                 {editable && (
                   <form
-                    className="mt-5 space-y-3"
+                    className="space-y-3"
                     onSubmit={(event) => void upload(event, kind)}
                   >
                     <label className="block text-sm font-semibold">
@@ -236,19 +256,29 @@ export function StudioEvidence({ id }: { id: string }) {
             ))}
           </div>
           {company.role === 'OWNER' && (
-            <StudioVerification id={id} assets={assets} />
+            <section className="grid content-start gap-4 rounded-2xl border border-(--ds-line) bg-white p-5 sm:p-6">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-(--ds-forest-700)">
+                Step 2 · Optional business verification
+              </p>
+              <StudioVerification id={id} assets={assets} />
+            </section>
           )}
           {editable ? (
-            <div className="border-t border-forest/25 pt-6">
-              <h3 className="font-display text-xl">Submit for review</h3>
-              <p className="mt-2 max-w-2xl text-sm">
+            <div className="grid content-start gap-4 rounded-2xl border border-(--ds-line) bg-white p-5 sm:p-6 border-(--ds-forest-800)">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-(--ds-forest-700)">
+                Step 3 · Publication review
+              </p>
+              <h3 className="font-display text-xl font-semibold">
+                Submit for review
+              </h3>
+              <p className="max-w-2xl text-sm text-(--ds-text-2)">
                 Both document categories, a complete company description,
                 business category and tea specialization are required.
                 Submission never grants a verification badge.
               </p>
               <button
                 type="button"
-                className={`${button} mt-5`}
+                className={`${button} justify-self-start`}
                 disabled={busy}
                 onClick={() => void submit()}
               >

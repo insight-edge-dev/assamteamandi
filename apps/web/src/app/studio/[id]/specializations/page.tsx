@@ -22,8 +22,8 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="specializations"
-        eyebrow="Specializations"
-        title="Tell buyers what you do."
+        eyebrow="Business"
+        title="Specializations"
         lede="Choose the business categories and tea work that accurately describe your company. These selections remain private until approval."
       />
       <StudioSurface>

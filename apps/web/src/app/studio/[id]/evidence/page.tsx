@@ -3,7 +3,6 @@ import { StudioEvidence } from '../../../../components/studio-evidence';
 import {
   ReviewTracks,
   StudioPageHeader,
-  StudioSurface,
 } from '../../../../components/studio/page-header';
 
 export const metadata: Metadata = {
@@ -20,14 +19,12 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="evidence"
-        eyebrow="Evidence and verification"
-        title="Prepare for a careful review."
+        eyebrow="Trust"
+        title="Evidence and verification"
         lede="Business documents stay private. Submitting sends the company or proposed changes to review; it never publishes them automatically."
       />
       <ReviewTracks />
-      <StudioSurface>
-        <StudioEvidence id={id} />
-      </StudioSurface>
+      <StudioEvidence id={id} />
     </>
   );
 }

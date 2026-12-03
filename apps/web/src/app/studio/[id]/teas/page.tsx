@@ -19,7 +19,7 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="teas"
-        eyebrow="Tea catalog"
+        eyebrow="Catalog"
         title="Tea catalog"
         lede="Every tea is a private draft until it is submitted and approved. Approved listings stay live while a revision is reviewed."
       />

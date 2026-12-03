@@ -178,72 +178,82 @@ export function Discovery({
   const facetCount = active.filter((a) => facetNames.includes(a.key)).length;
   return (
     <div className={ds.root}>
+      <header className={styles.band}>
+        <div className={`${ds.container} ${styles.bandInner}`}>
+          <nav aria-label="Breadcrumb">
+            <ol className={styles.crumbs}>
+              <li>
+                <Link href="/">Home</Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page">{config.crumb}</li>
+            </ol>
+          </nav>
+          <div className={styles.head}>
+            <span className={styles.kicker}>
+              {config.crumb === 'Companies'
+                ? 'Supplier directory'
+                : config.crumb === 'Teas'
+                  ? 'Tea catalog'
+                  : config.crumb}
+            </span>
+            <h1 id="discovery-title" className={styles.title}>
+              {config.title}
+            </h1>
+            <p className={styles.lede}>{config.lede}</p>
+          </div>
+          <form
+            action={path}
+            method="get"
+            role="search"
+            className={styles.searchBar}
+          >
+            <Hidden query={query} except={['q', 'page']} />
+            <MagnifyingGlass size={20} aria-hidden="true" />
+            <label htmlFor={config.search.id} className="sr-only">
+              {config.search.label}
+            </label>
+            <input
+              id={config.search.id}
+              name="q"
+              type="search"
+              maxLength={120}
+              defaultValue={query.get('q') ?? ''}
+              placeholder={config.search.placeholder}
+            />
+            <button type="submit" className={`${ds.btn} ${ds.primary}`}>
+              Search
+            </button>
+          </form>
+          <nav aria-label={config.quick.title} className={styles.quick}>
+            <Link
+              href={hrefFor(path, query, config.quick.name)}
+              className={ds.chip}
+              aria-current={!query.get(config.quick.name) ? 'true' : undefined}
+            >
+              {config.quick.allLabel ?? 'All'}
+            </Link>
+            {config.quick.options.map((option) => (
+              <Link
+                key={option.slug}
+                href={hrefFor(path, query, config.quick.name, option.slug)}
+                className={ds.chip}
+                aria-current={
+                  query.get(config.quick.name) === option.slug
+                    ? 'true'
+                    : undefined
+                }
+              >
+                {option.name}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
       <section
         className={`${ds.container} ${styles.page}`}
         aria-labelledby="discovery-title"
       >
-        <nav aria-label="Breadcrumb">
-          <ol className={styles.crumbs}>
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">{config.crumb}</li>
-          </ol>
-        </nav>
-        <div className={styles.head}>
-          <h1 id="discovery-title" className={ds.displayL}>
-            {config.title}
-          </h1>
-          <p className={ds.lede}>{config.lede}</p>
-        </div>
-        <form
-          action={path}
-          method="get"
-          role="search"
-          className={styles.searchBar}
-        >
-          <Hidden query={query} except={['q', 'page']} />
-          <MagnifyingGlass size={20} aria-hidden="true" />
-          <label htmlFor={config.search.id} className="sr-only">
-            {config.search.label}
-          </label>
-          <input
-            id={config.search.id}
-            name="q"
-            type="search"
-            maxLength={120}
-            defaultValue={query.get('q') ?? ''}
-            placeholder={config.search.placeholder}
-          />
-          <button type="submit" className={`${ds.btn} ${ds.primary}`}>
-            Search
-          </button>
-        </form>
-        <nav aria-label={config.quick.title} className={styles.quick}>
-          <Link
-            href={hrefFor(path, query, config.quick.name)}
-            className={ds.chip}
-            aria-current={!query.get(config.quick.name) ? 'true' : undefined}
-          >
-            {config.quick.allLabel ?? 'All'}
-          </Link>
-          {config.quick.options.map((option) => (
-            <Link
-              key={option.slug}
-              href={hrefFor(path, query, config.quick.name, option.slug)}
-              className={ds.chip}
-              aria-current={
-                query.get(config.quick.name) === option.slug
-                  ? 'true'
-                  : undefined
-              }
-            >
-              {option.name}
-            </Link>
-          ))}
-        </nav>
-
         <div className={styles.layout}>
           <aside
             className={styles.facetsDesktop}

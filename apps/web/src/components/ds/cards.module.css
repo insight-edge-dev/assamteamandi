@@ -608,7 +608,7 @@
   padding: 0.9rem 1rem 1rem;
 }
 
-.productBody h3 {
+.productBody :is(h2, h3) {
   font-size: 1.0625rem;
   font-weight: 650;
   line-height: 1.25;

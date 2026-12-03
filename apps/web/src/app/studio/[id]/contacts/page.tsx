@@ -19,8 +19,8 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="contacts"
-        eyebrow="Contact methods"
-        title="A direct way to connect."
+        eyebrow="Business"
+        title="Contact methods"
         lede="Contact destinations stay private. A new or changed channel needs review before buyers can use it."
       />
       <StudioSurface>

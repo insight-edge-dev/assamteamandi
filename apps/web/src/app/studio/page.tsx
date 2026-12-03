@@ -16,7 +16,7 @@ export default async function Page() {
       <StudioPageHeader
         glyph="applications"
         eyebrow="Manufacturer Studio"
-        title="Bring your tea business to the marketplace."
+        title="Your businesses"
         lede="Manage the businesses linked to your account, or start a private draft. A profile appears publicly only after review and approval."
       />
       <StudioStart regions={regions} businessRoles={taxonomy?.roles ?? []} />

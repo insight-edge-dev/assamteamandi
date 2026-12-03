@@ -1098,3 +1098,15 @@
 .identity[data-cover]::after {
   display: none;
 }
+
+/* S74: related teas from the same supplier on the tea detail page. */
+.relatedTeas {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .relatedTeas {
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  }
+}

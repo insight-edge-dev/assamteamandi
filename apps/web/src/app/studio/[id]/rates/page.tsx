@@ -23,7 +23,7 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="rates"
-        eyebrow="Wholesale rates"
+        eyebrow="Catalog"
         title="Wholesale rates"
         lede="Prepare private quotes in INR per kilogram and submit them for review."
       />

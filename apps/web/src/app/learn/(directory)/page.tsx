@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react/ssr';
-import { Crumbs, dt, EmptyBlock } from '../../../components/ds/detail';
+import { dt, EmptyBlock } from '../../../components/ds/detail';
 import { hrefFor } from '../../../components/ds/discovery';
 import ds from '../../../components/ds/ds.module.css';
 import { KnowledgeArticleCard } from '../../../components/knowledge-card';
 import { Unavailable } from '../../../components/ui';
+import { EditorialBand } from '../../../components/marketplace/editorial-band';
 import {
   ApiError,
   getKnowledgeArticles,
@@ -62,79 +63,82 @@ export default async function Page({
   ];
   return (
     <div className={ds.root}>
+      <EditorialBand
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Knowledge Hub' }]}
+        kicker="Knowledge Hub"
+        title="Tea Knowledge Hub"
+        lede={description}
+        photo="green"
+      />
       <section className={`${ds.container} ${dt.page}`}>
-        <Crumbs
-          items={[{ label: 'Home', href: '/' }, { label: 'Knowledge Hub' }]}
-        />
-        <header className={dt.header}>
-          <h1>Tea Knowledge Hub</h1>
-          <p className={ds.lede}>{description}</p>
-        </header>
-        <form action="/learn" className={dt.filterBar}>
-          {query.get('limit') && (
-            <input name="limit" type="hidden" value={query.get('limit')!} />
-          )}
-          <div className={dt.filterFields} data-columns="3">
-            <div className={dt.field}>
-              <label htmlFor="learn-q" className={ds.label}>
-                Search articles
-              </label>
-              <input
-                id="learn-q"
-                name="q"
-                type="search"
-                maxLength={120}
-                defaultValue={query.get('q') ?? ''}
-                placeholder="Grades, processing, sourcing…"
-                className={ds.input}
-              />
-            </div>
-            {options.map(({ name, label, terms }) => {
-              const selected = query.get(name) ?? '';
-              return (
-                <div key={name} className={dt.field}>
-                  <label htmlFor={`learn-${name}`} className={ds.label}>
-                    {label}
-                  </label>
-                  <select
-                    id={`learn-${name}`}
-                    name={name}
-                    defaultValue={selected}
-                    className={ds.input}
-                  >
-                    <option value="">
-                      {name === 'category' ? 'All categories' : 'All tags'}
-                    </option>
-                    {selected &&
-                      !terms.some(({ slug }) => slug === selected) && (
-                        <option value={selected}>{selected}</option>
-                      )}
-                    {terms.map(({ slug, name }) => (
-                      <option key={slug} value={slug}>
-                        {name}
+        {/* With nothing published and no filters applied, a filter form only adds height. */}
+        {(data.total > 0 || filtered) && (
+          <form action="/learn" className={dt.filterBar}>
+            {query.get('limit') && (
+              <input name="limit" type="hidden" value={query.get('limit')!} />
+            )}
+            <div className={dt.filterFields} data-columns="3">
+              <div className={dt.field}>
+                <label htmlFor="learn-q" className={ds.label}>
+                  Search articles
+                </label>
+                <input
+                  id="learn-q"
+                  name="q"
+                  type="search"
+                  maxLength={120}
+                  defaultValue={query.get('q') ?? ''}
+                  placeholder="Grades, processing, sourcing…"
+                  className={ds.input}
+                />
+              </div>
+              {options.map(({ name, label, terms }) => {
+                const selected = query.get(name) ?? '';
+                return (
+                  <div key={name} className={dt.field}>
+                    <label htmlFor={`learn-${name}`} className={ds.label}>
+                      {label}
+                    </label>
+                    <select
+                      id={`learn-${name}`}
+                      name={name}
+                      defaultValue={selected}
+                      className={ds.input}
+                    >
+                      <option value="">
+                        {name === 'category' ? 'All categories' : 'All tags'}
                       </option>
-                    ))}
-                  </select>
-                </div>
-              );
-            })}
-          </div>
-          <div className={dt.filterActions}>
-            <p className={ds.meta}>
-              Original, source-checked guides reviewed before publication.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {filtered && (
-                <Link href="/learn" className={`${ds.btn} ${ds.ghost}`}>
-                  Clear
-                </Link>
-              )}
-              <button type="submit" className={`${ds.btn} ${ds.primary}`}>
-                Apply filters
-              </button>
+                      {selected &&
+                        !terms.some(({ slug }) => slug === selected) && (
+                          <option value={selected}>{selected}</option>
+                        )}
+                      {terms.map(({ slug, name }) => (
+                        <option key={slug} value={slug}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </form>
+            <div className={dt.filterActions}>
+              <p className={ds.meta}>
+                Original, source-checked guides reviewed before publication.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {filtered && (
+                  <Link href="/learn" className={`${ds.btn} ${ds.ghost}`}>
+                    Clear
+                  </Link>
+                )}
+                <button type="submit" className={`${ds.btn} ${ds.primary}`}>
+                  Apply filters
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
         <div className="mt-5">
           {data.items.length ? (
             <div className={dt.articles}>

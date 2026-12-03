@@ -390,3 +390,113 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
   gap: 0.75rem;
 }
+
+/* ==========================================================================
+   S74 editorial discovery band (directory, catalog). The header becomes one
+   full-bleed forest band with a licensed estate photograph as a dim texture;
+   results stay on the light canvas below.
+   ========================================================================== */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ds-forest-950);
+  color: var(--ds-on-dark);
+}
+
+.band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(5 24 15 / 96%) 0%,
+      rgb(5 24 15 / 86%) 45%,
+      rgb(5 24 15 / 62%) 100%
+    ),
+    url('/images/marketplace/estate-dibrugarh.webp') center 40% / cover
+      no-repeat;
+}
+
+.bandInner {
+  padding-block: clamp(1rem, 2.5vw, 1.75rem) clamp(1.5rem, 3.5vw, 2.5rem);
+}
+
+.band .crumbs,
+.band .crumbs a {
+  color: rgb(255 255 255 / 62%);
+}
+
+.band .crumbs a:hover {
+  color: #fff;
+}
+
+.kicker {
+  display: block;
+  color: var(--ds-gold-400);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #fff;
+  font-family: var(--ds-font-brand);
+  font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.6rem);
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 54ch;
+  color: rgb(255 255 255 / 76%);
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.55;
+}
+
+.band .searchBar {
+  max-width: 46rem;
+  border-color: transparent;
+  box-shadow: 0 16px 36px -22px rgb(0 0 0 / 70%);
+}
+
+.band .searchBar:focus-within {
+  border-color: var(--ds-gold-400);
+  outline: 3px solid color-mix(in srgb, var(--ds-gold-400) 45%, transparent);
+}
+
+.band .quick a {
+  border-color: rgb(255 255 255 / 22%);
+  background: transparent;
+  color: #fff;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+.band .quick a:hover {
+  border-color: rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 8%);
+}
+
+.band .quick a[aria-current='true'] {
+  border-color: var(--ds-gold-400);
+  background: var(--ds-gold-400);
+  color: var(--ds-forest-950);
+}
+
+.band .quick a:focus-visible,
+.band .crumbs a:focus-visible {
+  outline: 3px solid var(--ds-gold-400);
+  outline-offset: 2px;
+}
+
+.page {
+  padding-top: clamp(1.25rem, 2.5vw, 2rem);
+}

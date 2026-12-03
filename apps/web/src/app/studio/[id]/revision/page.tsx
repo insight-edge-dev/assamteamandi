@@ -22,8 +22,8 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="revision"
-        eyebrow="Profile changes"
-        title="Prepare the next version."
+        eyebrow="Business"
+        title="Profile changes"
         lede="Your approved profile stays visible to buyers while you prepare changes. Proposed details do not appear publicly until they are reviewed."
       />
       <StudioSurface>

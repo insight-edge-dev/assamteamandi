@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { MapPin, SealCheck } from '@phosphor-icons/react/ssr';
-import { ApiError, getTea, teaPath } from '../../../../../lib/api';
+import { ApiError, getTea, getTeas, teaPath } from '../../../../../lib/api';
 import { demoMark, demoTeaArt } from '../../../../../lib/demo-identities';
 import {
   ContactJump,
@@ -12,6 +12,7 @@ import {
 import {
   DemoTag,
   placeOf,
+  ProductCard,
   SupplierMark,
 } from '../../../../../components/ds/cards';
 import cards from '../../../../../components/ds/cards.module.css';
@@ -57,6 +58,11 @@ export default async function TeaProfile({ params }: Props) {
   const art = photo ? undefined : demoTeaArt(tea);
   const supplierPath = `/companies/${tea.supplier.slug}`;
   const specifications = Object.entries(tea.specifications);
+  const related = await getTeas(
+    `company=${encodeURIComponent(tea.supplier.slug)}&limit=4`,
+  )
+    .then((page) => page.items.filter((item) => item.id !== tea.id).slice(0, 3))
+    .catch(() => []);
   return (
     <div className={ds.root}>
       <div className={`${ds.container} ${dt.page}`}>
@@ -86,7 +92,7 @@ export default async function TeaProfile({ params }: Props) {
               <Image
                 src={art}
                 alt={`Illustration of ${tea.processingMethod?.name ?? ''} ${tea.grade?.name ?? ''} ${tea.teaType.name.toLowerCase()} (demo artwork, not a product photo)`.replace(
-                  /s+/g,
+                  /\s+/g,
                   ' ',
                 )}
                 fill
@@ -164,30 +170,20 @@ export default async function TeaProfile({ params }: Props) {
               <div className={dt.blockHead}>
                 <h2 id="specifications">Product specifications</h2>
               </div>
-              <dl className={dt.specs}>
-                <div>
-                  <dt>Tea type</dt>
-                  <dd>{tea.teaType.name}</dd>
-                </div>
-                <div>
-                  <dt>Processing</dt>
-                  <dd>{tea.processingMethod?.name ?? 'Not specified'}</dd>
-                </div>
-                <div>
-                  <dt>Grade</dt>
-                  <dd>{tea.grade?.name ?? 'Not specified'}</dd>
-                </div>
-                <div>
-                  <dt>Origin</dt>
-                  <dd>{tea.origin.name}</dd>
-                </div>
-                {specifications.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              {specifications.length ? (
+                <dl className={dt.specs}>
+                  {specifications.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className={dt.meta}>
+                  The supplier has not published further specifications.
+                </p>
+              )}
             </section>
             <section className={dt.block} aria-labelledby="media">
               <div className={dt.blockHead}>
@@ -195,6 +191,21 @@ export default async function TeaProfile({ params }: Props) {
               </div>
               <Gallery media={tea.media} />
             </section>
+            {related.length > 0 && (
+              <section className={dt.block} aria-labelledby="related">
+                <div className={dt.blockHead}>
+                  <h2 id="related">More from {tea.supplier.publicName}</h2>
+                  <Link href={supplierPath} className={ds.textLink}>
+                    Supplier profile
+                  </Link>
+                </div>
+                <div className={dt.relatedTeas}>
+                  {related.map((item) => (
+                    <ProductCard key={item.id} tea={item} />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
           <div className={dt.aside}>
             <aside className={dt.panel} aria-labelledby="supplier">

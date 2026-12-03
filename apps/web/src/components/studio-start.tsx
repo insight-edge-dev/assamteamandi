@@ -544,7 +544,7 @@ export function StudioStart({
           <div className={styles.listHead}>
             <div>
               <h2 id="businesses-title" className={styles.sectionTitle}>
-                Your businesses
+                Businesses
               </h2>
               <p className={styles.note}>
                 {drafts.length}{' '}

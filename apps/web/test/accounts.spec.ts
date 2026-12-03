@@ -26,7 +26,9 @@ test('manufacturer studio remains private and explains account access', async ({
   await page.goto('/studio');
   await expect(
     page.getByRole('heading', {
-      name: 'Bring your tea business to the marketplace.',
+      // S74: Studio pages use plain workspace titles.
+      name: 'Your businesses',
+      exact: true,
     }),
   ).toBeVisible();
   // S70: guests never see the create form or its entry points.
@@ -47,7 +49,7 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}`);
   await expect(
-    page.getByRole('heading', { name: 'Shape your business profile.' }),
+    page.getByRole('heading', { name: 'Business profile', exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
@@ -76,7 +78,7 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}/contacts`);
   await expect(
-    page.getByRole('heading', { name: 'A direct way to connect.' }),
+    page.getByRole('heading', { name: 'Contact methods', exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
@@ -91,7 +93,7 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}/specializations`);
   await expect(
-    page.getByRole('heading', { name: 'Tell buyers what you do.' }),
+    page.getByRole('heading', { name: 'Specializations', exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
@@ -110,7 +112,7 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}/revision`);
   await expect(
-    page.getByRole('heading', { name: 'Prepare the next version.' }),
+    page.getByRole('heading', { name: 'Profile changes', exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
@@ -125,7 +127,10 @@ test('manufacturer studio remains private and explains account access', async ({
   ).toBe(401);
   await page.goto(`/studio/${id}/evidence`);
   await expect(
-    page.getByRole('heading', { name: 'Prepare for a careful review.' }),
+    page.getByRole('heading', {
+      name: 'Evidence and verification',
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(page.locator('main').getByRole('alert')).toContainText(
     /sign in/i,
@@ -467,7 +472,7 @@ test('manufacturer media fixture preserves approved image while replacement uplo
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(`/studio/${id}/media`);
   await expect(
-    page.getByRole('heading', { name: 'Show the work behind your tea.' }),
+    page.getByRole('heading', { name: 'Media and brochures', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Synthetic company logo')).toBeVisible();
   await expect

@@ -20,8 +20,8 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="media"
-        eyebrow="Media and brochures"
-        title="Show the work behind your tea."
+        eyebrow="Catalog"
+        title="Media and brochures"
         lede="Add your own company and product images or brochures. New files stay private until reviewed; approved media remains visible while replacements wait."
       />
       <StudioSurface>

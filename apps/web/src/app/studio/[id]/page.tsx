@@ -19,8 +19,8 @@ export default async function Page({
     <>
       <StudioPageHeader
         glyph="profile"
-        eyebrow="Business profile"
-        title="Shape your business profile."
+        eyebrow="Business"
+        title="Business profile"
         lede="Your saved changes stay private. Public listings need a separate review and approval."
       />
       <StudioSurface>

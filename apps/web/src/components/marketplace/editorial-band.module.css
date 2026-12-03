@@ -1,0 +1,91 @@
+/* S74 editorial band: full-bleed header shared by public listing pages. */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ds-forest-950);
+  color: var(--ds-on-dark);
+}
+
+.band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(5 24 15 / 96%) 0%,
+      rgb(5 24 15 / 86%) 45%,
+      rgb(5 24 15 / 60%) 100%
+    ),
+    var(--band-photo) center 40% / cover no-repeat;
+}
+
+.inner {
+  display: grid;
+  gap: 0.6rem;
+  padding-block: clamp(1rem, 2.5vw, 1.75rem) clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgb(255 255 255 / 62%);
+  font-size: 0.8125rem;
+}
+
+.crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: rgb(255 255 255 / 72%);
+}
+
+.crumbs a:hover {
+  color: #fff;
+}
+
+.crumbs a:focus-visible {
+  outline: 3px solid var(--ds-gold-400);
+  outline-offset: 2px;
+}
+
+.kicker {
+  color: var(--ds-gold-400);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #fff;
+  font-family: var(--ds-font-brand);
+  font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.6rem);
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 56ch;
+  color: rgb(255 255 255 / 76%);
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.slot {
+  margin-top: 0.5rem;
+}

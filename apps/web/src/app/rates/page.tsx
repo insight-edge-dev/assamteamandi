@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react/ssr';
-import { Crumbs, dt, EmptyBlock } from '../../components/ds/detail';
+import { dt, EmptyBlock } from '../../components/ds/detail';
 import { hrefFor } from '../../components/ds/discovery';
 import ds from '../../components/ds/ds.module.css';
 import { RateQuote } from '../../components/rate-facts';
 import { Unavailable } from '../../components/ui';
+import { EditorialBand } from '../../components/marketplace/editorial-band';
 import {
   ApiError,
   getRates,
@@ -69,18 +70,14 @@ export default async function Page({
   );
   return (
     <div className={ds.root}>
+      <EditorialBand
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Wholesale rates' }]}
+        kicker="Rate board"
+        title="Wholesale tea rates"
+        lede="Supplier-declared quotes in rupees per kilogram. Contact the supplier to confirm availability and terms. Expired quotes are not listed."
+        photo="ctc"
+      />
       <section className={`${ds.container} ${dt.page}`}>
-        <Crumbs
-          items={[{ label: 'Home', href: '/' }, { label: 'Wholesale rates' }]}
-        />
-        <header className={dt.header}>
-          <h1>Wholesale tea rates</h1>
-          <p className={ds.lede}>
-            Supplier-declared quotes in rupees per kilogram. Contact the
-            supplier to confirm availability and terms. Expired quotes are not
-            listed.
-          </p>
-        </header>
         {/* With nothing published and no filters applied, a filter form only adds height. */}
         {(rates.total > 0 || filtered) && (
           <form action="/rates" className={dt.filterBar}>
