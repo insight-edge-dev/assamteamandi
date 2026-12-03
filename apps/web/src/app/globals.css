@@ -70,6 +70,12 @@
     'Bricolage Grotesque Variable', 'Instrument Sans Variable', system-ui,
     sans-serif;
   --ds-font-ui: 'Instrument Sans Variable', system-ui, sans-serif;
+  /*
+   * S75 proposal (awaits owner approval): Fraunces italic as an editorial
+   * accent only, for single emphasised words and pull lines. The active pair
+   * (kept by the owner at S65 Gate 1) is unchanged.
+   */
+  --x-font-accent: 'Fraunces Variable', Georgia, serif;
   /* Radius rule: controls 10px, cards 16px, panels 24px, chips full. */
   --ds-r-control: 0.625rem;
   --ds-r-card: 1rem;
@@ -104,6 +110,43 @@
   --ds-dur-panel: 260ms;
   --ds-dur-large: 420ms;
   --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /*
+   * S75 "Assam Tea Exchange" brand system. Built on the approved palette
+   * (Forest, Leaf, Paper, Sage, Clay, Honey) with accessible ink variants.
+   * Ink values meet 4.5:1 on --x-paper and --x-parchment.
+   */
+  --x-forest: #183f35;
+  --x-forest-deep: #0f2a23;
+  --x-leaf: #77a17a;
+  --x-leaf-ink: #3a6644;
+  --x-paper: #f6f7f0;
+  --x-parchment: #f0ebdc;
+  --x-sage: #e1ebdd;
+  --x-charcoal: #1d2421;
+  --x-clay: #c17b48;
+  --x-clay-ink: #87461d;
+  --x-honey: #f0bd62;
+  --x-brass-ink: #74530f;
+  --x-text: #1d2421;
+  --x-text-2: #47534d;
+  --x-rule: rgb(24 63 53 / 16%);
+  --x-rule-strong: rgb(24 63 53 / 32%);
+
+  /*
+   * S75 motion language. Leaf: settles like a leaf landing, used for reveals.
+   * Press: quick response for controls. Every animation uses transform or
+   * opacity and is gated by prefers-reduced-motion.
+   */
+  --m-ease-leaf: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-ease-press: cubic-bezier(0.32, 0.72, 0, 1);
+  --m-ease-swap: cubic-bezier(0.65, 0, 0.35, 1);
+  --m-dur-touch: 160ms;
+  --m-dur-state: 320ms;
+  --m-dur-reveal: 720ms;
+  --m-dur-stage: 1100ms;
+  --m-stagger: 80ms;
+  --m-rise: 1.25rem;
 }
 
 /* Shared entrance motion, used sparingly for content that appears after loading. */
@@ -114,6 +157,58 @@
 
   .ds-fade {
     animation: ds-fade var(--ds-dur-fast) var(--ds-ease) both;
+  }
+}
+
+/*
+ * S75 scroll reveals (components/exchange/reveal.tsx). The hidden state only
+ * applies once JavaScript has armed the element, and never with reduced
+ * motion, so content is always readable without script.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal][data-armed] {
+    transition:
+      opacity var(--m-dur-reveal) var(--m-ease-leaf),
+      transform var(--m-dur-reveal) var(--m-ease-leaf);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  [data-reveal='rise'][data-armed]:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(var(--m-rise));
+  }
+
+  [data-reveal='fade'][data-armed]:not([data-revealed]) {
+    opacity: 0;
+  }
+
+  /* Mask reveal: a paper-coloured shutter lifts off the media (transform only). */
+  [data-reveal='mask'] {
+    position: relative;
+    overflow: clip;
+  }
+
+  [data-reveal='mask'][data-armed]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--x-paper);
+    transform-origin: top;
+    transition: transform var(--m-dur-stage) var(--m-ease-leaf);
+    transition-delay: var(--reveal-delay, 0ms);
+    pointer-events: none;
+  }
+
+  [data-reveal='mask'][data-armed][data-revealed]::after {
+    transform: scaleY(0);
+  }
+
+  [data-reveal='mask'][data-armed] > * {
+    transition: transform var(--m-dur-stage) var(--m-ease-leaf);
+  }
+
+  [data-reveal='mask'][data-armed]:not([data-revealed]) > * {
+    transform: scale(1.06);
   }
 }
 

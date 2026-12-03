@@ -1,0 +1,363 @@
+.page {
+  padding-block: 3rem 6rem;
+}
+
+.head {
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--x-rule-strong);
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--x-rule-strong);
+  border-radius: 999px;
+  color: var(--x-forest);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.section {
+  padding-block: 4rem;
+  border-bottom: 1px solid var(--x-rule);
+}
+
+.note {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--x-text-2);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1.25rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swatches li {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.875rem;
+}
+
+.swatches code {
+  font-size: 0.75rem;
+  color: var(--x-text-2);
+}
+
+.swatches span:last-child {
+  color: var(--x-text-2);
+}
+
+.chip {
+  height: 4.5rem;
+  margin-bottom: 0.4rem;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1px var(--x-rule);
+}
+
+.typeGrid {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+@media (min-width: 64rem) {
+  .typeGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.typeGrid article {
+  padding: 1.5rem;
+  border: 1px solid var(--x-rule-strong);
+  border-radius: 0.75rem;
+}
+
+.typeGrid article[data-chosen='true'] {
+  border-color: var(--x-forest);
+  box-shadow: inset 0 0 0 1px var(--x-forest);
+}
+
+.typeGrid article p:last-child {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--x-text-2);
+}
+
+.optionLabel {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--x-clay-ink);
+}
+
+.specimen {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--x-forest);
+}
+
+.motion {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--x-parchment);
+}
+
+.motionStage {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (min-width: 52rem) {
+  .motionStage {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+
+.maskDemo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  border-radius: 0.375rem;
+}
+
+.maskDemo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .maskDemo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--x-parchment);
+    transform-origin: top;
+    animation: lab-unveil var(--m-dur-stage) var(--m-ease-leaf) 300ms both;
+  }
+
+  .maskDemo img {
+    animation: lab-settle var(--m-dur-stage) var(--m-ease-leaf) 300ms both;
+  }
+}
+
+@keyframes lab-unveil {
+  to {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes lab-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+.motionControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.motionControls .cta,
+.motionControls button {
+  margin-top: 0;
+}
+
+.motionControls p {
+  margin: 0;
+  max-width: 32rem;
+  font-size: 0.875rem;
+  color: var(--x-text-2);
+}
+
+.tokens {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.tokens th,
+.tokens td {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--x-rule);
+  text-align: left;
+}
+
+.tokens thead th {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--x-text-2);
+}
+
+.revealRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.revealBox {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  border-radius: 0.5rem;
+  background: var(--x-sage);
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+
+.plates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plates li {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.plates small {
+  display: block;
+  font-weight: 400;
+  color: var(--x-text-2);
+}
+
+.plate {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.375rem;
+}
+
+.identities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.identities li {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding: 5.5rem 1.25rem 1.25rem;
+  border-radius: 0.75rem;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.identities svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 5rem;
+  z-index: -1;
+}
+
+.identities strong {
+  font: 650 1.25rem/1.15 var(--ds-font-brand);
+  text-transform: capitalize;
+}
+
+.identities span {
+  font-size: 0.875rem;
+}
+
+.idChips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.idChips i {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+}
+
+.diagramGrid {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 2rem;
+}
+
+@media (min-width: 72rem) {
+  .diagramGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.minor {
+  margin: 0 0 1rem;
+  font: 650 1.125rem/1.2 var(--ds-font-brand);
+  color: var(--x-forest);
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos li {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--x-text-2);
+}
+
+.photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.375rem;
+}
+
+.photos strong {
+  color: var(--x-text);
+  font-size: 0.875rem;
+}
+
+.photos a {
+  color: var(--x-forest);
+}

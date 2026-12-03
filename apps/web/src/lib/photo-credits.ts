@@ -83,6 +83,77 @@ export const photoCredits = {
     source:
       'https://commons.wikimedia.org/wiki/File:Bai_Hao_Yinzhen_or_Silver_needle_White_Tea.JPG',
   },
+  // S75 additions. Licence, author and description verified against the
+  // Commons file page metadata (extmetadata) on 2026-12-03. Locations are
+  // stated exactly as the uploader recorded them; none of these images shows
+  // a demo supplier.
+  withering: {
+    src: '/images/marketplace/withering-room-historic.webp',
+    alt: 'A historic photograph of an Assam tea withering room, with racks of leaf spread on tiers along both walls',
+    title: 'Assamese tea withering room',
+    author: 'Bourne & Shepherd',
+    license: 'Public domain',
+    licenseUrl:
+      'https://commons.wikimedia.org/wiki/File:Assamese_tea_withering_room_by_Bourne_%26_Shepherd.jpg',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Assamese_tea_withering_room_by_Bourne_%26_Shepherd.jpg',
+    place: 'Assam (historic studio photograph)',
+  },
+  grading: {
+    src: '/images/marketplace/ctc-grading-line.webp',
+    alt: 'Inclined sorting chutes and sacks in the grading section of a CTC tea factory',
+    title: 'The processed CTC tea is now graded',
+    author: 'shankar s.',
+    license: 'CC BY 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+    source:
+      'https://commons.wikimedia.org/wiki/File:The_processed_CTC_tea_is_now_graded_(28656038812).jpg',
+    place: 'Vagamon, Kerala, India (not Assam)',
+  },
+  sifter: {
+    src: '/images/marketplace/ctc-sorting-sifter.webp',
+    alt: 'Finished CTC tea moving across a sifting machine that separates grades by granule size',
+    title: 'The processed CTC tea is now ready to be packed',
+    author: 'shankar s.',
+    license: 'CC BY 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+    source:
+      'https://commons.wikimedia.org/wiki/File:The_processed_CTC_tea_is_now_ready_to_be_packed_(28143470854).jpg',
+    place: 'Vagamon, Kerala, India (not Assam)',
+  },
+  granules: {
+    src: '/images/marketplace/ctc-granules-macro.webp',
+    alt: 'Close view of dark, rounded Assam CTC tea granules',
+    title: 'Assam CTC Hanamizuki 2009',
+    author: 'USAGI-WRP',
+    license: 'CC BY 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Assam_CTC_Hanamizuki_2009.JPG',
+    place: 'Retail Assam CTC, photographed in Japan',
+  },
+  lakhimpur: {
+    src: '/images/marketplace/estate-lakhimpur-shade.webp',
+    alt: 'Tea bushes growing beneath tall, evenly spaced shade trees on an estate in North Lakhimpur',
+    title: 'A tea estate in North Lakhimpur, Assam',
+    author: 'Joli',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    source:
+      'https://commons.wikimedia.org/wiki/File:A_tea_estate_in_North_Lakhimpur,_Assam.jpg',
+    place: 'North Lakhimpur, Assam',
+  },
+  plucker: {
+    src: '/images/marketplace/plucker-nagaon.webp',
+    alt: 'A tea plucker in a pink headscarf picking leaf into a basket carried on her back',
+    title: 'Tea plucker, Assam, India',
+    author: 'Diganta Talukdar',
+    license: 'CC BY 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Tea_plucker_assam_india.jpg',
+    place: 'Nagaon district, Assam',
+  },
 } as const;
 
 export type PhotoKey = keyof typeof photoCredits;

@@ -8,7 +8,7 @@ test('guest search, URL filters, clear and empty states work', async ({
 }) => {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Assam tea, direct from its makers.' }),
+    page.getByRole('heading', { name: 'Rooted in Assam. Built for trade.' }),
   ).toBeVisible();
   await page.getByLabel('Company name', { exact: true }).fill('Borpathar');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -171,7 +171,7 @@ test('keyboard skip navigation and visible focus work', async ({
 }) => {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Assam tea, direct from its makers.' }),
+    page.getByRole('heading', { name: 'Rooted in Assam. Built for trade.' }),
   ).toBeVisible();
   const scope = page.getByRole('radio', { name: 'Suppliers' });
   const searchCard = page.getByRole('search', {
@@ -236,7 +236,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
   }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     for (const [name, path, heading] of [
-      ['home', '/', 'Assam tea, direct from its makers.'],
+      ['home', '/', 'Rooted in Assam. Built for trade.'],
       ['companies', '/companies', 'Tea suppliers'],
       ['teas', '/teas', 'Tea catalog'],
       ['company', company, 'Borpathar Leaf Works'],

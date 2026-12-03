@@ -1,21 +1,14 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import {
-  ArrowRight,
-  Buildings,
-  Check,
-  MapPin,
-  SealCheck,
-} from '@phosphor-icons/react/ssr';
+import { ArrowRight } from '@phosphor-icons/react/ssr';
 import { ApiError, getCompany, teaPath } from '../../../lib/api';
-import { demoCover, demoMark, demoTeaArt } from '../../../lib/demo-identities';
+import { demoMark } from '../../../lib/demo-identities';
 import {
   ContactJump,
   ContactOptions,
 } from '../../../components/contact-options';
-import { DemoTag, placeOf, SupplierMark } from '../../../components/ds/cards';
+import { placeOf, SupplierMark } from '../../../components/ds/cards';
 import {
   Crumbs,
   EmptyBlock,
@@ -23,13 +16,21 @@ import {
   indiaDate,
 } from '../../../components/ds/detail';
 import ds from '../../../components/ds/ds.module.css';
-import pf from '../../../components/marketplace/supplier-profile.module.css';
+import {
+  DistrictRiver,
+  districtOrder,
+} from '../../../components/exchange/diagrams';
+import x from '../../../components/exchange/exchange.module.css';
+import d from '../../../components/exchange/detail.module.css';
+import { processGuides, roleGuides } from '../../../components/exchange/guides';
+import { identityFor } from '../../../components/exchange/identity';
+import { Reveal } from '../../../components/exchange/reveal';
+import { MotifLines, TeaPlate } from '../../../components/exchange/tea-plate';
 import { Unavailable } from '../../../components/ui';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ companySlug: string }> };
 type Company = Awaited<ReturnType<typeof getCompany>>;
-type Product = Company['products'][number];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
@@ -48,72 +49,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-/** One commercial catalog entry: image, name, classification and specs. */
-function CatalogEntry({ tea }: { tea: Product }) {
-  const photo = tea.media.find((item) => item.mimeType.startsWith('image/'));
-  const art = photo ? undefined : demoTeaArt(tea);
-  return (
-    <li className={pf.entry}>
-      <div
-        className={pf.entryMedia}
-        data-family={tea.teaType.slug}
-        data-process={tea.processingMethod?.slug}
-      >
-        {photo ? (
-          <Image
-            src={photo.url}
-            alt={photo.altText}
-            fill
-            sizes="10rem"
-            unoptimized
-          />
-        ) : art ? (
-          <Image
-            src={art}
-            alt={`Illustration of ${tea.processingMethod?.name ?? ''} ${tea.grade?.name ?? ''} ${tea.teaType.name.toLowerCase()} (demo artwork, not a product photo)`.replace(
-              /\s+/g,
-              ' ',
-            )}
-            fill
-            sizes="10rem"
-            unoptimized
-          />
-        ) : (
-          <span className={pf.entryGrade} aria-hidden="true">
-            {tea.grade?.name ?? tea.teaType.name}
-          </span>
-        )}
-      </div>
-      <div className={pf.entryBody}>
-        <div className={pf.entryTags}>
-          <span>{tea.teaType.name}</span>
-          {tea.supplier.isDemo && <DemoTag />}
-        </div>
-        <h3 className={pf.entryTitle}>
-          <Link href={teaPath(tea)} className={pf.stretch}>
-            {tea.title}
-          </Link>
-        </h3>
-        <dl className={pf.entrySpecs}>
-          <div>
-            <dt>Grade</dt>
-            <dd>{tea.grade?.name ?? 'Not specified'}</dd>
-          </div>
-          <div>
-            <dt>Processing</dt>
-            <dd>{tea.processingMethod?.name ?? 'Not specified'}</dd>
-          </div>
-          <div>
-            <dt>Origin</dt>
-            <dd>{tea.origin.name}</dd>
-          </div>
-        </dl>
-      </div>
-      <ArrowRight className={pf.entryArrow} size={18} aria-hidden="true" />
-    </li>
-  );
-}
-
 export default async function CompanyProfile({ params }: Props) {
   const { companySlug } = await params;
   let company: Company;
@@ -128,171 +63,268 @@ export default async function CompanyProfile({ params }: Props) {
   const logo = company.media.find(
     (item) => item.purpose === 'LOGO' && item.mimeType.startsWith('image/'),
   );
-  const family = company.teaTypes[0]?.slug;
-  const process = company.processingMethods[0]?.slug;
-  const cover = demoCover(company);
   const gallery = company.media.filter((item) => item.purpose !== 'LOGO');
+  const id = identityFor(company);
+  const inRiver = districtOrder.some((r) => r.slug === company.region.slug);
+  const guides = company.roles.map((r) => roleGuides[r.slug]).filter(Boolean);
+  const processes = [
+    ...company.processingMethods.map((p) => processGuides[p.slug]),
+    ...(company.teaTypes.some((t) => t.slug === 'green')
+      ? [processGuides.green]
+      : []),
+  ].filter(Boolean);
   return (
-    <div className={ds.root}>
-      <div
-        className={pf.cover}
-        data-family={family}
-        data-process={process}
-        aria-hidden="true"
+    <div className={`${ds.root} ${x.root}`}>
+      <header
+        className={d.profileHead}
+        style={{ background: id.ground, color: id.ink }}
       >
-        {cover && (
-          <Image src={cover} alt="" fill unoptimized priority sizes="100vw" />
-        )}
-      </div>
-      <div className={`${ds.container} ${pf.page}`}>
-        <header className={pf.identity}>
-          <span className={pf.mark}>
-            <SupplierMark
-              name={company.publicName}
-              family={family}
-              process={process}
-              logo={demoMark(company) ?? logo?.url}
-              size="lg"
-            />
-          </span>
-          <div className={pf.identityText}>
-            <Crumbs
-              items={[
-                { label: 'Home', href: '/' },
-                { label: 'Companies', href: '/companies' },
-                { label: company.publicName },
-              ]}
-            />
-            <h1 className={pf.name}>{company.publicName}</h1>
-            <p className={pf.classification}>
-              <span>
-                <Buildings size={16} aria-hidden="true" />
+        <svg
+          viewBox="0 0 1440 420"
+          aria-hidden="true"
+          preserveAspectRatio="xMidYMid slice"
+          className={d.headMotif}
+        >
+          <MotifLines
+            motif={id.motif}
+            ink={id.ink}
+            width={1440}
+            height={420}
+            opacity={0.16}
+          />
+        </svg>
+        <div className={`${ds.container} ${d.profileHeadInner}`}>
+          <Crumbs
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Companies', href: '/companies' },
+              { label: company.publicName },
+            ]}
+          />
+          <div className={d.identity}>
+            <span className={d.mark}>
+              <SupplierMark
+                name={company.publicName}
+                family={company.teaTypes[0]?.slug}
+                process={company.processingMethods[0]?.slug}
+                logo={demoMark(company) ?? logo?.url}
+                size="lg"
+              />
+            </span>
+            <div className={d.identityText}>
+              <p className={d.roles}>
                 {company.roles.map((role) => role.name).join(' · ')}
-              </span>
-              <span>
-                <MapPin size={16} aria-hidden="true" />
+              </p>
+              <h1 className={d.name}>{company.publicName}</h1>
+              <p className={d.place}>
                 {placeOf(company.city, company.region.name)},{' '}
                 {company.region.countryCode}
-              </span>
-            </p>
-          </div>
-          <div className={pf.status}>
-            {company.verified ? (
-              <span className={pf.verified}>
-                <SealCheck weight="fill" aria-hidden="true" />
-                Business verified
-              </span>
-            ) : (
-              <span className={pf.unverified}>Business not verified</span>
+              </p>
+            </div>
+            {company.isDemo && (
+              <p className={d.demoBanner}>
+                <strong>Demo company.</strong> A fictional profile used to show
+                how listings work. It does not exist and cannot be contacted.
+              </p>
             )}
-            {company.isDemo && <DemoTag label="Demo company" />}
           </div>
-        </header>
-
-        <dl className={pf.ledger}>
-          <div>
-            <dt>Tea specializations</dt>
-            <dd>
-              {company.teaTypes.map((t) => t.name).join(', ') || 'Not listed'}
-            </dd>
-          </div>
-          <div>
-            <dt>Processing</dt>
-            <dd>
-              {company.processingMethods.map((p) => p.name).join(', ') ||
-                'Not listed'}
-            </dd>
-          </div>
-          <div>
-            <dt>Published teas</dt>
-            <dd className={ds.num}>{company.productCount}</dd>
-          </div>
-          <div>
-            <dt>Profile updated</dt>
-            <dd>
-              <time dateTime={company.updatedAt}>
-                {indiaDate.format(new Date(company.updatedAt))}
-              </time>
-            </dd>
-          </div>
-        </dl>
-        <div className={pf.jump}>
-          <ContactJump demo={company.isDemo} />
+          <dl className={d.states}>
+            <div>
+              <dt>Publication</dt>
+              <dd data-tone="on">Approved and public</dd>
+            </div>
+            <div>
+              <dt>Business verification</dt>
+              <dd data-tone={company.verified ? 'on' : 'off'}>
+                {company.verified
+                  ? 'Business verified'
+                  : 'Business not verified'}
+              </dd>
+            </div>
+            <div>
+              <dt>Teas published</dt>
+              <dd>{company.productCount}</dd>
+            </div>
+            <div>
+              <dt>Profile updated</dt>
+              <dd>
+                <time dateTime={company.updatedAt}>
+                  {indiaDate.format(new Date(company.updatedAt))}
+                </time>
+              </dd>
+            </div>
+          </dl>
         </div>
+      </header>
 
-        <div className={pf.body}>
-          <div className={pf.main}>
-            <section className={pf.section} aria-labelledby="about">
-              <h2 id="about" className={pf.sectionTitle}>
-                About the company
-              </h2>
-              <div className={pf.aboutGrid}>
-                <p className={pf.prose}>{company.description}</p>
+      <div className={`${ds.container} ${d.layout}`}>
+        <div className={d.main}>
+          <div className={d.jumpMobile}>
+            <ContactJump demo={company.isDemo} />
+          </div>
+
+          <section className={d.block} aria-labelledby="catalog">
+            <div className={d.blockHead}>
+              <div>
+                <p className={x.eyebrowDark}>Grade sheet</p>
+                <h2 id="catalog" className={d.blockTitle}>
+                  {company.productCount}{' '}
+                  {company.productCount === 1 ? 'tea' : 'teas'} in the catalog
+                </h2>
+              </div>
+              {company.products.length > 0 && (
+                <Link
+                  href={`/teas?company=${company.slug}`}
+                  className={x.textLink}
+                >
+                  Open in the catalog{' '}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+            {company.products.length ? (
+              <ul className={d.sheet}>
+                {company.products.map((tea, i) => {
+                  const photo = tea.media.find((m) =>
+                    m.mimeType.startsWith('image/'),
+                  );
+                  return (
+                    <Reveal
+                      as="li"
+                      key={tea.id}
+                      delay={i * 90}
+                      className={d.sheetItem}
+                    >
+                      <div className={d.sheetLink}>
+                        {photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- supplier-approved media URL
+                          <img
+                            src={photo.url}
+                            alt={photo.altText}
+                            className={d.sheetArt}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <TeaPlate
+                            tea={{
+                              ...tea,
+                              supplier: {
+                                slug: company.slug,
+                                isDemo: company.isDemo,
+                              },
+                            }}
+                            className={d.sheetArt}
+                            decorative
+                          />
+                        )}
+                        <span className={d.sheetGrade}>
+                          {tea.grade?.name ?? tea.teaType.name}
+                        </span>
+                        <h3 className={d.sheetTitle}>
+                          <Link href={teaPath(tea)} className={d.stretch}>
+                            {tea.title}
+                          </Link>
+                        </h3>
+                        <span className={d.sheetMeta}>
+                          {[
+                            tea.processingMethod?.name,
+                            tea.teaType.name,
+                            tea.origin.name,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                    </Reveal>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyBlock title="No published teas yet">
+                No public tea products are available for this company.
+              </EmptyBlock>
+            )}
+            {company.isDemo && (
+              <p className={x.footnote}>
+                Plates are original illustrations of each grade, not product
+                photographs.
+              </p>
+            )}
+          </section>
+
+          <section className={d.block} aria-labelledby="record">
+            <div className={d.split}>
+              <div>
+                <p className={d.provenance} data-kind="record">
+                  Supplier record{company.isDemo ? ' · demo' : ''}
+                </p>
+                <h2 id="record" className={d.blockTitle}>
+                  About {company.publicName}
+                </h2>
+                <p className={d.prose}>{company.description}</p>
                 {company.capabilities.length > 0 && (
-                  <div className={pf.capabilities}>
-                    <h3>Capabilities</h3>
-                    <ul>
+                  <>
+                    <h3 className={d.minorTitle}>Listed by the supplier</h3>
+                    <ul className={d.tags}>
                       {company.capabilities.map((item) => (
-                        <li key={item}>
-                          <Check size={15} weight="bold" aria-hidden="true" />
-                          {item}
-                        </li>
+                        <li key={item}>{item}</li>
                       ))}
                     </ul>
-                  </div>
+                  </>
                 )}
               </div>
-            </section>
-
-            <section className={pf.section} aria-labelledby="catalog">
-              <div className={pf.sectionHead}>
-                <h2 id="catalog" className={pf.sectionTitle}>
-                  Tea catalog
-                  <span className={pf.count}>
-                    {company.productCount}{' '}
-                    {company.productCount === 1 ? 'listing' : 'listings'}
-                  </span>
-                </h2>
-                {company.products.length > 0 && (
-                  <Link
-                    href={`/teas?company=${company.slug}`}
-                    className={pf.textLink}
-                  >
-                    Full supplier catalog{' '}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
-              {company.products.length ? (
-                <ul className={pf.catalog}>
-                  {company.products.map((tea) => (
-                    <CatalogEntry key={tea.id} tea={tea} />
+              {(guides.length > 0 || processes.length > 0) && (
+                <aside className={d.guide} aria-labelledby="guide-title">
+                  <p className={d.provenance} data-kind="guide">
+                    General guide · not about this supplier
+                  </p>
+                  <h2 id="guide-title" className={d.guideTitle}>
+                    What these listings usually mean
+                  </h2>
+                  {guides.map((g) => (
+                    <div key={g!.title} className={d.guideItem}>
+                      <h3>{g!.title}</h3>
+                      <p>{g!.text}</p>
+                      <p className={d.ask}>{g!.ask}</p>
+                    </div>
                   ))}
-                </ul>
-              ) : (
-                <EmptyBlock title="No published teas yet">
-                  No public tea products are available for this company.
-                </EmptyBlock>
+                  {processes.map((p) => (
+                    <div key={p!.title} className={d.guideItem}>
+                      <h3>{p!.title}</h3>
+                      <ul>
+                        {p!.points.map((pt) => (
+                          <li key={pt}>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </aside>
               )}
-              {company.isDemo && (
-                <p className={pf.note}>
-                  Tea images on demo profiles are illustrations of each grade,
-                  not product photographs.
-                </p>
-              )}
-            </section>
+            </div>
+          </section>
 
-            <section className={pf.section} aria-labelledby="media">
-              <h2 id="media" className={pf.sectionTitle}>
-                Public media
+          {inRiver && (
+            <section className={d.block} aria-labelledby="where">
+              <p className={x.eyebrowDark}>Where</p>
+              <h2 id="where" className={d.blockTitle}>
+                {company.region.name} district
               </h2>
-              {/* The logo already identifies the supplier above; do not repeat it as gallery media. */}
-              <Gallery media={gallery} />
+              <DistrictRiver
+                highlight={company.region.slug}
+                label={`${company.region.name} among Assam tea districts`}
+              />
             </section>
-          </div>
-          <div className={pf.aside}>
-            <ContactOptions demo={company.isDemo} companySlug={company.slug} />
-          </div>
+          )}
+
+          <section className={d.block} aria-labelledby="media">
+            <h2 id="media" className={d.blockTitle}>
+              Photos and documents
+            </h2>
+            <Gallery media={gallery} />
+          </section>
+        </div>
+        <div className={d.aside}>
+          <ContactOptions demo={company.isDemo} companySlug={company.slug} />
         </div>
       </div>
     </div>

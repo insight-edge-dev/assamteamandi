@@ -14,6 +14,21 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S75 Stages 1–2, "The Assam Tea Exchange" brand experience, 4 December 2026. **Not owner-approved; stopped for owner review.** Full report: `docs/84_S75_STAGE_1_2_BRAND_EXPERIENCE.md`.
+  - **Built:**
+    - Design Lab at `/design-lab` (not served in production): colour, type options A/B/C, motion tokens with a replayable demo, 24 procedural grade plates, 8 demo identities, diagrams and a photo inventory.
+    - Rebuilt homepage, supplier profile and tea detail.
+  - **Kept:** routes, backend, auth, data, the logo, the Bricolage/Instrument fonts chosen at S65 (Fraunces is only a proposed accent), Demo labels and publication vs verification states.
+  - **Imagery:** six Wikimedia Commons photographs with licences and credits. Two are from Kerala and are labelled as such. Plates are labelled as illustrations, not product photos.
+  - **Verified:**
+    - lint, format, typecheck and build;
+    - API unit 100/100 and integration 95/95;
+    - Admin 16 passed, 2 skipped; web fixture 17 passed, 3 skipped; web API-mode 86/86; acceptance 2/2;
+    - 8-width sweep with 0 overflow; reduced-motion and no-JS checks.
+  - **Test change:** only the homepage heading text, in 3 places.
+  - **Codex** participated read-only via `gpt-6-luna` (the configured `gpt-5.5` is not in the catalog). It could not render the screenshots.
+  - **Open:** no Lighthouse run and no screen-reader pass. Tea detail repeats context on phones. Owner decisions on visual direction, type option, the demo-enrichment wording, and Stage 3.
+
 - S74.1 final UI/UX completion, 3 December 2026.
   - **Routes recomposed:** tea-type and region landings (editorial band, counts ledger, sibling navigation), account recovery and reset (recovery panel), and Admin login and unauthorized (shared operations frame).
   - **Rate and article detail:** verified with labelled synthetic fixtures, covering populated, restricted, empty and error states. Article detail gained a facts rail; both routes gained contextual 404s.

@@ -1,36 +1,69 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChatsCircle,
-  Compass,
-  ShieldCheck,
-} from '@phosphor-icons/react/ssr';
-import {
-  DemoTag,
-  placeOf,
-  ProductCard,
-  SupplierMark,
-} from '../components/ds/cards';
+import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react/ssr';
+import { placeOf, SupplierMark } from '../components/ds/cards';
 import ds from '../components/ds/ds.module.css';
 import { HeroSearch } from '../components/ds/hero-search';
-import { RiverRegions } from '../components/marketplace/illustrations';
-import home from '../components/marketplace/editorial-home.module.css';
+import {
+  ContactPrivacy,
+  DistrictRiver,
+  districtOrder,
+  GradeScale,
+  PublishTracks,
+} from '../components/exchange/diagrams';
+import x from '../components/exchange/exchange.module.css';
+import { identityFor } from '../components/exchange/identity';
+import { MethodCompare } from '../components/exchange/method-compare';
+import {
+  ProcessStory,
+  type StoryStep,
+} from '../components/exchange/process-story';
+import { Reveal } from '../components/exchange/reveal';
+import { MotifLines, TeaPlate } from '../components/exchange/tea-plate';
 import { Unavailable } from '../components/ui';
-import { teaPath } from '../lib/api';
-import { demoCover, demoMark } from '../lib/demo-identities';
+import { getCompanies, getTeas, teaPath } from '../lib/api';
+import { demoMark } from '../lib/demo-identities';
 import { getHomeShowcase } from '../lib/home-showcase';
 import { photoCredits as photos } from '../lib/photo-credits';
 
 export const dynamic = 'force-dynamic';
 
 type Showcase = Awaited<ReturnType<typeof getHomeShowcase>>;
+type Extra = Awaited<ReturnType<typeof getExchangeData>>;
+
+/** Counts for the district river and grade scale, all from the live API. */
+async function getExchangeData() {
+  const total = async (path: 'companies' | 'teas', query: string) =>
+    (await (path === 'companies' ? getCompanies(query) : getTeas(query))).total;
+  const [districts, grades, register, shelf] = await Promise.all([
+    Promise.all(
+      districtOrder.map(
+        async (d) =>
+          [
+            d.slug,
+            await total('companies', `region=${d.slug}&limit=1`),
+          ] as const,
+      ),
+    ),
+    Promise.all(
+      ['whole-leaf', 'bp', 'bop', 'dust'].map(
+        async (g) => [g, await total('teas', `grade=${g}&limit=1`)] as const,
+      ),
+    ),
+    getCompanies('limit=12&sort=name'),
+    getTeas('limit=24'),
+  ]);
+  return {
+    districts: Object.fromEntries(districts),
+    grades: Object.fromEntries(grades),
+    register: register.items,
+    shelf: shelf.items,
+  };
+}
 
 export default function HomePage() {
   return (
-    <div className={ds.root}>
+    <div className={`${ds.root} ${x.root}`}>
       <Suspense fallback={<HomeSkeleton />}>
         <Home />
       </Suspense>
@@ -40,499 +73,562 @@ export default function HomePage() {
 
 async function Home() {
   let data: Showcase;
+  let extra: Extra;
   try {
-    data = await getHomeShowcase();
+    [data, extra] = await Promise.all([getHomeShowcase(), getExchangeData()]);
   } catch {
     return <Unavailable />;
   }
+  const allDemo =
+    extra.register.length > 0 && extra.register.every((c) => c.isDemo);
   return (
     <>
-      <Hero data={data} />
-      <TeaIndex data={data} />
-      <Suppliers data={data} />
-      <Catalog data={data} />
-      <Regions data={data} />
-      <HowTradeWorks />
-      <ManufacturerInvite />
+      <Hero data={data} extra={extra} allDemo={allDemo} />
+      <Shelf extra={extra} total={data.teaTotal} />
+      <Register data={data} extra={extra} allDemo={allDemo} />
+      <BushToBag />
+      <Methods data={data} />
+      <Grades extra={extra} />
+      <Terms />
+      <Makers />
     </>
   );
 }
 
-/* ---------- Hero: full-bleed estate photograph, search first ---------- */
+/* ---------- 1. Hero: the field guide opens ---------- */
 
-function Hero({ data }: { data: Showcase }) {
-  const { taxonomy, featured } = data;
-  const popular = [
-    ...taxonomy.processingMethods.map((t) => ({
-      label: t.name,
-      href: `/teas?processing=${t.slug}`,
-    })),
-    ...taxonomy.grades
-      .filter((t) => ['bop', 'whole-leaf'].includes(t.slug))
-      .map((t) => ({ label: t.name, href: `/teas?grade=${t.slug}` })),
-    ...taxonomy.teaTypes
-      .filter((t) => t.slug === 'green')
-      .map((t) => ({ label: t.name, href: `/categories/${t.slug}` })),
-  ];
-  const districts = taxonomy.regions.filter((r) => r.countryCode === 'IN');
+function Hero({
+  data,
+  extra,
+  allDemo,
+}: {
+  data: Showcase;
+  extra: Extra;
+  allDemo: boolean;
+}) {
+  const plateTea =
+    extra.shelf.find((t) => t.processingMethod?.slug === 'orthodox') ??
+    extra.shelf[0];
   return (
-    <section className={home.hero} aria-labelledby="hero-title">
-      <picture className={home.heroPhoto}>
-        <source media="(min-width: 64rem)" srcSet={photos.pluckers.src} />
-        <img
-          src={photos.pluckers.srcTall}
-          alt={photos.pluckers.alt}
-          fetchPriority="high"
-          decoding="async"
-        />
-      </picture>
-      <div className={`${ds.container} ${home.heroInner}`}>
-        <div className={home.heroCopy}>
-          <p className={home.kicker}>Assam tea trade directory</p>
-          <h1 id="hero-title" className={home.heroTitle}>
-            Assam tea, direct from its makers.
-          </h1>
-          <p className={home.heroLede}>
-            Compare manufacturers, catalog grades and published rates. Contact
-            suppliers directly once your account is verified.
-          </p>
-          <HeroSearch />
-          {popular.length > 0 && (
-            <nav aria-label="Popular searches" className={home.popular}>
-              <span>Popular</span>
-              {popular.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          )}
-        </div>
-        {featured && (
-          <Link
-            href={`/companies/${encodeURIComponent(featured.slug)}`}
-            className={home.featured}
-          >
-            <SupplierMark
-              name={featured.publicName}
-              family={featured.teaTypes[0]?.slug}
-              process={featured.processingMethods[0]?.slug}
-              logo={demoMark(featured)}
-              size="sm"
-            />
-            <span className={home.featuredText}>
-              <span className={home.featuredLabel}>
-                Featured supplier {featured.isDemo && <DemoTag />}
-              </span>
-              <strong>{featured.publicName}</strong>
+    <section className={x.hero} aria-labelledby="hero-title">
+      <div className={`${ds.container} ${x.heroGrid}`}>
+        <div className={x.heroCopy}>
+          <p className={x.eyebrowDark}>The Assam Tea Exchange</p>
+          <h1 id="hero-title" className={x.heroTitle}>
+            <span className={x.line}>
+              <span>Rooted in</span>
+            </span>{' '}
+            <span className={x.line}>
               <span>
-                {placeOf(featured.city, featured.region.name)} ·{' '}
-                <span className={ds.num}>{featured.productCount}</span> teas
+                <em className={x.accent}>Assam.</em>
               </span>
+            </span>{' '}
+            <span className={x.line}>
+              <span>Built for trade.</span>
             </span>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-      <div className={home.ledger}>
-        <dl className={`${ds.container} ${home.ledgerRow}`}>
-          <div>
-            <dt>Supplier profiles</dt>
-            <dd className={ds.num}>{data.companyTotal}</dd>
-          </div>
-          <div>
-            <dt>Teas in the catalog</dt>
-            <dd className={ds.num}>{data.teaTotal}</dd>
-          </div>
-          <div>
-            <dt>Tea districts</dt>
-            <dd className={ds.num}>{districts.length}</dd>
-          </div>
-          <div>
-            <dt>How you trade</dt>
-            <dd className={home.ledgerText}>Direct, no checkout</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Tea index: numbered editorial rows, not a tile bento ---------- */
-
-const categoryCopy: Record<
-  string,
-  { text: string; photo: 'black' | 'green' | 'ctc' | 'orthodox' | 'white' }
-> = {
-  'type:black': {
-    text: 'Fully oxidised teas, in orthodox and CTC grades.',
-    photo: 'black',
-  },
-  'processing:ctc': {
-    text: 'Leaf crushed, torn and curled into even granules.',
-    photo: 'ctc',
-  },
-  'processing:orthodox': {
-    text: 'Whole or broken leaf, rolled to keep its shape.',
-    photo: 'orthodox',
-  },
-  'type:green': {
-    text: 'Heated soon after plucking to prevent oxidation.',
-    photo: 'green',
-  },
-  'type:white': {
-    text: 'Minimally processed: withered and dried.',
-    photo: 'white',
-  },
-};
-const categoryOrder = Object.keys(categoryCopy);
-
-function TeaIndex({ data }: { data: Showcase }) {
-  const rows = categoryOrder
-    .map((id) => data.counts.find((c) => `${c.key}:${c.term.slug}` === id))
-    .filter((c): c is Showcase['counts'][number] => Boolean(c));
-  if (!rows.length) return null;
-  return (
-    <section
-      className={`${ds.container} ${home.section}`}
-      aria-labelledby="categories-title"
-    >
-      <div className={home.indexLayout}>
-        <header className={home.sectionIntro}>
-          <p className={home.kickerDark}>01 · Browse</p>
-          <h2 id="categories-title" className={home.sectionTitle}>
-            Browse by tea and method
-          </h2>
-          <p className={home.sectionLede}>
-            Start from what you buy. Each line opens the matching catalog, with
-            every listing naming its grade, origin and maker.
+          </h1>
+          <p className={x.heroLede}>
+            Compare Assam tea suppliers, read each listing&rsquo;s grade,
+            process and district at a glance, and contact makers directly once
+            your account is verified.
           </p>
-          <Link href="/teas" className={home.textLink}>
-            All {data.teaTotal} teas <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </header>
-        <ol className={home.index}>
-          {rows.map(({ key, term, total }, index) => {
-            const copy = categoryCopy[`${key}:${term.slug}`]!;
-            const photo = photos[copy.photo];
-            const href =
-              key === 'type'
-                ? `/categories/${term.slug}`
-                : `/teas?processing=${term.slug}`;
-            return (
-              <li key={`${key}:${term.slug}`}>
-                <Link href={href} className={home.indexRow}>
-                  <span className={home.indexNumber} aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className={home.indexText}>
-                    <span className={home.indexName}>{term.name}</span>
-                    <span className={home.indexCopy}>{copy.text}</span>
-                  </span>
-                  <span className={home.indexCount}>
-                    {total ? (
-                      <>
-                        <strong className={ds.num}>{total}</strong>{' '}
-                        {total === 1 ? 'tea' : 'teas'}
-                      </>
-                    ) : (
-                      'No listings yet'
-                    )}
-                  </span>
-                  <span className={home.indexThumb} aria-hidden="true">
-                    <Image
-                      src={photo.src}
-                      alt=""
-                      fill
-                      unoptimized
-                      sizes="8rem"
-                    />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Suppliers: one deliberate dark band ---------- */
-
-function Suppliers({ data }: { data: Showcase }) {
-  const { spotlight, more, spotlightTeas } = data;
-  if (!spotlight) return null;
-  const cover = demoCover(spotlight);
-  return (
-    <section className={home.dark} aria-labelledby="suppliers-title">
-      <div className={`${ds.container} ${home.section}`}>
-        <header className={home.darkHead}>
-          <div>
-            <p className={home.kicker}>02 · Suppliers</p>
-            <h2 id="suppliers-title" className={home.sectionTitle}>
-              Meet the suppliers
-            </h2>
+          <div className={x.heroSearch}>
+            <HeroSearch />
           </div>
-          <p className={home.darkLede}>
-            Factories, estates and trade partners with published tea catalogs.
-            Each profile is approved before it appears here.
+          <dl className={x.heroFacts}>
+            <div>
+              <dt>Supplier profiles</dt>
+              <dd>{data.companyTotal}</dd>
+            </div>
+            <div>
+              <dt>Teas listed</dt>
+              <dd>{data.teaTotal}</dd>
+            </div>
+            <div>
+              <dt>Checkout</dt>
+              <dd>None. You trade directly.</dd>
+            </div>
+          </dl>
+          {allDemo && (
+            <p className={x.demoNote}>
+              Every profile listed today is a fictional demonstration. Real
+              suppliers appear after review.
+            </p>
+          )}
+        </div>
+        <div className={x.heroMedia}>
+          <Reveal kind="mask" className={x.heroPhoto}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- art-directed hero, sized WebP */}
+            <img
+              src={photos.lakhimpur.src}
+              alt={photos.lakhimpur.alt}
+              width={1440}
+              height={810}
+              fetchPriority="high"
+              decoding="async"
+            />
+          </Reveal>
+          <p className={x.heroCredit}>
+            {photos.lakhimpur.place}. Photo:{' '}
+            <a href={photos.lakhimpur.source}>{photos.lakhimpur.author}</a>,{' '}
+            {photos.lakhimpur.license}
           </p>
-        </header>
-        <div className={home.supplierLayout}>
-          <article className={home.spotlight}>
-            <div className={home.spotlightCover} aria-hidden="true">
-              {cover ? (
-                <Image src={cover} alt="" fill unoptimized sizes="40rem" />
-              ) : null}
-            </div>
-            <div className={home.spotlightBody}>
-              <div className={home.spotlightIdentity}>
-                <SupplierMark
-                  name={spotlight.publicName}
-                  family={spotlight.teaTypes[0]?.slug}
-                  process={spotlight.processingMethods[0]?.slug}
-                  logo={demoMark(spotlight)}
-                  size="md"
-                />
-                <div className="min-w-0">
-                  <p className={home.spotlightRoles}>
-                    {spotlight.roles.map((role) => role.name).join(' · ')}
-                    {spotlight.isDemo && <DemoTag label="Demo supplier" />}
-                  </p>
-                  <h3 className={home.spotlightName}>
-                    <Link
-                      href={`/companies/${encodeURIComponent(spotlight.slug)}`}
-                    >
-                      {spotlight.publicName}
-                    </Link>
-                  </h3>
-                  <p className={home.spotlightPlace}>
-                    {placeOf(spotlight.city, spotlight.region.name)}
-                  </p>
-                </div>
-              </div>
-              {spotlight.excerpt && (
-                <p className={home.spotlightExcerpt}>{spotlight.excerpt}</p>
-              )}
-              {spotlightTeas.length > 0 && (
-                <ul
-                  className={home.spotlightTeas}
-                  aria-label="From the catalog"
-                >
-                  {spotlightTeas.map((tea) => (
-                    <li key={tea.id}>
-                      <Link href={teaPath(tea)}>
-                        <span className={home.gradeTag}>
-                          {tea.grade?.name ?? tea.teaType.name}
-                        </span>
-                        <span className={home.spotlightTea}>{tea.title}</span>
-                        <span className={home.spotlightMeta}>
-                          {tea.processingMethod?.name ?? tea.teaType.name}
-                        </span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </article>
-          {more.length > 0 && (
-            <div className={home.directory}>
-              <p className={home.directoryLabel}>More suppliers</p>
-              <ul className={home.directoryList}>
-                {more.map((company) => (
-                  <li key={company.id}>
-                    <Link
-                      href={`/companies/${encodeURIComponent(company.slug)}`}
-                      className={home.directoryRow}
-                    >
-                      <SupplierMark
-                        name={company.publicName}
-                        family={company.teaTypes[0]?.slug}
-                        process={company.processingMethods[0]?.slug}
-                        logo={demoMark(company)}
-                        size="sm"
-                      />
-                      <span className={home.directoryText}>
-                        <strong>{company.publicName}</strong>
-                        <span>
-                          {company.roles[0]?.name ?? 'Supplier'} ·{' '}
-                          {company.city}
-                        </span>
-                      </span>
-                      <span className={home.directoryCount}>
-                        <span className={ds.num}>{company.productCount}</span>{' '}
-                        teas
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/companies" className={home.darkLink}>
-                All {data.companyTotal} companies{' '}
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
+          {plateTea && (
+            <Link href={teaPath(plateTea)} className={x.heroPlate}>
+              <TeaPlate
+                tea={plateTea}
+                compact
+                decorative
+                className={x.heroPlateArt}
+              />
+              <span>
+                <small>From the catalog</small>
+                <strong>{plateTea.title}</strong>
+                <span>
+                  {plateTea.grade?.name} · {plateTea.processingMethod?.name} ·{' '}
+                  {plateTea.origin.name}
+                </span>
+              </span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
           )}
         </div>
       </div>
+      <div className={`${ds.container} ${x.heroRiver}`}>
+        <DistrictRiver counts={extra.districts} />
+      </div>
     </section>
   );
 }
 
-/* ---------- Catalog ---------- */
+/* ---------- 2. Bush to bag: a scroll story of how black tea is made ---------- */
 
-function Catalog({ data }: { data: Showcase }) {
-  if (!data.featuredTeas.length) return null;
+function BushToBag() {
+  const credit = (p: (typeof photos)[keyof typeof photos]) => ({
+    src: p.src,
+    alt: p.alt,
+    credit: `${p.author}, ${p.license}`,
+    place: 'place' in p ? p.place : 'Wikimedia Commons',
+    href: p.source,
+  });
+  const steps: StoryStep[] = [
+    {
+      id: 'pluck',
+      title: 'Pluck',
+      text: 'Leaf is plucked from the tea bush. Assam tea comes from Camellia sinensis var. assamica, grown in the Brahmaputra valley, mostly at or near sea level, and harvested in a first and a second flush.',
+      photo: credit(photos.plucker),
+    },
+    {
+      id: 'wither',
+      title: 'Wither',
+      text: 'Fresh leaf is spread out to wither. This reduces its moisture and leaves it soft enough to roll.',
+      photo: credit(photos.withering),
+    },
+    {
+      id: 'shape',
+      title: 'Roll or cut',
+      text: 'Orthodox leaf is rolled into wrinkled strips. CTC leaf passes through toothed rollers that crush, tear and curl it into small, hard pellets like these.',
+      photo: credit(photos.granules),
+    },
+    {
+      id: 'oxidise',
+      title: 'Oxidise',
+      text: 'The broken or rolled leaf is left to oxidise, and darkens as it does.',
+      art: 'oxidise',
+    },
+    {
+      id: 'dry',
+      title: 'Dry',
+      text: 'The oxidised leaf is dried, here in a rotating drum at a CTC factory.',
+      photo: credit(photos.ctc),
+    },
+    {
+      id: 'grade',
+      title: 'Sort and grade',
+      text: 'Finished tea is sorted by particle size into grades. Grade names describe the size and appearance of the leaf, which is why a listing names its grade.',
+      photo: credit(photos.grading),
+    },
+  ];
   return (
     <section
-      className={`${ds.container} ${home.section}`}
-      aria-labelledby="catalog-title"
+      className={`${ds.container} ${x.section}`}
+      aria-labelledby="bush-title"
     >
-      <header className={home.rowHead}>
-        <div>
-          <p className={home.kickerDark}>03 · Catalog</p>
-          <h2 id="catalog-title" className={home.sectionTitle}>
-            From the tea catalog
-          </h2>
-        </div>
-        <Link href="/teas" className={home.textLink}>
-          Explore the catalog <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </header>
-      <div className={home.rail}>
-        {data.featuredTeas.map((tea) => (
-          <ProductCard key={tea.id} tea={tea} />
-        ))}
-      </div>
-      <p className={home.footnote}>
-        Grade images are illustrations of each processing style, not product
-        photographs, unless a supplier has published approved photos.
+      <Reveal className={x.sectionHead}>
+        <p className={x.eyebrowDark}>How black tea is made</p>
+        <h2 id="bush-title" className={x.sectionTitle}>
+          From bush to <em className={x.accent}>bag</em>
+        </h2>
+        <p className={x.sectionLede}>
+          Six steps stand between a tea garden and a supplier&rsquo;s grade
+          sheet. The photographs show gardens and factories in Assam and Kerala,
+          not suppliers listed here.
+        </p>
+      </Reveal>
+      <ProcessStory steps={steps} />
+      <p className={x.footnote}>
+        General information, checked against public references.
       </p>
     </section>
   );
 }
 
-/* ---------- Regions: full-bleed split ---------- */
+/* ---------- 3. Two methods ---------- */
 
-function Regions({ data }: { data: Showcase }) {
+function Methods({ data }: { data: Showcase }) {
+  const counts = Object.fromEntries(
+    data.counts
+      .filter((c) => c.key === 'processing')
+      .map((c) => [c.term.slug, c.total]),
+  );
   return (
-    <section className={home.regions} aria-labelledby="regions-title">
-      <div className={home.regionPhoto}>
-        <Image
-          src={photos.river.src}
-          alt={photos.river.alt}
-          fill
-          unoptimized
-          sizes="(min-width: 64rem) 50vw, 100vw"
-        />
-      </div>
-      <div className={home.regionBody}>
-        <p className={home.kickerDark}>04 · Origin</p>
-        <h2 id="regions-title" className={home.sectionTitle}>
-          Start with a place
-        </h2>
-        <p className={home.sectionLede}>
-          Tea districts along the Brahmaputra, west to east. Find businesses and
-          catalogs by where the tea is grown and made.
-        </p>
-        <RiverRegions regions={data.taxonomy.regions} />
-        <Link href="/regions/assam" className={home.textLink}>
-          All of Assam <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+    <section className={x.band} aria-labelledby="methods-title">
+      <div className={`${ds.container} ${x.section}`}>
+        <Reveal className={x.sectionHead}>
+          <p className={x.eyebrow}>Two ways to make black tea</p>
+          <h2 id="methods-title" className={x.sectionTitle}>
+            CTC or orthodox?
+          </h2>
+          <p className={x.bandLede}>
+            Black tea listings here use one of two methods. The method decides
+            what the leaf looks like and how a supplier grades it.
+          </p>
+        </Reveal>
+        <MethodCompare counts={counts} />
       </div>
     </section>
   );
 }
 
-/* ---------- How trade works: the platform's real rules ---------- */
+/* ---------- 4. Read a grade ---------- */
 
-function HowTradeWorks() {
-  const points = [
-    {
-      Icon: Compass,
-      title: 'Browse openly',
-      text: 'Supplier profiles, catalogs, rates and guides are public. No account needed to compare.',
-    },
-    {
-      Icon: ShieldCheck,
-      title: 'Contact after verification',
-      text: 'Buyers confirm email and phone first. Your details are never sent to a supplier just because you looked.',
-    },
-    {
-      Icon: ChatsCircle,
-      title: 'Trade directly',
-      text: 'Listed prices are informational. There is no cart, checkout or payment here: terms are agreed with the supplier.',
-    },
-  ];
+function Grades({ extra }: { extra: Extra }) {
   return (
     <section
-      className={`${ds.container} ${home.section}`}
-      aria-labelledby="trust-title"
+      className={`${ds.container} ${x.section}`}
+      aria-labelledby="grades-title"
     >
-      <header className={home.rowHead}>
-        <div>
-          <p className={home.kickerDark}>05 · How it works</p>
-          <h2 id="trust-title" className={home.sectionTitle}>
-            How trade works here
+      <div className={x.split}>
+        <Reveal className={x.sectionHead}>
+          <p className={x.eyebrowDark}>Read a grade</p>
+          <h2 id="grades-title" className={x.sectionTitle}>
+            Largest leaf to finest dust
           </h2>
-        </div>
-      </header>
-      <ul className={home.trust}>
-        {points.map(({ Icon, title, text }) => (
-          <li key={title}>
-            <Icon size={26} weight="duotone" aria-hidden="true" />
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </li>
-        ))}
-      </ul>
+          <p className={x.sectionLede}>
+            Grades sort finished tea by particle size and appearance. Exact
+            sizes vary by factory, so confirm the specification with the
+            supplier before you buy.
+          </p>
+          <Link href="/learn" className={x.textLink} prefetch={false}>
+            Tea guides in the Knowledge Hub{' '}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </Reveal>
+        <Reveal delay={120}>
+          <GradeScale counts={extra.grades} />
+        </Reveal>
+      </div>
     </section>
   );
 }
 
-function ManufacturerInvite() {
+/* ---------- 5. The register: who is trading ---------- */
+
+function Register({
+  data,
+  extra,
+  allDemo,
+}: {
+  data: Showcase;
+  extra: Extra;
+  allDemo: boolean;
+}) {
+  const lead = data.spotlight;
+  if (!lead || !extra.register.length) return null;
+  const leadId = identityFor(lead);
+  const leadTeas = data.spotlightTeas;
   return (
-    <section className={home.invite} aria-labelledby="invite-title">
-      <div className={home.invitePhoto}>
-        <Image
-          src={photos.estate.src}
-          alt={photos.estate.alt}
-          fill
-          unoptimized
-          sizes="(min-width: 64rem) 45vw, 100vw"
-        />
+    <section className={x.registerBand} aria-labelledby="register-title">
+      <div className={`${ds.container} ${x.section}`}>
+        <Reveal className={x.sectionHead}>
+          <p className={x.eyebrowDark}>The register</p>
+          <h2 id="register-title" className={x.sectionTitle}>
+            Who trades here
+          </h2>
+          <p className={x.sectionLede}>
+            Factories, estates, wholesalers and brands, each listed by its role,
+            district and the teas it publishes. Profiles appear only after
+            review.
+            {allDemo && ' All current entries are fictional demonstrations.'}
+          </p>
+        </Reveal>
+        <div className={x.registerGrid}>
+          <Reveal
+            as="article"
+            className={x.tradeCard}
+            aria-labelledby="lead-name"
+          >
+            <div
+              className={x.tradeCardHead}
+              style={{ background: leadId.ground, color: leadId.ink }}
+            >
+              <svg
+                viewBox="0 0 480 160"
+                aria-hidden="true"
+                preserveAspectRatio="xMidYMid slice"
+                className={x.tradeMotif}
+              >
+                <MotifLines
+                  motif={leadId.motif}
+                  ink={leadId.ink}
+                  width={480}
+                  height={160}
+                  opacity={0.22}
+                />
+              </svg>
+              <SupplierMark
+                name={lead.publicName}
+                family={lead.teaTypes[0]?.slug}
+                process={lead.processingMethods[0]?.slug}
+                logo={demoMark(lead)}
+                size="md"
+              />
+              <div>
+                <p className={x.tradeRole}>
+                  {lead.roles.map((r) => r.name).join(' · ')}
+                </p>
+                <h3 id="lead-name" className={x.tradeName}>
+                  <Link href={`/companies/${encodeURIComponent(lead.slug)}`}>
+                    {lead.publicName}
+                  </Link>
+                </h3>
+                <p className={x.tradePlace}>
+                  {placeOf(lead.city, lead.region.name)}
+                </p>
+              </div>
+              {lead.isDemo && <span className={x.demoFlag}>Demo</span>}
+            </div>
+            <dl className={x.tradeFacts}>
+              <div>
+                <dt>Processing</dt>
+                <dd>
+                  {lead.processingMethods.map((p) => p.name).join(', ') ||
+                    'Not listed'}
+                </dd>
+              </div>
+              <div>
+                <dt>Tea types</dt>
+                <dd>
+                  {lead.teaTypes.map((t) => t.name).join(', ') || 'Not listed'}
+                </dd>
+              </div>
+              <div>
+                <dt>Business verification</dt>
+                <dd>{lead.verified ? 'Verified' : 'Not verified'}</dd>
+              </div>
+            </dl>
+            {leadTeas.length > 0 && (
+              <ul
+                className={x.tradeTeas}
+                aria-label={`Teas from ${lead.publicName}`}
+              >
+                {leadTeas.map((tea) => (
+                  <li key={tea.id}>
+                    <Link href={teaPath(tea)}>
+                      <TeaPlate
+                        tea={tea}
+                        compact
+                        decorative
+                        className={x.tradeTeaArt}
+                      />
+                      <span className={x.tradeTeaGrade}>
+                        {tea.grade?.name ?? tea.teaType.name}
+                      </span>
+                      <span className={x.tradeTeaName}>{tea.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
+          <Reveal delay={120} className={x.registerList}>
+            <table className={x.registerTable}>
+              <caption className="sr-only">Supplier register</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Supplier</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">District</th>
+                  <th scope="col">Method</th>
+                  <th scope="col">
+                    <span className="sr-only">Teas listed</span>
+                    <span aria-hidden="true">Teas</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {extra.register.map((c) => {
+                  const id = identityFor(c);
+                  return (
+                    <tr key={c.id}>
+                      <th scope="row">
+                        <span
+                          className={x.swatch}
+                          style={{ background: id.ground, color: id.accent }}
+                          aria-hidden="true"
+                        >
+                          <svg viewBox="0 0 40 40">
+                            <MotifLines
+                              motif={id.motif}
+                              ink={id.ink}
+                              width={40}
+                              height={40}
+                              opacity={0.5}
+                            />
+                          </svg>
+                        </span>
+                        <Link href={`/companies/${encodeURIComponent(c.slug)}`}>
+                          {c.publicName}
+                        </Link>
+                        {c.isDemo && <span className={x.demoFlag}>Demo</span>}
+                      </th>
+                      <td>{c.roles.map((r) => r.name).join(', ')}</td>
+                      <td>{c.region.name}</td>
+                      <td>
+                        {c.processingMethods.map((p) => p.name).join(', ')}
+                      </td>
+                      <td className={x.num}>{c.productCount}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <Link href="/companies" className={x.textLink}>
+              Browse all {data.companyTotal} suppliers{' '}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Reveal>
+        </div>
       </div>
-      <div className={home.inviteBody}>
-        <p className={home.kicker}>For manufacturers and traders</p>
-        <h2 id="invite-title" className={home.sectionTitle}>
-          Make or trade Assam tea? List your business.
-        </h2>
-        <p className={home.darkLede}>
-          Buyers reach you through protected contact. Your profile is published
-          only after review.
-        </p>
-        <ol className={home.inviteSteps}>
-          <li>
-            <strong>Create a private business profile</strong>
-            <span>Add your company details, specializations and teas.</span>
-          </li>
-          <li>
-            <strong>Submit documents for review</strong>
-            <span>
-              Proof of business identity and of your authority to represent it.
-            </span>
-          </li>
-          <li>
-            <strong>Publish after approval</strong>
-            <span>An administrator reviews your application first.</span>
-          </li>
-        </ol>
-        <Link href="/studio" prefetch={false} className={home.inviteCta}>
-          Open Manufacturer Studio <ArrowRight size={16} aria-hidden="true" />
+    </section>
+  );
+}
+
+/* ---------- 6. The catalog shelf: distinct plates, not repeated bowls ---------- */
+
+function Shelf({ extra, total }: { extra: Extra; total: number }) {
+  // One tea per supplier, so the shelf shows eight different identities.
+  const seen = new Set<string>();
+  const teas = extra.shelf
+    .filter((t) => !seen.has(t.supplier.slug) && seen.add(t.supplier.slug))
+    .slice(0, 5);
+  if (!teas.length) return null;
+  return (
+    <section
+      className={`${ds.container} ${x.section}`}
+      aria-labelledby="shelf-title"
+    >
+      <Reveal className={x.rowHead}>
+        <div>
+          <p className={x.eyebrowDark}>From the catalog</p>
+          <h2 id="shelf-title" className={x.sectionTitle}>
+            Grade, process, district
+          </h2>
+        </div>
+        <Link href="/teas" className={x.textLink}>
+          All {total} teas <ArrowRight size={16} aria-hidden="true" />
         </Link>
+      </Reveal>
+      <ul className={x.shelf}>
+        {teas.map((tea, i) => (
+          <Reveal as="li" key={tea.id} delay={i * 80} className={x.shelfItem}>
+            <Link href={teaPath(tea)} className={x.shelfLink}>
+              <TeaPlate
+                tea={tea}
+                className={x.shelfArt}
+                decorative
+                fit={i === 0 ? 'meet' : 'slice'}
+              />
+              <span className={x.shelfBody}>
+                <span className={x.shelfGrade}>
+                  {tea.grade?.name ?? tea.teaType.name}
+                  <small>{tea.processingMethod?.name}</small>
+                </span>
+                <strong className={x.shelfTitle}>{tea.title}</strong>
+                <span className={x.shelfMeta}>
+                  {tea.supplier.publicName} · {tea.origin.name}
+                </span>
+              </span>
+            </Link>
+          </Reveal>
+        ))}
+      </ul>
+      <p className={x.footnote}>
+        Plates are original illustrations of each listing&rsquo;s grade and
+        processing style, not product photographs.
+      </p>
+    </section>
+  );
+}
+
+/* ---------- 7. Terms of trade: prices and protected contact ---------- */
+
+function Terms() {
+  return (
+    <section className={x.band} aria-labelledby="terms-title">
+      <div className={`${ds.container} ${x.section} ${x.terms}`}>
+        <Reveal className={x.sectionHead}>
+          <p className={x.eyebrow}>Terms of trade</p>
+          <h2 id="terms-title" className={x.sectionTitle}>
+            Prices start a conversation. You finish it.
+          </h2>
+          <p className={x.bandLede}>
+            Published rates show a supplier&rsquo;s INR per kg quote, minimum
+            quantity and validity. Expired quotes are never shown as current.
+            There is no cart, checkout or payment: terms are agreed with the
+            supplier.
+          </p>
+          <Link href="/rates" className={x.textLinkLight}>
+            Current wholesale rates <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </Reveal>
+        <Reveal delay={120}>
+          <ContactPrivacy />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- 8. For makers and traders ---------- */
+
+function Makers() {
+  return (
+    <section
+      className={`${ds.container} ${x.section}`}
+      aria-labelledby="makers-title"
+    >
+      <div className={x.split}>
+        <Reveal className={x.sectionHead}>
+          <p className={x.eyebrowDark}>For manufacturers and traders</p>
+          <h2 id="makers-title" className={x.sectionTitle}>
+            Put your teas on the register
+          </h2>
+          <p className={x.sectionLede}>
+            Build a private profile with your catalog, media and contact
+            channels. It goes public only after an administrator approves it.
+            Business verification is a separate review of your documents.
+          </p>
+          <Link href="/studio" prefetch={false} className={x.cta}>
+            <span>Open Manufacturer Studio</span>
+            <span className={x.ctaIcon} aria-hidden="true">
+              <ArrowRight size={16} />
+            </span>
+          </Link>
+        </Reveal>
+        <Reveal delay={120}>
+          <PublishTracks />
+        </Reveal>
       </div>
     </section>
   );
@@ -540,7 +636,7 @@ function ManufacturerInvite() {
 
 function HomeSkeleton() {
   return (
-    <div className={home.heroSkeleton} role="status" aria-busy="true">
+    <div className={x.heroSkeleton} role="status" aria-busy="true">
       <span className="sr-only">Loading company and tea listings…</span>
       <div aria-hidden="true" className={`${ds.container} grid gap-4`}>
         <i className={ds.skeleton} style={{ height: '3.5rem', width: '60%' }} />

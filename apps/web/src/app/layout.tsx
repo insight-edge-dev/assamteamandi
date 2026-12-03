@@ -3,6 +3,7 @@ import '@fontsource-variable/outfit';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/bricolage-grotesque/standard.css';
 import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/fraunces/opsz-italic.css';
 import './globals.css';
 import { PublicChrome } from '../components/public-chrome';
 import { SiteFooter, SiteHeader } from '../components/site-layout';
