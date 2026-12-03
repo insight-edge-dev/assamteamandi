@@ -647,70 +647,101 @@ function Article({
 function Taxonomy({ terms }: { terms: Terms }) {
   return (
     <>
-      <h1 className="font-display text-3xl">Categories and tags</h1>
-      <div className="mt-5 grid gap-8 md:grid-cols-2">
+      <QueueHeader
+        eyebrow="Editorial workspace"
+        title="Categories and tags"
+        description="Articles are filed under one category and any number of tags. Deactivating a term keeps existing articles but removes it from new choices."
+      />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {(['categories', 'tags'] as const).map((kind) => (
-          <section key={kind} className="min-w-0">
-            <h2 className="font-display text-xl">
-              {kind === 'categories' ? 'Categories' : 'Tags'}
-            </h2>
+          <section
+            key={kind}
+            aria-labelledby={`${kind}-title`}
+            className="min-w-0 overflow-hidden rounded-2xl border border-(--ds-line) bg-white"
+          >
+            <div className="flex items-baseline justify-between gap-3 border-b border-(--ds-line) px-4 py-3">
+              <h2
+                id={`${kind}-title`}
+                className="font-display text-lg font-semibold"
+              >
+                {kind === 'categories' ? 'Categories' : 'Tags'}
+              </h2>
+              <span className="text-xs font-semibold text-(--ds-text-3)">
+                {terms[kind].filter((term) => term.active).length} active ·{' '}
+                {terms[kind].length} total
+              </span>
+            </div>
             <form
-              className="my-4 space-y-3"
+              className="grid gap-3 border-b border-(--ds-line) bg-(--ds-canvas) px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
               action={saveTerm.bind(null, kind, null)}
             >
-              <label className="block">
+              <label className={filterField}>
                 Name
                 <input
                   name="name"
-                  className={control}
+                  className={filterControl}
                   required
                   maxLength={100}
                 />
               </label>
-              <label className="block">
+              <label className={filterField}>
                 Slug
                 <input
                   name="slug"
-                  className={control}
+                  className={filterControl}
                   required
                   maxLength={100}
                   pattern="[a-z0-9]+(-[a-z0-9]+)*"
                 />
               </label>
-              <button className={button}>
+              <button className={decision.approve}>
                 {kind === 'categories' ? 'Create category' : 'Create tag'}
               </button>
             </form>
-            {terms[kind].map((term) => (
-              <form
-                key={term.id}
-                className="space-y-2 border-t border-forest/20 py-3"
-                action={saveTerm.bind(null, kind, term.id)}
-              >
-                <label className="block break-words">
-                  Name for {term.slug}
-                  <input
-                    className={control}
-                    name="name"
-                    required
-                    maxLength={100}
-                    defaultValue={term.name}
-                  />
-                </label>
-                <label className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="active"
-                    value="yes"
-                    defaultChecked={term.active}
-                  />{' '}
-                  Active
-                </label>
-                <button className="min-h-11 border border-forest/25 px-4">
-                  Save changes
-                </button>
-              </form>
-            ))}
+            {terms[kind].length ? (
+              <ul>
+                {terms[kind].map((term) => (
+                  <li
+                    key={term.id}
+                    className="border-b border-(--ds-line) last:border-b-0"
+                  >
+                    <form
+                      className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end"
+                      action={saveTerm.bind(null, kind, term.id)}
+                    >
+                      <label className={`${filterField} break-words`}>
+                        Name for {term.slug}
+                        <input
+                          className={filterControl}
+                          name="name"
+                          required
+                          maxLength={100}
+                          defaultValue={term.name}
+                        />
+                      </label>
+                      <label className={decision.confirm}>
+                        <input
+                          type="checkbox"
+                          name="active"
+                          value="yes"
+                          defaultChecked={term.active}
+                        />{' '}
+                        Active
+                      </label>
+                      <button className={decision.secondary}>
+                        Save changes
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-6 text-sm text-(--ds-text-2)">
+                {kind === 'categories'
+                  ? 'No categories yet. Create one above before saving an article.'
+                  : 'No tags yet. Tags are optional.'}
+              </p>
+            )}
           </section>
         ))}
       </div>

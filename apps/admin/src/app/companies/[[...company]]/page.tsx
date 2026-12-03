@@ -1,16 +1,21 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  CaseFacts,
+  CaseLayout,
+  decision,
+  DetailHeader,
   FilterBar,
+  filterControl,
+  filterField,
+  Panel,
+  QueueDate,
   QueueEmpty,
   QueueHeader,
   QueuePager,
   QueueTable,
   StatusChip,
-  filterControl,
-  filterField,
 } from '../../../components/queue';
 import {
   adminApplicationRequest,
@@ -21,9 +26,6 @@ import { SubmitButton } from './submit-button';
 
 type CompanyPage = components['schemas']['CompanyLifecyclePageDto'];
 type Company = components['schemas']['CompanyLifecycleDetailDto'];
-const link = 'underline underline-offset-4';
-const control =
-  'mt-1 block min-h-11 w-full border border-forest/30 bg-white px-2';
 const status = { APPROVED: 'Approved', SUSPENDED: 'Suspended' } as const;
 const errors: Record<string, string> = {
   CONFIRMATION_REQUIRED: 'Confirm this action before saving.',
@@ -109,74 +111,137 @@ function CompanyDetail({
   const label = suspend ? 'Suspend company' : 'Reactivate company';
   return (
     <>
-      <Link href="/companies" className={`${link} mb-4 inline-block`}>
-        Back to manufacturers
-      </Link>
-      <h1 className="break-words font-display text-3xl">
-        {company.publicName}
-      </h1>
-      <p className="mt-2 font-semibold">
-        Current status: {status[company.status]}
-      </p>
+      <DetailHeader
+        backHref="/companies"
+        backLabel="Back to manufacturers"
+        eyebrow="Manufacturer"
+        title={company.publicName}
+        status={company.status}
+      />
       {error && (
-        <p role="alert" className="mt-4 border-l-4 border-clay bg-sage p-4">
+        <p role="alert" className={decision.alert}>
           {Object.hasOwn(errors, error)
             ? errors[error]
             : 'The action could not be recorded.'}
         </p>
       )}
-      <form
-        className="mt-6 max-w-xl space-y-4 border-t border-forest/20 pt-4"
-        action={changeCompany.bind(
-          null,
-          company.id,
-          suspend ? 'suspend' : 'reactivate',
-        )}
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Company"
+              facts={[
+                { label: 'Publication', value: status[company.status] },
+                {
+                  label: 'Published since',
+                  value: <QueueDate value={company.publishedAt} />,
+                },
+                {
+                  label: 'Public profile',
+                  value: suspend
+                    ? `/companies/${company.slug}`
+                    : 'Hidden while suspended',
+                },
+              ]}
+            />
+            <form
+              className={decision.form}
+              action={changeCompany.bind(
+                null,
+                company.id,
+                suspend ? 'suspend' : 'reactivate',
+              )}
+            >
+              <h2 className={decision.title}>{label}</h2>
+              <p className="text-sm font-semibold">
+                Current status: {status[company.status]}
+              </p>
+              <input type="hidden" name="version" value={company.version} />
+              <input
+                type="hidden"
+                name="expectedStatus"
+                value={company.status}
+              />
+              <label className={decision.field}>
+                Reason
+                <textarea
+                  name="reason"
+                  className={decision.control}
+                  rows={3}
+                  required
+                  maxLength={2000}
+                />
+              </label>
+              <label className={decision.confirm}>
+                <input type="checkbox" name="confirm" value="yes" required />
+                {suspend
+                  ? 'Confirm suspension and cancellation of existing supplier enquiries'
+                  : 'Confirm reactivation of eligible approved listings'}
+              </label>
+              <div className={decision.actions}>
+                <SubmitButton label={label} />
+              </div>
+            </form>
+          </>
+        }
       >
-        <input type="hidden" name="version" value={company.version} />
-        <input type="hidden" name="expectedStatus" value={company.status} />
-        <label className="block text-sm font-semibold">
-          Reason
-          <textarea
-            name="reason"
-            className={control}
-            rows={3}
-            required
-            maxLength={2000}
-          />
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" name="confirm" value="yes" required />
-          {suspend
-            ? 'Confirm suspension and cancellation of existing supplier enquiries'
-            : 'Confirm reactivation of eligible approved listings'}
-        </label>
-        <SubmitButton label={label} />
-      </form>
-      <section className="mt-8 border-t border-forest/20 pt-4">
-        <h2 className="font-display text-xl">Company status history</h2>
-        {company.history.length ? (
-          <ol className="mt-2 divide-y divide-forest/20">
-            {company.history.map((event) => (
-              <li className="break-words py-3 text-sm" key={event.id}>
-                <p className="font-semibold">
-                  {status[event.previousStatus]} →{' '}
-                  {status[event.resultingStatus]}
-                </p>
-                <p>
-                  <time dateTime={event.createdAt}>{event.createdAt}</time> ·
-                  Administrator {event.actorId}
-                </p>
-                <p className="whitespace-pre-wrap">{event.reason}</p>
+        <Panel title="What this action does" id="consequences-title">
+          {suspend ? (
+            <ul className="grid gap-2 text-sm text-(--ds-text-2)">
+              <li>
+                The public profile and its listings are hidden from the
+                Marketplace. Nothing is deleted.
               </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-2 text-sm">
-            No suspension or reactivation recorded.
-          </p>
-        )}
-      </section>
+              <li>Existing supplier enquiries are cancelled.</li>
+              <li>
+                Publication approval and business verification records stay in
+                place; reactivation restores eligible approved listings.
+              </li>
+              <li>The reason is recorded in the status history below.</li>
+            </ul>
+          ) : (
+            <ul className="grid gap-2 text-sm text-(--ds-text-2)">
+              <li>
+                The public profile returns to the Marketplace with its eligible
+                approved listings.
+              </li>
+              <li>
+                Nothing is re-reviewed automatically; pending reviews keep their
+                own state.
+              </li>
+              <li>The reason is recorded in the status history below.</li>
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Company status history" id="history-title">
+          {company.history.length ? (
+            <ol className="grid gap-3">
+              {company.history.map((event) => (
+                <li
+                  className="grid gap-1 border-l-2 border-(--ds-line-strong) pl-3 text-sm break-words"
+                  key={event.id}
+                >
+                  <p className="font-semibold">
+                    {status[event.previousStatus]} →{' '}
+                    {status[event.resultingStatus]}
+                  </p>
+                  <p className="text-(--ds-text-2)">
+                    <time dateTime={event.createdAt}>{event.createdAt}</time> ·
+                    Administrator {event.actorId}
+                  </p>
+                  <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                    {event.reason}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-(--ds-text-2)">
+              No suspension or reactivation recorded.
+            </p>
+          )}
+        </Panel>
+      </CaseLayout>
     </>
   );
 }

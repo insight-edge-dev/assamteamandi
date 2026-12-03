@@ -3,10 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
+  CaseFacts,
+  CaseLayout,
   CompareTable,
+  decision,
   DetailHeader,
   Panel,
-  decision,
 } from '../../../components/queue';
 import { DecisionForm } from '../../../components/review-client';
 import {
@@ -209,18 +211,6 @@ function Review({ review, error }: { review: Detail; error?: string }) {
         eyebrow={`Wholesale rate · Version ${review.version}`}
         title={review.title}
         status={review.status}
-        facts={[
-          { label: 'Supplier', value: review.company },
-          {
-            label: 'Request',
-            value: review.current ? 'Revision of an approved rate' : 'New rate',
-          },
-          { label: 'Currency', value: 'INR per kg' },
-          {
-            label: 'Submitted',
-            value: <QueueDate value={review.submittedAt} />,
-          },
-        ]}
       />
       {error && (
         <p role="alert" className={decision.alert}>
@@ -229,119 +219,149 @@ function Review({ review, error }: { review: Detail; error?: string }) {
             : 'The rate decision could not be saved.'}
         </p>
       )}
-      <Panel
-        title="Rate terms"
-        id="terms-title"
-        aside={
-          <p className={decision.note}>
-            Rates are informational. Approval shows a current quote; it never
-            creates an order.
-          </p>
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Case"
+              facts={[
+                { label: 'Supplier', value: review.company },
+                {
+                  label: 'Request',
+                  value: review.current
+                    ? 'Revision of an approved rate'
+                    : 'New rate',
+                },
+                { label: 'Currency', value: 'INR per kg' },
+                {
+                  label: 'Submitted',
+                  value: <QueueDate value={review.submittedAt} />,
+                },
+              ]}
+            />
+            {review.status === 'IN_REVIEW' && (
+              <DecisionForm
+                className={decision.form}
+                action={decideRate.bind(null, review.id)}
+                destructive={{
+                  REJECTED: {
+                    title: 'Reject this rate submission?',
+                    body: 'The submitted terms will not be published and the supplier sees your reason. Any approved rate is unchanged.',
+                    confirm: 'Confirm rejection',
+                  },
+                }}
+              >
+                <h2 className={decision.title}>Decision</h2>
+                <input type="hidden" name="version" value={review.version} />
+                <label className={decision.field}>
+                  Decision
+                  <select
+                    name="decision"
+                    className={decision.control}
+                    required
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      Choose a decision
+                    </option>
+                    <option
+                      value="APPROVED"
+                      disabled={!review.approvalAvailable}
+                    >
+                      Approve
+                    </option>
+                    <option value="CHANGES_REQUESTED">
+                      Request corrections
+                    </option>
+                    <option value="REJECTED">Reject</option>
+                  </select>
+                </label>
+                {!review.approvalAvailable && (
+                  <p className={decision.note}>
+                    Approval requires a published supplier, a published product
+                    if linked, and a current validity window.
+                  </p>
+                )}
+                <label className={decision.field}>
+                  Reason (required for corrections or rejection)
+                  <textarea
+                    name="reason"
+                    rows={3}
+                    maxLength={2000}
+                    className={decision.control}
+                  />
+                </label>
+                <label className={decision.confirm}>
+                  <input type="checkbox" name="confirm" value="yes" required />{' '}
+                  Confirm decision for version {review.version}
+                </label>
+                <div className={decision.actions}>
+                  <button className={decision.approve}>Save decision</button>
+                </div>
+              </DecisionForm>
+            )}
+            <Panel title="Submission and decision history" id="history-title">
+              <ol className="grid gap-3 text-sm">
+                {review.history.map((event) => (
+                  <li
+                    key={event.id}
+                    className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`${path}/${event.id}`}
+                        className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                      >
+                        Version {event.version}
+                      </Link>
+                      <StatusChip status={event.status} />
+                    </div>
+                    <p className="text-(--ds-text-2)">
+                      Submitted {utc(event.submittedAt)} by{' '}
+                      {event.submittedById}
+                    </p>
+                    {event.reviewedAt && (
+                      <p className="text-(--ds-text-2)">
+                        Reviewed {utc(event.reviewedAt)} by {event.reviewerId}
+                      </p>
+                    )}
+                    {event.reason && (
+                      <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                        {event.reason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          </>
         }
       >
-        {proposed ? (
-          <CompareTable
-            rows={rows}
-            hasCurrent={Boolean(review.current)}
-            currentLabel="Approved at submission"
-            proposedLabel="Submitted terms"
-          />
-        ) : (
-          <p className={decision.note}>No submitted terms.</p>
-        )}
-        {!review.current && (
-          <p className={decision.note}>No previously approved rate.</p>
-        )}
-      </Panel>
-      {review.status === 'IN_REVIEW' && (
-        <DecisionForm
-          className={decision.form}
-          action={decideRate.bind(null, review.id)}
-          destructive={{
-            REJECTED: {
-              title: 'Reject this rate submission?',
-              body: 'The submitted terms will not be published and the supplier sees your reason. Any approved rate is unchanged.',
-              confirm: 'Confirm rejection',
-            },
-          }}
-        >
-          <h2 className={decision.title}>Decision</h2>
-          <input type="hidden" name="version" value={review.version} />
-          <label className={decision.field}>
-            Decision
-            <select
-              name="decision"
-              className={decision.control}
-              required
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Choose a decision
-              </option>
-              <option value="APPROVED" disabled={!review.approvalAvailable}>
-                Approve
-              </option>
-              <option value="CHANGES_REQUESTED">Request corrections</option>
-              <option value="REJECTED">Reject</option>
-            </select>
-          </label>
-          {!review.approvalAvailable && (
+        <Panel
+          title="Rate terms"
+          id="terms-title"
+          aside={
             <p className={decision.note}>
-              Approval requires a published supplier, a published product if
-              linked, and a current validity window.
+              Rates are informational. Approval shows a current quote; it never
+              creates an order.
             </p>
-          )}
-          <label className={decision.field}>
-            Reason (required for corrections or rejection)
-            <textarea
-              name="reason"
-              rows={3}
-              maxLength={2000}
-              className={decision.control}
+          }
+        >
+          {proposed ? (
+            <CompareTable
+              rows={rows}
+              hasCurrent={Boolean(review.current)}
+              currentLabel="Approved at submission"
+              proposedLabel="Submitted terms"
             />
-          </label>
-          <label className={decision.confirm}>
-            <input type="checkbox" name="confirm" value="yes" required />{' '}
-            Confirm decision for version {review.version}
-          </label>
-          <div className={decision.actions}>
-            <button className={decision.approve}>Save decision</button>
-          </div>
-        </DecisionForm>
-      )}
-      <Panel title="Submission and decision history" id="history-title">
-        <ol className="grid gap-3 text-sm">
-          {review.history.map((event) => (
-            <li
-              key={event.id}
-              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`${path}/${event.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                >
-                  Version {event.version}
-                </Link>
-                <StatusChip status={event.status} />
-              </div>
-              <p className="text-(--ds-text-2)">
-                Submitted {utc(event.submittedAt)} by {event.submittedById}
-              </p>
-              {event.reviewedAt && (
-                <p className="text-(--ds-text-2)">
-                  Reviewed {utc(event.reviewedAt)} by {event.reviewerId}
-                </p>
-              )}
-              {event.reason && (
-                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
-                  {event.reason}
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </Panel>
+          ) : (
+            <p className={decision.note}>No submitted terms.</p>
+          )}
+          {!review.current && (
+            <p className={decision.note}>No previously approved rate.</p>
+          )}
+        </Panel>
+      </CaseLayout>
     </>
   );
 }

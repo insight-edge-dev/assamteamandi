@@ -8,15 +8,17 @@ import {
   ProtectedPreview,
 } from '../../../components/review-client';
 import {
+  CaseFacts,
+  CaseLayout,
   FilterBar,
+  filterControl,
+  filterField,
   QueueDate,
   QueueEmpty,
   QueueHeader,
   QueuePager,
   QueueTable,
   StatusChip,
-  filterControl,
-  filterField,
 } from '../../../components/queue';
 import {
   adminApplicationRequest,
@@ -235,15 +237,6 @@ function DetailView({ row, error }: { row: Detail; error?: string }) {
         eyebrow={`${categories[row.category]} · ${action(row.action)}`}
         title={row.company}
         status={row.status}
-        facts={[
-          { label: 'Media type', value: categories[row.category] },
-          { label: 'Product', value: row.product ?? 'Company media' },
-          {
-            label: 'Request',
-            value: removal ? 'Remove from profile' : 'Publish',
-          },
-          { label: 'Submitted', value: <QueueDate value={row.submittedAt} /> },
-        ]}
       />
       {error && (
         <p role="alert" className={decision.alert}>
@@ -252,120 +245,142 @@ function DetailView({ row, error }: { row: Detail; error?: string }) {
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <Panel
-        title={removal ? 'Removal request' : 'Files'}
-        id="files-title"
-        aside={
-          <p className={decision.note}>
-            Files are served only through this authenticated review; nothing is
-            public until approved.
-          </p>
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Case"
+              facts={[
+                { label: 'Media type', value: categories[row.category] },
+                { label: 'Product', value: row.product ?? 'Company media' },
+                {
+                  label: 'Request',
+                  value: removal ? 'Remove from profile' : 'Publish',
+                },
+                {
+                  label: 'Submitted',
+                  value: <QueueDate value={row.submittedAt} />,
+                },
+              ]}
+            />
+            {row.status === 'IN_REVIEW' && (
+              <DecisionForm
+                action={decideMedia.bind(null, row.id)}
+                className={decision.form}
+                destructive={{
+                  REJECTED: {
+                    title: 'Reject this media submission?',
+                    body: 'The file stays private and the supplier sees your reason. Approved media already on the profile is unchanged.',
+                    confirm: 'Confirm rejection',
+                  },
+                }}
+              >
+                <h2 className={decision.title}>Decision</h2>
+                {row.approvalBlock && (
+                  <p className={decision.note}>{row.approvalBlock}</p>
+                )}
+                <input type="hidden" name="version" value={row.version} />
+                <label className={decision.field}>
+                  Reason for corrections or rejection
+                  <textarea
+                    name="reason"
+                    maxLength={2000}
+                    rows={3}
+                    className={decision.control}
+                  />
+                </label>
+                <label className={decision.confirm}>
+                  <input type="checkbox" name="confirm" value="yes" required />{' '}
+                  I confirm the selected decision
+                </label>
+                <div className={decision.actions}>
+                  <button
+                    name="decision"
+                    value="APPROVED"
+                    disabled={!row.approvalAvailable}
+                    className={decision.approve}
+                  >
+                    Approve {removal ? 'removal' : 'media'}
+                  </button>
+                  <button
+                    name="decision"
+                    value="CHANGES_REQUESTED"
+                    className={decision.secondary}
+                  >
+                    Request corrections
+                  </button>
+                  <button
+                    name="decision"
+                    value="REJECTED"
+                    className={decision.danger}
+                  >
+                    Reject
+                  </button>
+                </div>
+              </DecisionForm>
+            )}
+            <Panel title="Review history" id="history-title">
+              <ol className="grid gap-3 text-sm">
+                {row.history.map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                        href={`/media-reviews/${item.id}`}
+                      >
+                        {action(item.action)} · {item.submittedAt.slice(0, 10)}
+                      </Link>
+                      <StatusChip status={item.status} />
+                    </div>
+                    {item.reviewedAt && (
+                      <p className="text-(--ds-text-2)">
+                        Reviewed {item.reviewedAt.slice(0, 10)}
+                        {item.reviewerId && ` · ${item.reviewerId}`}
+                      </p>
+                    )}
+                    {item.reason && (
+                      <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                        {item.reason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          </>
         }
       >
-        <div className="grid gap-3 md:grid-cols-2">
-          <Preview
-            id={row.id}
-            target="current"
-            asset={row.current}
-            removal={removal}
-          />
-          {!removal && (
+        <Panel
+          title={removal ? 'Removal request' : 'Files'}
+          id="files-title"
+          aside={
+            <p className={decision.note}>
+              Files are served only through this authenticated review; nothing
+              is public until approved.
+            </p>
+          }
+        >
+          <div className="grid gap-3 md:grid-cols-2">
             <Preview
               id={row.id}
-              target="proposed"
-              asset={row.proposed}
-              removal={false}
+              target="current"
+              asset={row.current}
+              removal={removal}
             />
-          )}
-        </div>
-      </Panel>
-      {row.status === 'IN_REVIEW' && (
-        <DecisionForm
-          action={decideMedia.bind(null, row.id)}
-          className={decision.form}
-          destructive={{
-            REJECTED: {
-              title: 'Reject this media submission?',
-              body: 'The file stays private and the supplier sees your reason. Approved media already on the profile is unchanged.',
-              confirm: 'Confirm rejection',
-            },
-          }}
-        >
-          <h2 className={decision.title}>Decision</h2>
-          {row.approvalBlock && (
-            <p className={decision.note}>{row.approvalBlock}</p>
-          )}
-          <input type="hidden" name="version" value={row.version} />
-          <label className={decision.field}>
-            Reason for corrections or rejection
-            <textarea
-              name="reason"
-              maxLength={2000}
-              rows={3}
-              className={decision.control}
-            />
-          </label>
-          <label className={decision.confirm}>
-            <input type="checkbox" name="confirm" value="yes" required /> I
-            confirm the selected decision
-          </label>
-          <div className={decision.actions}>
-            <button
-              name="decision"
-              value="APPROVED"
-              disabled={!row.approvalAvailable}
-              className={decision.approve}
-            >
-              Approve {removal ? 'removal' : 'media'}
-            </button>
-            <button
-              name="decision"
-              value="CHANGES_REQUESTED"
-              className={decision.secondary}
-            >
-              Request corrections
-            </button>
-            <button
-              name="decision"
-              value="REJECTED"
-              className={decision.danger}
-            >
-              Reject
-            </button>
+            {!removal && (
+              <Preview
+                id={row.id}
+                target="proposed"
+                asset={row.proposed}
+                removal={false}
+              />
+            )}
           </div>
-        </DecisionForm>
-      )}
-      <Panel title="Review history" id="history-title">
-        <ol className="grid gap-3 text-sm">
-          {row.history.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                  href={`/media-reviews/${item.id}`}
-                >
-                  {action(item.action)} · {item.submittedAt.slice(0, 10)}
-                </Link>
-                <StatusChip status={item.status} />
-              </div>
-              {item.reviewedAt && (
-                <p className="text-(--ds-text-2)">
-                  Reviewed {item.reviewedAt.slice(0, 10)}
-                  {item.reviewerId && ` · ${item.reviewerId}`}
-                </p>
-              )}
-              {item.reason && (
-                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
-                  {item.reason}
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </Panel>
+        </Panel>
+      </CaseLayout>
     </>
   );
 }

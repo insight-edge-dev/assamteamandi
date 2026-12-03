@@ -3,6 +3,8 @@ import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../../components/admin-shell';
 import { DecisionForm } from '../../../../components/review-client';
 import {
+  CaseFacts,
+  CaseLayout,
   DetailHeader,
   Panel,
   QueueDate,
@@ -138,24 +140,6 @@ function ReviewDetail({
         eyebrow={kind === 'revisions' ? 'Profile revision' : 'Contact proposal'}
         title={item.company}
         status={item.status}
-        facts={[
-          {
-            label: 'Change',
-            value: channel
-              ? `${channel} destination`
-              : 'Approved profile revision',
-          },
-          { label: 'Submitted', value: <QueueDate value={item.submittedAt} /> },
-          ...(item.reviewedAt
-            ? [
-                {
-                  label: 'Reviewed',
-                  value: <QueueDate value={item.reviewedAt} />,
-                },
-              ]
-            : []),
-          { label: 'Fields changed', value: String(item.changes.length) },
-        ]}
       />
       {error && (
         <p role="alert" className={decision.alert}>
@@ -164,174 +148,214 @@ function ReviewDetail({
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <section className={panelClass} aria-labelledby="comparison-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="comparison-title" className="font-display text-xl">
-            Current and proposed values
-          </h2>
-          {item.changes.length > 0 && (
-            <p className="text-sm text-(--ds-text-2)">
-              {item.changes.length}{' '}
-              {item.changes.length === 1 ? 'field changes' : 'fields change'};
-              unchanged fields are not listed
-            </p>
-          )}
-        </div>
-        {item.changes.length === 0 && (
-          <p className="mt-2 text-sm">
-            The submitted fields match the current profile.
-          </p>
-        )}
-        {item.changes.length > 0 && (
-          <div className="mt-3 overflow-hidden rounded-2xl border border-(--ds-line) bg-white">
-            <div
-              className="hidden grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-(--ds-line) bg-(--ds-canvas) px-4 py-2 text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase md:grid"
-              aria-hidden="true"
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Case"
+              facts={[
+                {
+                  label: 'Change',
+                  value: channel
+                    ? `${channel} destination`
+                    : 'Approved profile revision',
+                },
+                {
+                  label: 'Submitted',
+                  value: <QueueDate value={item.submittedAt} />,
+                },
+                ...(item.reviewedAt
+                  ? [
+                      {
+                        label: 'Reviewed',
+                        value: <QueueDate value={item.reviewedAt} />,
+                      },
+                    ]
+                  : []),
+                { label: 'Fields changed', value: String(item.changes.length) },
+              ]}
+            />
+            <DecisionForm
+              action={reviewChange.bind(null, kind, item.id)}
+              destructive={{
+                REJECTED: {
+                  title: 'Reject this change?',
+                  body: 'The proposed values are discarded and the company sees your reason. The approved profile and contact channels stay live.',
+                  confirm: 'Confirm rejection',
+                },
+              }}
             >
-              <span>Field</span>
-              <span>Current (approved)</span>
-              <span>Proposed</span>
-            </div>
-            {item.changes.map((change) => (
-              <div
-                key={change.field}
-                className="grid gap-2 border-b border-(--ds-line) px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
-              >
-                <h3 className="font-semibold">{change.field}</h3>
-                <dl className="contents">
-                  <div className="rounded-lg px-3 py-2 text-(--ds-text-2) md:bg-transparent md:p-0">
-                    <dt className="text-xs font-semibold text-(--ds-text-3) md:sr-only">
-                      Current
-                    </dt>
-                    <dd className="break-words whitespace-pre-wrap">
-                      {change.current || 'None'}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-(--ds-mint-500)/40 bg-(--ds-mint-100) px-3 py-2 text-(--ds-mint-ink)">
-                    <dt className="text-xs font-semibold md:sr-only">
-                      Proposed
-                    </dt>
-                    <dd className="font-medium break-words whitespace-pre-wrap">
-                      {change.proposed || 'None'}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-      <DecisionForm
-        action={reviewChange.bind(null, kind, item.id)}
-        destructive={{
-          REJECTED: {
-            title: 'Reject this change?',
-            body: 'The proposed values are discarded and the company sees your reason. The approved profile and contact channels stay live.',
-            confirm: 'Confirm rejection',
-          },
-        }}
-      >
-        {item.evidence.length > 0 && (
-          <Panel title="Private evidence" id="evidence-title">
-            <ul className="grid gap-3 text-sm">
-              {item.evidence.map((asset) => (
-                <li
-                  key={asset.id}
-                  className="grid gap-2 rounded-xl border border-(--ds-line) p-3"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">
-                      {humanize(asset.kind)}
-                    </span>
-                    <StatusChip status={asset.scanStatus} />
-                  </div>
-                  {item.approvalAvailable && (
-                    <div className="flex flex-wrap items-center gap-4">
-                      <a
-                        className={link}
-                        href={`/changes/revisions/${item.id}/evidence/${asset.id}`}
+              {item.evidence.length > 0 && (
+                <Panel title="Private evidence" id="evidence-title">
+                  <ul className="grid gap-3 text-sm">
+                    {item.evidence.map((asset) => (
+                      <li
+                        key={asset.id}
+                        className="grid gap-2 rounded-xl border border-(--ds-line) p-3"
                       >
-                        Download private document
-                      </a>
-                      {pending && (
-                        <label className={decision.confirm}>
-                          <input
-                            type="checkbox"
-                            name="reviewedEvidenceIds"
-                            value={asset.id}
-                          />
-                          I reviewed this document
-                        </label>
-                      )}
-                    </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">
+                            {humanize(asset.kind)}
+                          </span>
+                          <StatusChip status={asset.scanStatus} />
+                        </div>
+                        {item.approvalAvailable && (
+                          <div className="flex flex-wrap items-center gap-4">
+                            <a
+                              className={link}
+                              href={`/changes/revisions/${item.id}/evidence/${asset.id}`}
+                            >
+                              Download private document
+                            </a>
+                            {pending && (
+                              <label className={decision.confirm}>
+                                <input
+                                  type="checkbox"
+                                  name="reviewedEvidenceIds"
+                                  value={asset.id}
+                                />
+                                I reviewed this document
+                              </label>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+              {pending ? (
+                <section
+                  className={decision.form}
+                  aria-labelledby="decision-title"
+                >
+                  <h2 id="decision-title" className={decision.title}>
+                    Decision
+                  </h2>
+                  {!item.approvalAvailable && (
+                    <p className={decision.note}>
+                      Approval is blocked until evidence and eligibility checks
+                      pass.
+                    </p>
                   )}
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
-        {pending ? (
-          <section className={decision.form} aria-labelledby="decision-title">
-            <h2 id="decision-title" className={decision.title}>
-              Decision
+                  <input type="hidden" name="version" value={item.version} />
+                  <label className={decision.field}>
+                    Reason for corrections or rejection
+                    <textarea
+                      className={decision.control}
+                      name="reason"
+                      maxLength={2000}
+                      rows={3}
+                    />
+                  </label>
+                  <label className={decision.confirm}>
+                    <input
+                      type="checkbox"
+                      name="confirm"
+                      value="yes"
+                      required
+                    />{' '}
+                    I confirm the selected decision
+                  </label>
+                  <div className={decision.actions}>
+                    <button
+                      className={decision.approve}
+                      name="decision"
+                      value="APPROVED"
+                      disabled={!item.approvalAvailable}
+                    >
+                      Approve change
+                    </button>
+                    <button
+                      className={decision.secondary}
+                      name="decision"
+                      value="CHANGES_REQUESTED"
+                    >
+                      Request corrections
+                    </button>
+                    <button
+                      className={decision.danger}
+                      name="decision"
+                      value="REJECTED"
+                    >
+                      Reject change
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <p className={`${panelClass} text-sm text-(--ds-text-2)`}>
+                  A decision is recorded for this submission. See the review
+                  history below.
+                </p>
+              )}
+            </DecisionForm>
+            <Panel title="Review history" id="history-title">
+              <ReviewHistory
+                items={item.history}
+                hrefFor={(id) => `/changes/${kind}/${id}`}
+              />
+            </Panel>
+          </>
+        }
+      >
+        <section className={panelClass} aria-labelledby="comparison-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="comparison-title" className="font-display text-xl">
+              Current and proposed values
             </h2>
-            {!item.approvalAvailable && (
-              <p className={decision.note}>
-                Approval is blocked until evidence and eligibility checks pass.
+            {item.changes.length > 0 && (
+              <p className="text-sm text-(--ds-text-2)">
+                {item.changes.length}{' '}
+                {item.changes.length === 1 ? 'field changes' : 'fields change'};
+                unchanged fields are not listed
               </p>
             )}
-            <input type="hidden" name="version" value={item.version} />
-            <label className={decision.field}>
-              Reason for corrections or rejection
-              <textarea
-                className={decision.control}
-                name="reason"
-                maxLength={2000}
-                rows={3}
-              />
-            </label>
-            <label className={decision.confirm}>
-              <input type="checkbox" name="confirm" value="yes" required /> I
-              confirm the selected decision
-            </label>
-            <div className={decision.actions}>
-              <button
-                className={decision.approve}
-                name="decision"
-                value="APPROVED"
-                disabled={!item.approvalAvailable}
+          </div>
+          {item.changes.length === 0 && (
+            <p className="mt-2 text-sm">
+              The submitted fields match the current profile.
+            </p>
+          )}
+          {item.changes.length > 0 && (
+            <div className="mt-3 overflow-hidden rounded-2xl border border-(--ds-line) bg-white">
+              <div
+                className="hidden grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-(--ds-line) bg-(--ds-canvas) px-4 py-2 text-xs font-semibold tracking-wide text-(--ds-text-3) uppercase md:grid"
+                aria-hidden="true"
               >
-                Approve change
-              </button>
-              <button
-                className={decision.secondary}
-                name="decision"
-                value="CHANGES_REQUESTED"
-              >
-                Request corrections
-              </button>
-              <button
-                className={decision.danger}
-                name="decision"
-                value="REJECTED"
-              >
-                Reject change
-              </button>
+                <span>Field</span>
+                <span>Current (approved)</span>
+                <span>Proposed</span>
+              </div>
+              {item.changes.map((change) => (
+                <div
+                  key={change.field}
+                  className="grid gap-2 border-b border-(--ds-line) px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(8rem,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
+                >
+                  <h3 className="font-semibold">{change.field}</h3>
+                  <dl className="contents">
+                    <div className="rounded-lg px-3 py-2 text-(--ds-text-2) md:bg-transparent md:p-0">
+                      <dt className="text-xs font-semibold text-(--ds-text-3) md:sr-only">
+                        Current
+                      </dt>
+                      <dd className="break-words whitespace-pre-wrap">
+                        {change.current || 'None'}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-(--ds-mint-500)/40 bg-(--ds-mint-100) px-3 py-2 text-(--ds-mint-ink)">
+                      <dt className="text-xs font-semibold md:sr-only">
+                        Proposed
+                      </dt>
+                      <dd className="font-medium break-words whitespace-pre-wrap">
+                        {change.proposed || 'None'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
             </div>
-          </section>
-        ) : (
-          <p className={`${panelClass} text-sm text-(--ds-text-2)`}>
-            A decision is recorded for this submission. See the review history
-            below.
-          </p>
-        )}
-      </DecisionForm>
-      <Panel title="Review history" id="history-title">
-        <ReviewHistory
-          items={item.history}
-          hrefFor={(id) => `/changes/${kind}/${id}`}
-        />
-      </Panel>
+          )}
+        </section>
+      </CaseLayout>
     </>
   );
 }

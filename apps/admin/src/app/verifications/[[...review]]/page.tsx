@@ -3,10 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import type { components } from '@assam/contracts';
 import { AdminShell } from '../../../components/admin-shell';
 import {
-  DetailHeader,
-  Panel,
+  CaseFacts,
+  CaseLayout,
   decision,
+  DetailHeader,
   humanize,
+  Panel,
 } from '../../../components/queue';
 import { DecisionForm } from '../../../components/review-client';
 import {
@@ -150,22 +152,6 @@ function VerificationDetail({ row, error }: { row: Detail; error?: string }) {
         eyebrow={`Business verification · Version ${row.version}`}
         title={row.company}
         status={row.status}
-        facts={[
-          {
-            label: 'Publication approval',
-            value: humanize(row.publicationStatus),
-          },
-          { label: 'Business verification', value: statuses[row.status] },
-          { label: 'Submitted', value: <QueueDate value={row.submittedAt} /> },
-          {
-            label: 'Expires',
-            value: row.expiresAt ? (
-              <QueueDate value={row.expiresAt} />
-            ) : (
-              'No expiry set'
-            ),
-          },
-        ]}
       />
       <p className="mb-2 rounded-xl border border-(--ds-line) bg-white px-4 py-3 text-sm text-(--ds-text-2)">
         <strong className="text-(--ds-text)">Two separate decisions.</strong>{' '}
@@ -180,200 +166,238 @@ function VerificationDetail({ row, error }: { row: Detail; error?: string }) {
             : 'The decision could not be recorded.'}
         </p>
       )}
-      <Panel title="Submitting owner" id="owner-title">
-        <p className="text-sm break-words">
-          {row.ownerName} · {row.ownerEmail}
-        </p>
-        <p className={decision.note}>
-          Shown only to administrators for this review.
-        </p>
-      </Panel>
-      <DecisionForm
-        action={decideVerification.bind(null, row.id)}
-        destructive={{
-          REJECTED: {
-            title: 'Reject this verification request?',
-            body: 'The business stays unverified and the owner sees your reason. Publication is unaffected.',
-            confirm: 'Confirm rejection',
-          },
-          REVOKED: {
-            title: 'Revoke business verification?',
-            body: 'The verified badge is removed from the public profile immediately. Publication is unaffected, and the reason is recorded in the history.',
-            confirm: 'Confirm revocation',
-          },
-        }}
-      >
-        <input type="hidden" name="version" value={row.version} />
-        <Panel title="Submitted evidence" id="evidence-title">
-          <ul className="grid gap-3 text-sm md:grid-cols-2">
-            {row.evidence.map((item) => (
-              <li
-                key={item.id}
-                className="grid content-start gap-2 rounded-xl border border-(--ds-line) p-3 break-words"
-              >
-                <Link
-                  href={`/verifications/${row.id}/evidence/${item.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                  prefetch={false}
+      <CaseLayout
+        rail={
+          <>
+            <CaseFacts
+              title="Case"
+              facts={[
+                {
+                  label: 'Publication approval',
+                  value: humanize(row.publicationStatus),
+                },
+                { label: 'Business verification', value: statuses[row.status] },
+                {
+                  label: 'Submitted',
+                  value: <QueueDate value={row.submittedAt} />,
+                },
+                {
+                  label: 'Expires',
+                  value: row.expiresAt ? (
+                    <QueueDate value={row.expiresAt} />
+                  ) : (
+                    'No expiry set'
+                  ),
+                },
+              ]}
+            />
+            <DecisionForm
+              action={decideVerification.bind(null, row.id)}
+              destructive={{
+                REJECTED: {
+                  title: 'Reject this verification request?',
+                  body: 'The business stays unverified and the owner sees your reason. Publication is unaffected.',
+                  confirm: 'Confirm rejection',
+                },
+                REVOKED: {
+                  title: 'Revoke business verification?',
+                  body: 'The verified badge is removed from the public profile immediately. Publication is unaffected, and the reason is recorded in the history.',
+                  confirm: 'Confirm revocation',
+                },
+              }}
+            >
+              <input type="hidden" name="version" value={row.version} />
+              <Panel title="Submitted evidence" id="evidence-title">
+                <ul className="grid gap-3 text-sm">
+                  {row.evidence.map((item) => (
+                    <li
+                      key={item.id}
+                      className="grid content-start gap-2 rounded-xl border border-(--ds-line) p-3 break-words"
+                    >
+                      <Link
+                        href={`/verifications/${row.id}/evidence/${item.id}`}
+                        className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                        prefetch={false}
+                      >
+                        {item.originalFileName}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 text-(--ds-text-2)">
+                        <span>
+                          {item.kind === 'BUSINESS_IDENTITY'
+                            ? 'Business identity'
+                            : 'Representative authority'}
+                        </span>
+                        <StatusChip
+                          status={item.scanStatus}
+                          label={`Scan ${item.scanStatus.toLowerCase().replaceAll('_', ' ')}`}
+                        />
+                        <span className="tabular-nums">
+                          {item.mimeType} · {Math.ceil(item.byteSize / 1024)} KB
+                        </span>
+                      </div>
+                      {pending && row.approvalAvailable && (
+                        <label className={decision.confirm}>
+                          <input
+                            type="checkbox"
+                            name="reviewedEvidence"
+                            value={item.id}
+                          />
+                          I reviewed {item.originalFileName} as evidence for
+                          this business
+                        </label>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className={decision.note}>
+                  Documents download privately through this review and are never
+                  published.
+                </p>
+              </Panel>
+              {pending || row.canRevoke ? (
+                <section
+                  className={decision.form}
+                  aria-labelledby="decision-title"
                 >
-                  {item.originalFileName}
-                </Link>
-                <div className="flex flex-wrap items-center gap-2 text-(--ds-text-2)">
-                  <span>
-                    {item.kind === 'BUSINESS_IDENTITY'
-                      ? 'Business identity'
-                      : 'Representative authority'}
-                  </span>
-                  <StatusChip
-                    status={item.scanStatus}
-                    label={`Scan ${item.scanStatus.toLowerCase().replaceAll('_', ' ')}`}
-                  />
-                  <span className="tabular-nums">
-                    {item.mimeType} · {Math.ceil(item.byteSize / 1024)} KB
-                  </span>
-                </div>
-                {pending && row.approvalAvailable && (
+                  <h2 id="decision-title" className={decision.title}>
+                    {pending ? 'Decision' : 'Revocation'}
+                  </h2>
+                  {pending && !row.approvalAvailable && (
+                    <p className={decision.note}>
+                      Approval is unavailable until eligibility and
+                      private-document safety checks pass.
+                    </p>
+                  )}
+                  {!pending && row.canRevoke && (
+                    <p className={decision.note}>
+                      This business is verified. Revoke only if the evidence no
+                      longer supports verification.
+                    </p>
+                  )}
+                  <label className={decision.field}>
+                    Reason for corrections, rejection or revocation
+                    <textarea
+                      name="reason"
+                      rows={3}
+                      maxLength={2000}
+                      className={decision.control}
+                    />
+                  </label>
                   <label className={decision.confirm}>
                     <input
                       type="checkbox"
-                      name="reviewedEvidence"
-                      value={item.id}
-                    />
-                    I reviewed {item.originalFileName} as evidence for this
-                    business
+                      name="confirm"
+                      value="yes"
+                      required
+                    />{' '}
+                    I confirm the selected decision
                   </label>
-                )}
-              </li>
-            ))}
-          </ul>
+                  <div className={decision.actions}>
+                    {pending && (
+                      <>
+                        <button
+                          name="decision"
+                          value="APPROVED"
+                          disabled={!row.approvalAvailable}
+                          className={decision.approve}
+                        >
+                          Approve verification
+                        </button>
+                        <button
+                          name="decision"
+                          value="CHANGES_REQUESTED"
+                          className={decision.secondary}
+                        >
+                          Request corrections
+                        </button>
+                        <button
+                          name="decision"
+                          value="REJECTED"
+                          className={decision.danger}
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    {row.canRevoke && (
+                      <button
+                        name="decision"
+                        value="REVOKED"
+                        className={decision.danger}
+                      >
+                        Revoke verification
+                      </button>
+                    )}
+                  </div>
+                </section>
+              ) : null}
+            </DecisionForm>
+            <Panel title="Verification history" id="history-title">
+              <ol className="grid gap-3 text-sm">
+                {row.history.map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/verifications/${item.id}`}
+                        className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
+                      >
+                        Version {item.version}
+                      </Link>
+                      <StatusChip
+                        status={item.status}
+                        label={statuses[item.status]}
+                      />
+                    </div>
+                    <p className="text-(--ds-text-2)">
+                      Submitted {item.submittedAt.slice(0, 10)}
+                    </p>
+                    {item.reviewedAt && (
+                      <p className="text-(--ds-text-2)">
+                        Reviewed{' '}
+                        {item.reviewedAt.slice(0, 16).replace('T', ' ')} UTC ·{' '}
+                        {item.reviewerId}
+                      </p>
+                    )}
+                    {item.expiresAt && (
+                      <p className="text-(--ds-text-2)">
+                        Expiry date {item.expiresAt.slice(0, 10)}
+                      </p>
+                    )}
+                    {item.reason && (
+                      <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
+                        {item.reason}
+                      </p>
+                    )}
+                    {item.revokedAt && (
+                      <p className="text-(--ds-text-2)">
+                        Revoked {item.revokedAt.slice(0, 16).replace('T', ' ')}{' '}
+                        UTC · {item.revokedById}
+                      </p>
+                    )}
+                    {item.revocationReason && (
+                      <p className="rounded-lg bg-(--ds-copper-100) px-3 py-2 whitespace-pre-wrap text-(--ds-copper-ink)">
+                        {item.revocationReason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          </>
+        }
+      >
+        <Panel title="Submitting owner" id="owner-title">
+          <p className="text-sm break-words">
+            {row.ownerName} · {row.ownerEmail}
+          </p>
           <p className={decision.note}>
-            Documents download privately through this review and are never
-            published.
+            Shown only to administrators for this review.
           </p>
         </Panel>
-        {pending || row.canRevoke ? (
-          <section className={decision.form} aria-labelledby="decision-title">
-            <h2 id="decision-title" className={decision.title}>
-              {pending ? 'Decision' : 'Revocation'}
-            </h2>
-            {pending && !row.approvalAvailable && (
-              <p className={decision.note}>
-                Approval is unavailable until eligibility and private-document
-                safety checks pass.
-              </p>
-            )}
-            {!pending && row.canRevoke && (
-              <p className={decision.note}>
-                This business is verified. Revoke only if the evidence no longer
-                supports verification.
-              </p>
-            )}
-            <label className={decision.field}>
-              Reason for corrections, rejection or revocation
-              <textarea
-                name="reason"
-                rows={3}
-                maxLength={2000}
-                className={decision.control}
-              />
-            </label>
-            <label className={decision.confirm}>
-              <input type="checkbox" name="confirm" value="yes" required /> I
-              confirm the selected decision
-            </label>
-            <div className={decision.actions}>
-              {pending && (
-                <>
-                  <button
-                    name="decision"
-                    value="APPROVED"
-                    disabled={!row.approvalAvailable}
-                    className={decision.approve}
-                  >
-                    Approve verification
-                  </button>
-                  <button
-                    name="decision"
-                    value="CHANGES_REQUESTED"
-                    className={decision.secondary}
-                  >
-                    Request corrections
-                  </button>
-                  <button
-                    name="decision"
-                    value="REJECTED"
-                    className={decision.danger}
-                  >
-                    Reject
-                  </button>
-                </>
-              )}
-              {row.canRevoke && (
-                <button
-                  name="decision"
-                  value="REVOKED"
-                  className={decision.danger}
-                >
-                  Revoke verification
-                </button>
-              )}
-            </div>
-          </section>
-        ) : null}
-      </DecisionForm>
-      <Panel title="Verification history" id="history-title">
-        <ol className="grid gap-3 text-sm">
-          {row.history.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1.5 border-l-2 border-(--ds-line-strong) pl-3 break-words"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/verifications/${item.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-(--ds-forest-800) underline underline-offset-4"
-                >
-                  Version {item.version}
-                </Link>
-                <StatusChip
-                  status={item.status}
-                  label={statuses[item.status]}
-                />
-              </div>
-              <p className="text-(--ds-text-2)">
-                Submitted {item.submittedAt.slice(0, 10)}
-              </p>
-              {item.reviewedAt && (
-                <p className="text-(--ds-text-2)">
-                  Reviewed {item.reviewedAt.slice(0, 16).replace('T', ' ')} UTC
-                  · {item.reviewerId}
-                </p>
-              )}
-              {item.expiresAt && (
-                <p className="text-(--ds-text-2)">
-                  Expiry date {item.expiresAt.slice(0, 10)}
-                </p>
-              )}
-              {item.reason && (
-                <p className="rounded-lg bg-(--ds-canvas) px-3 py-2 whitespace-pre-wrap">
-                  {item.reason}
-                </p>
-              )}
-              {item.revokedAt && (
-                <p className="text-(--ds-text-2)">
-                  Revoked {item.revokedAt.slice(0, 16).replace('T', ' ')} UTC ·{' '}
-                  {item.revokedById}
-                </p>
-              )}
-              {item.revocationReason && (
-                <p className="rounded-lg bg-(--ds-copper-100) px-3 py-2 whitespace-pre-wrap text-(--ds-copper-ink)">
-                  {item.revocationReason}
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </Panel>
+      </CaseLayout>
     </>
   );
 }
