@@ -14,6 +14,22 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S74 full-platform UI/UX rollout, 3 December 2026.
+  - **Marketplace:** the directory, catalog, Knowledge Hub and rates use full-bleed editorial bands. Tea detail gets fixed alt text, de-duplicated specifications and real "More from {supplier}" teas.
+  - **Studio:** plain workspace titles on every route; evidence and verification as three numbered steps; a profile-changes workspace with a "Currently live" rail.
+  - **Admin:** the case layout on every review detail; manufacturer lifecycle and Knowledge taxonomy recomposed (both PARTIAL in S71).
+  - **Codex** executed no tasks: the ChatGPT account rejected every model tried. All work is Claude's.
+  - **Verified:**
+    - web API-mode (accounts 48/48 after updating heading assertions to the new titles; other specs passed);
+    - web fixture 16 passed, 2 skipped by design;
+    - Admin 16/16;
+    - S60 plus Gate 3 4/4;
+    - Prettier and ESLint;
+    - a 43-route sweep at desktop and 390 px with 0 overflow, 0 missing `h1` and 0 broken images;
+    - performance measured, with CLS at most 0.023.
+  - **Not verified or open:** `/rates/[id]` and `/learn/[slug]` are BLOCKED (no truthful demo data). No screen-reader pass; Lighthouse not run.
+  - **Data unchanged.** Local only; not launch-ready; the visual direction awaits owner approval.
+  - See docs/81_S74_FULL_PLATFORM_UI_UX_ROLLOUT.md and docs/82_S74_FINAL_VISUAL_ACCEPTANCE.md.
 - S73 premium visual redesign (reference screens), 3 December 2026. Six coded reference screens for owner review: Marketplace homepage (editorial: full-bleed photo hero, numbered tea index, dark supplier band, origin split, how-trade-works, manufacturer band), supplier profile (cover band, overlapping mark, fact ledger, specification-row catalog), Studio overview (company header, publication rail, prioritised next steps, workspace table, trust rail), Studio tea catalog and editor (segmented filters, ruled workbench, pinned save bar), Admin dashboard and queue (workload band and distribution, priority board, dense queue with ages, compact phone cards) and Admin review case (case layout with sticky decision rail). Populated states use explicitly synthetic in-test fixtures; demo data unchanged. Verified: web API-mode 86/86, web fixture 16 passed and 2 skipped by design, Admin 16/16, S60 plus Gate 3 4/4, builds and static checks; desktop home CLS 0.023 after fixing a skeleton shift. Other routes are not yet migrated, pending owner approval of the direction. See docs/80_S73_PREMIUM_VISUAL_REDESIGN.md.
 
 - S71 Admin completion and final local acceptance, 2 December 2026. Product, media, rate, verification and Knowledge Hub reviews were redesigned on the shared Admin system: record header, current-versus-proposed comparison, protected media previews with an unavailable state, a separate decision panel and history. Verification shows publication approval and business verification as separate facts. Reject, revoke and archive confirm in a modal dialog with Escape and focus return. Verified: Admin 14/14; web API-mode 86/86; fixture specs; S60 plus Gate 3; 368-check 8-width matrix (0 overflow, 0 broken images, 0 small targets); 23-step keyboard pass; five-role, cross-tenant and Admin authorization checks; Admin performance measured. No real screen-reader pass (NVDA and JAWS not installed). Data unchanged: 8 demo companies, 24 teas, 0 rates, 19 migrations, 4 reservations, the Admin grant. Company lifecycle detail and Knowledge taxonomy are PARTIAL. Local only; not production-ready. See docs/78_S71_ADMIN_AND_FINAL_ACCEPTANCE.md.
