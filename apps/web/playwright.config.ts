@@ -9,6 +9,7 @@ const upstreamFixtures = [
   '**/studio-rates.spec.ts',
   '**/studio-rates-visual.spec.ts',
   '**/s73-studio-visual.spec.ts',
+  '**/s741-visual.spec.ts',
   '**/studio-verification.spec.ts',
   '**/trusted-ingress.spec.ts',
 ];

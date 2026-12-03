@@ -12,6 +12,11 @@ import { LeafBud } from '../marketplace/illustrations';
 import styles from './discovery.module.css';
 import ds from './ds.module.css';
 
+// Filter, sort and pager links point at the same page with other parameters.
+// They use prefetch={false}: prefetching every variant fired a dozen dynamic
+// renders per view that competed with the real navigation on slow phones
+// (S74.1 profile, tmp/s74-1/filter-profile-*.txt).
+
 export type Option = { slug: string; name: string };
 export type FacetConfig = {
   title: string;
@@ -77,6 +82,7 @@ function Facet({
     <div className={styles.facetGroup} role="group" aria-label={facet.title}>
       <h3>{facet.title}</h3>
       <Link
+        prefetch={false}
         href={hrefFor(path, query, facet.name)}
         className={styles.facet}
         aria-current={!current ? 'true' : undefined}
@@ -85,6 +91,7 @@ function Facet({
       </Link>
       {facet.options.map((option) => (
         <Link
+          prefetch={false}
           key={option.slug}
           href={hrefFor(path, query, facet.name, option.slug)}
           className={styles.facet}
@@ -227,6 +234,7 @@ export function Discovery({
           </form>
           <nav aria-label={config.quick.title} className={styles.quick}>
             <Link
+              prefetch={false}
               href={hrefFor(path, query, config.quick.name)}
               className={ds.chip}
               aria-current={!query.get(config.quick.name) ? 'true' : undefined}
@@ -235,6 +243,7 @@ export function Discovery({
             </Link>
             {config.quick.options.map((option) => (
               <Link
+                prefetch={false}
                 key={option.slug}
                 href={hrefFor(path, query, config.quick.name, option.slug)}
                 className={ds.chip}
@@ -287,6 +296,7 @@ export function Discovery({
               <nav aria-label="Sort results" className={styles.sort}>
                 {sortOptions.map((option) => (
                   <Link
+                    prefetch={false}
                     key={option.label}
                     aria-label={option.name}
                     href={hrefFor(path, query, 'sort', option.value)}
@@ -306,6 +316,7 @@ export function Discovery({
                 {active.map(({ key, label }) => (
                   <li key={key}>
                     <Link
+                      prefetch={false}
                       href={hrefFor(path, query, key)}
                       aria-label={`Remove filter: ${label}`}
                     >
@@ -315,7 +326,7 @@ export function Discovery({
                   </li>
                 ))}
                 <li>
-                  <Link href={path}>
+                  <Link prefetch={false} href={path}>
                     <span>Clear all</span>
                   </Link>
                 </li>
@@ -334,10 +345,15 @@ export function Discovery({
                         : `No ${config.noun[1]} are published yet.`}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <Link href={path} className={`${ds.btn} ${ds.primary}`}>
+                    <Link
+                      prefetch={false}
+                      href={path}
+                      className={`${ds.btn} ${ds.primary}`}
+                    >
                       Clear filters
                     </Link>
                     <Link
+                      prefetch={false}
                       href={config.emptyAction.href}
                       className={`${ds.btn} ${ds.secondary}`}
                     >
@@ -351,6 +367,7 @@ export function Discovery({
               <nav aria-label="Pagination" className={styles.pager}>
                 {page > 1 ? (
                   <Link
+                    prefetch={false}
                     href={hrefFor(path, query, 'page', String(page - 1))}
                     className={`${ds.btn} ${ds.secondary}`}
                   >
@@ -364,6 +381,7 @@ export function Discovery({
                 </span>
                 {page < pages ? (
                   <Link
+                    prefetch={false}
                     href={hrefFor(path, query, 'page', String(page + 1))}
                     className={`${ds.btn} ${ds.secondary}`}
                   >

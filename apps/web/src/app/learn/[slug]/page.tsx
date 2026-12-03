@@ -84,84 +84,122 @@ export default async function Page({ params }: Props) {
           __html: JSON.stringify(data).replace(/</g, '\\u003c'),
         }}
       />
-      <article className={`${dt.reading} mt-2 wrap-break-word`}>
-        <header className="grid gap-3">
-          <p className={dt.meta}>
-            <Link
-              className="font-semibold text-(--ds-text) underline underline-offset-4"
-              href={`/learn?${new URLSearchParams({ category: article.category.slug })}`}
-            >
-              {article.category.name}
-            </Link>
-            {' · '}Last reviewed <KnowledgeDate date={article.lastReviewedAt} />
-          </p>
-          <h1>{article.title}</h1>
-          <p className={ds.lede}>{article.summary}</p>
-        </header>
-        <KnowledgeCover
-          article={article}
-          className="mt-6 h-auto max-h-[28rem] w-full rounded-2xl border border-(--ds-line) bg-(--ds-fill) object-contain"
-        />
-        {article.tags.length > 0 && (
-          <ul aria-label="Article tags" className={`${dt.tagLinks} mt-5`}>
-            {article.tags.map(({ slug, name }) => (
-              <li key={slug}>
-                <Link href={`/learn?${new URLSearchParams({ tag: slug })}`}>
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className={dt.readingBody}>
-          {article.blocks.map(({ kind, text }, index) =>
-            kind === 'heading' ? (
-              <h2 key={index}>{text}</h2>
-            ) : (
-              <p key={index}>{text}</p>
-            ),
-          )}
-        </div>
-        {article.sources.length > 0 && (
-          <section
-            className={`${dt.block} mt-10 border-t border-(--ds-line) pt-6`}
-            aria-labelledby="sources"
-          >
-            <h2 id="sources" className={ds.title}>
-              Sources and references
-            </h2>
-            <ol className={dt.sources}>
-              {article.sources.map(({ label, url }, index) => (
-                <li key={index}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    {label}
-                  </a>
+      <div className="mt-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:gap-14">
+        <article className={`${dt.reading} wrap-break-word`}>
+          <header className="grid gap-3">
+            <p className={dt.meta}>
+              <Link
+                className="font-semibold text-(--ds-text) underline underline-offset-4"
+                href={`/learn?${new URLSearchParams({ category: article.category.slug })}`}
+              >
+                {article.category.name}
+              </Link>
+              {' · '}Last reviewed{' '}
+              <KnowledgeDate date={article.lastReviewedAt} />
+            </p>
+            <h1>{article.title}</h1>
+            <p className={ds.lede}>{article.summary}</p>
+          </header>
+          <KnowledgeCover
+            article={article}
+            className="mt-6 h-auto max-h-[28rem] w-full rounded-2xl border border-(--ds-line) bg-(--ds-fill) object-contain"
+          />
+          {article.tags.length > 0 && (
+            <ul aria-label="Article tags" className={`${dt.tagLinks} mt-5`}>
+              {article.tags.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link href={`/learn?${new URLSearchParams({ tag: slug })}`}>
+                    {name}
+                  </Link>
                 </li>
               ))}
-            </ol>
-          </section>
-        )}
-      </article>
-      {article.related.length > 0 && (
-        <section
-          className={`${dt.reading} ${dt.block} mt-10`}
-          aria-labelledby="related"
+            </ul>
+          )}
+          <div className={dt.readingBody}>
+            {article.blocks.map(({ kind, text }, index) =>
+              kind === 'heading' ? (
+                <h2 key={index}>{text}</h2>
+              ) : (
+                <p key={index}>{text}</p>
+              ),
+            )}
+          </div>
+          {article.sources.length > 0 && (
+            <section
+              className={`${dt.block} mt-10 border-t border-(--ds-line) pt-6`}
+              aria-labelledby="sources"
+            >
+              <h2 id="sources" className={ds.title}>
+                Sources and references
+              </h2>
+              <ol className={dt.sources}>
+                {article.sources.map(({ label, url }, index) => (
+                  <li key={index}>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </article>
+        <aside
+          aria-label="About this article"
+          className="grid content-start gap-6 lg:sticky lg:top-24 lg:self-start"
         >
-          <h2 id="related" className={ds.title}>
-            Related articles
-          </h2>
-          <ul className={dt.related}>
-            {article.related.map(({ slug, title }) => (
-              <li key={slug}>
-                <a href={knowledgePath(slug)}>
-                  {title}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          <div className="border-t-2 border-(--ds-forest-900) pt-4">
+            <p className="text-xs font-semibold tracking-[.14em] text-(--ds-text-2) uppercase">
+              About this article
+            </p>
+            <dl className="mt-3 grid gap-3 text-sm">
+              <div className="flex justify-between gap-4 border-b border-(--ds-line) pb-3">
+                <dt className="text-(--ds-text-2)">Category</dt>
+                <dd className="text-right font-semibold">
+                  {article.category.name}
+                </dd>
+              </div>
+              {article.publishedAt && (
+                <div className="flex justify-between gap-4 border-b border-(--ds-line) pb-3">
+                  <dt className="text-(--ds-text-2)">Published</dt>
+                  <dd className="text-right font-semibold">
+                    <KnowledgeDate date={article.publishedAt} />
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-4 border-b border-(--ds-line) pb-3">
+                <dt className="text-(--ds-text-2)">Last reviewed</dt>
+                <dd className="text-right font-semibold">
+                  <KnowledgeDate date={article.lastReviewedAt} />
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-(--ds-text-2)">Sources cited</dt>
+                <dd className="text-right font-semibold tabular-nums">
+                  {article.sources.length}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          {article.related.length > 0 && (
+            <section className={dt.block} aria-labelledby="related">
+              <h2 id="related" className={ds.title}>
+                Related articles
+              </h2>
+              <ul className={dt.related}>
+                {article.related.map(({ slug, title }) => (
+                  <li key={slug}>
+                    <a href={knowledgePath(slug)}>
+                      {title}
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
       <Link className={`${ds.btn} ${ds.secondary} mt-8`} href="/learn">
         Back to Knowledge Hub
       </Link>

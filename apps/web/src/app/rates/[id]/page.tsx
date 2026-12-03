@@ -60,8 +60,10 @@ export default async function Page({ params }: Props) {
           </div>
           <h1 className="wrap-anywhere">{rate.title}</h1>
           <p className={ds.lede}>
-            {rate.supplier.publicName} · {rate.supplier.city},{' '}
-            {rate.supplier.region.name}
+            {rate.supplier.publicName} ·{' '}
+            {rate.supplier.city === rate.supplier.region.name
+              ? rate.supplier.city
+              : `${rate.supplier.city}, ${rate.supplier.region.name}`}
           </p>
           <div className={dt.contactJump}>
             <ContactJump demo={false} />

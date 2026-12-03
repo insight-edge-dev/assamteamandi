@@ -1,22 +1,25 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from '@phosphor-icons/react/ssr';
 import { getCompanies, getTaxonomy, getTeas } from '../lib/api';
-import { photoCredits } from '../lib/photo-credits';
 import { ProductCard, SupplierList, SupplierRow } from './ds/cards';
-import { Crumbs, dt, EmptyBlock } from './ds/detail';
+import { dt, EmptyBlock } from './ds/detail';
 import ds from './ds/ds.module.css';
-import { RiverRegions } from './marketplace/illustrations';
+import { EditorialBand } from './marketplace/editorial-band';
+import styles from './discovery-landing.module.css';
 import { Unavailable } from './ui';
 
-/** Real licensed category photographs; districts get no photo, so no place is implied. */
+/** Licensed category photographs, used only as a dimmed band texture. */
 const categoryPhoto = {
-  black: photoCredits.black,
-  green: photoCredits.green,
-  white: photoCredits.white,
+  black: 'black',
+  green: 'green',
+  white: 'white',
 } as const;
 
+/**
+ * Tea-type and district landing: editorial band with real counts and sibling
+ * navigation, then the matching companies and teas.
+ */
 export async function DiscoveryLanding({
   kind,
   slug,
@@ -30,9 +33,8 @@ export async function DiscoveryLanding({
   } catch {
     return <Unavailable />;
   }
-  const term = (
-    kind === 'category' ? taxonomy.teaTypes : taxonomy.regions
-  ).find((term) => term.slug === slug);
+  const terms = kind === 'category' ? taxonomy.teaTypes : taxonomy.regions;
+  const term = terms.find((term) => term.slug === slug);
   if (!term) notFound();
   const companyKey = kind === 'category' ? 'specialization' : 'region';
   const teaKey = kind === 'category' ? 'type' : 'origin';
@@ -40,141 +42,134 @@ export async function DiscoveryLanding({
   try {
     data = await Promise.all([
       getCompanies(`${companyKey}=${encodeURIComponent(slug)}&limit=6`),
-      getTeas(`${teaKey}=${encodeURIComponent(slug)}&limit=6`),
+      getTeas(`${teaKey}=${encodeURIComponent(slug)}&limit=8`),
     ]);
   } catch {
     return <Unavailable />;
   }
   const [companies, teas] = data;
-  const photo =
-    kind === 'category'
-      ? categoryPhoto[slug as keyof typeof categoryPhoto]
-      : undefined;
+  const base = kind === 'category' ? '/categories' : '/regions';
   const lede =
     term.description ||
     (kind === 'category'
       ? `Suppliers and catalog entries for ${term.name.toLowerCase()}.`
       : `Tea businesses and catalog entries from ${term.name}.`);
+  const photo =
+    kind === 'category'
+      ? (categoryPhoto[slug as keyof typeof categoryPhoto] ?? 'estate')
+      : 'river';
   return (
     <div className={ds.root}>
-      <div className={`${ds.container} ${dt.page}`}>
-        <Crumbs
-          items={[
-            { label: 'Home', href: '/' },
-            {
-              label: kind === 'category' ? 'Tea catalog' : 'Regions',
-              href: kind === 'category' ? '/teas' : '/regions/assam',
-            },
-            { label: term.name },
-          ]}
-        />
-        <header
-          className={dt.banner}
-          data-photo={photo ? '' : undefined}
-          style={{ marginTop: '0.25rem' }}
-        >
-          <div className={dt.bannerBody}>
-            <h1 className={ds.displayL}>{term.name}</h1>
-            <p className={ds.lede}>{lede}</p>
-            <div className={dt.counts}>
-              <Link href={`/companies?${companyKey}=${slug}`}>
-                <strong>{companies.total}</strong>
-                {companies.total === 1 ? 'company' : 'companies'}
+      <EditorialBand
+        crumbs={[
+          { label: 'Home', href: '/' },
+          kind === 'category'
+            ? { label: 'Tea catalog', href: '/teas' }
+            : { label: 'Companies', href: '/companies' },
+          { label: term.name },
+        ]}
+        kicker={kind === 'category' ? 'Tea type' : 'Region'}
+        title={term.name}
+        lede={lede}
+        photo={photo}
+      >
+        <div className={styles.ledger}>
+          <Link href={`/companies?${companyKey}=${slug}`}>
+            <strong>{companies.total}</strong>
+            <span>
+              {companies.total === 1 ? 'company' : 'companies'}{' '}
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </Link>
+          <Link href={`/teas?${teaKey}=${slug}`}>
+            <strong>{teas.total}</strong>
+            <span>
+              {teas.total === 1 ? 'tea' : 'teas'}{' '}
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+        {terms.length > 1 && (
+          <nav
+            className={styles.siblings}
+            aria-label={kind === 'category' ? 'Tea types' : 'Districts'}
+          >
+            {terms.map((item) => (
+              <Link
+                key={item.slug}
+                href={`${base}/${item.slug}`}
+                aria-current={item.slug === slug ? 'page' : undefined}
+              >
+                {item.name}
               </Link>
-              <Link href={`/teas?${teaKey}=${slug}`}>
-                <strong>{teas.total}</strong>
-                {teas.total === 1 ? 'tea' : 'teas'}
+            ))}
+          </nav>
+        )}
+      </EditorialBand>
+
+      <div className={`${ds.container} ${styles.page}`}>
+        <section className={dt.block} aria-labelledby="companies">
+          <div className={dt.blockHead}>
+            <h2 id="companies">Companies</h2>
+            {companies.total > 0 && (
+              <Link
+                href={`/companies?${companyKey}=${slug}`}
+                className={ds.textLink}
+              >
+                All {companies.total} companies{' '}
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
-            </div>
-            {kind === 'region' && (
-              <div className="mt-4">
-                <RiverRegions regions={taxonomy.regions} current={slug} />
-              </div>
             )}
           </div>
-          {photo && (
-            <div className={dt.bannerPhoto}>
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                unoptimized
-                sizes="(min-width: 52rem) 45vw, 100vw"
-              />
-            </div>
+          {companies.items.length ? (
+            <SupplierList label={`Companies in ${term.name}`}>
+              {companies.items.map((company) => (
+                <SupplierRow key={company.id} company={company} heading="h3" />
+              ))}
+            </SupplierList>
+          ) : (
+            <EmptyBlock
+              title="No companies listed here yet."
+              actions={
+                <Link href="/companies" className={`${ds.btn} ${ds.secondary}`}>
+                  Browse all companies
+                </Link>
+              }
+            >
+              Try another tea type or district.
+            </EmptyBlock>
           )}
-        </header>
+        </section>
 
-        <div className={dt.main} style={{ marginTop: '2.5rem' }}>
-          <section className={dt.block} aria-labelledby="companies">
-            <div className={dt.blockHead}>
-              <h2 id="companies">Companies</h2>
-              {companies.total > 0 && (
-                <Link
-                  href={`/companies?${companyKey}=${slug}`}
-                  className={ds.textLink}
-                >
-                  All matching companies{' '}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-            {companies.items.length ? (
-              <SupplierList label={`Companies in ${term.name}`}>
-                {companies.items.map((company) => (
-                  <SupplierRow
-                    key={company.id}
-                    company={company}
-                    heading="h3"
-                  />
-                ))}
-              </SupplierList>
-            ) : (
-              <EmptyBlock
-                title="No companies listed here yet."
-                actions={
-                  <Link
-                    href="/companies"
-                    className={`${ds.btn} ${ds.secondary}`}
-                  >
-                    Browse all companies
-                  </Link>
-                }
-              >
-                Try another category or region.
-              </EmptyBlock>
+        <section className={dt.block} aria-labelledby="teas">
+          <div className={dt.blockHead}>
+            <h2 id="teas">Teas</h2>
+            {teas.total > 0 && (
+              <Link href={`/teas?${teaKey}=${slug}`} className={ds.textLink}>
+                All {teas.total} teas{' '}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             )}
-          </section>
-
-          <section className={dt.block} aria-labelledby="teas">
-            <div className={dt.blockHead}>
-              <h2 id="teas">Teas</h2>
-              {teas.total > 0 && (
-                <Link href={`/teas?${teaKey}=${slug}`} className={ds.textLink}>
-                  All matching teas <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
+          </div>
+          {teas.items.length ? (
+            <div className={styles.teas}>
+              {teas.items.map((tea) => (
+                <ProductCard key={tea.id} tea={tea} />
+              ))}
             </div>
-            {teas.items.length ? (
-              <div className={dt.grid}>
-                {teas.items.map((tea) => (
-                  <ProductCard key={tea.id} tea={tea} />
-                ))}
-              </div>
-            ) : (
-              <EmptyBlock
-                title="No teas listed here yet."
-                actions={
-                  <Link href="/teas" className={`${ds.btn} ${ds.secondary}`}>
-                    Explore the tea catalog
-                  </Link>
-                }
-              >
-                Try another tea type or origin.
-              </EmptyBlock>
-            )}
-          </section>
-        </div>
+          ) : (
+            <EmptyBlock
+              title="No teas listed here yet."
+              actions={
+                <Link href="/teas" className={`${ds.btn} ${ds.secondary}`}>
+                  Explore the tea catalog
+                </Link>
+              }
+            >
+              Try another tea type or origin.
+            </EmptyBlock>
+          )}
+        </section>
       </div>
     </div>
   );

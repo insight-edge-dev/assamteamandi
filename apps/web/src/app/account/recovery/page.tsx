@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <AccountShell
+      panel="recovery"
       title="Let’s get you back in."
       intro="Request recovery using your account email. The response will not reveal whether an account exists."
     >

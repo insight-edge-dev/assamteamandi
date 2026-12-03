@@ -9,8 +9,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <AccountShell
+      panel="recovery"
       title="A fresh start, securely."
-      intro="Use your recovery email to choose a new password."
+      intro="Choose a new password for your Assam Tea Mandi account."
     >
       <AccountForms mode="reset-password" />
     </AccountShell>

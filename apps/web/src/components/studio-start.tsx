@@ -206,6 +206,7 @@ export function StudioStart({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -244,10 +245,18 @@ export function StudioStart({
   }, [creating]);
 
   function closeForm() {
+    returnFocus.current = true;
     setCreating(false);
     setErrors({});
-    requestAnimationFrame(() => addRef.current?.focus());
   }
+
+  // Return focus only after the Add business button has re-mounted.
+  useEffect(() => {
+    if (!creating && returnFocus.current) {
+      returnFocus.current = false;
+      addRef.current?.focus();
+    }
+  }, [creating]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

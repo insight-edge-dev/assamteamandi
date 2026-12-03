@@ -584,7 +584,10 @@ export function StudioOverview({ id }: { id: string }) {
               </thead>
               <tbody>
                 {workspace.map((row) => (
-                  <tr key={row.label}>
+                  <tr
+                    key={row.label}
+                    data-empty={row.total === 0 ? '' : undefined}
+                  >
                     <th scope="row">
                       <Link href={row.href} className={styles.area}>
                         <span className={styles.areaIcon}>
@@ -593,6 +596,9 @@ export function StudioOverview({ id }: { id: string }) {
                         {row.label}
                       </Link>
                     </th>
+                    {row.total === 0 && (
+                      <td className={styles.emptyNote}>None yet</td>
+                    )}
                     <td data-label="Total">{row.total}</td>
                     <td
                       data-label="Live"

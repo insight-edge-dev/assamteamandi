@@ -5,7 +5,9 @@ import {
   ArrowLeft,
   Check,
   EyeSlash,
+  EnvelopeSimple,
   HandTap,
+  Key,
   ShieldCheck,
 } from '@phosphor-icons/react/ssr';
 import { photoCredits } from '../lib/photo-credits';
@@ -14,6 +16,48 @@ import styles from './ds/auth.module.css';
 
 const setup = ['Your details', 'Email', 'Phone', 'Purpose'];
 const photo = photoCredits.pluckers;
+
+/** Side-panel copy: contact rules by default, recovery rules on recovery pages. */
+const panels = {
+  contact: {
+    label: 'How contact works',
+    title: 'Browse freely. Connect deliberately.',
+    points: [
+      [
+        EyeSlash,
+        'Your email and phone are never sent to suppliers automatically.',
+      ],
+      [
+        HandTap,
+        'Contact happens only when you choose a method and confirm it.',
+      ],
+      [
+        ShieldCheck,
+        'Confirmed email and phone keep supplier contact accountable.',
+      ],
+    ],
+    note: 'Your email and phone stay private. Choosing a contact method never shares your account details automatically.',
+  },
+  recovery: {
+    label: 'How recovery works',
+    title: 'Recovery stays private.',
+    points: [
+      [
+        EnvelopeSimple,
+        'The same response is shown whether or not an account uses the email.',
+      ],
+      [
+        Key,
+        'Open the link from the recovery email you requested, then choose a new password.',
+      ],
+      [
+        ShieldCheck,
+        'Your buyer profile and confirmed details stay as they are.',
+      ],
+    ],
+    note: 'The same response is shown whether or not an account uses the email you enter.',
+  },
+} as const;
 
 /**
  * Shared layout for sign-in, registration, verification, recovery and the
@@ -24,13 +68,16 @@ export function AccountShell({
   title,
   intro,
   step,
+  panel = 'contact',
   children,
 }: {
   title: string;
   intro: string;
   step?: number;
+  panel?: keyof typeof panels;
   children: ReactNode;
 }) {
+  const side = panels[panel];
   return (
     <div className={ds.root}>
       <div className={`${ds.container} ${styles.page}`}>
@@ -75,7 +122,7 @@ export function AccountShell({
             <p className={styles.intro}>{intro}</p>
             <div className={styles.body}>{children}</div>
           </div>
-          <aside className={styles.photoSide} aria-label="How contact works">
+          <aside className={styles.photoSide} aria-label={side.label}>
             <Image
               src={photo.srcTall}
               alt=""
@@ -85,31 +132,21 @@ export function AccountShell({
               priority={false}
             />
             <div className={styles.photoCopy}>
-              <p className={styles.photoTitle}>
-                Browse freely. Connect deliberately.
-              </p>
+              <p className={styles.photoTitle}>{side.title}</p>
               <ul>
-                <li>
-                  <EyeSlash size={18} aria-hidden="true" />
-                  Your email and phone are never sent to suppliers
-                  automatically.
-                </li>
-                <li>
-                  <HandTap size={18} aria-hidden="true" />
-                  Contact happens only when you choose a method and confirm it.
-                </li>
-                <li>
-                  <ShieldCheck size={18} aria-hidden="true" />
-                  Confirmed email and phone keep supplier contact accountable.
-                </li>
+                {side.points.map(([Icon, text]) => (
+                  <li key={text}>
+                    <Icon size={18} aria-hidden="true" />
+                    {text}
+                  </li>
+                ))}
               </ul>
             </div>
           </aside>
         </div>
         <p className={styles.mobileNote}>
           <EyeSlash size={16} aria-hidden="true" />
-          Your email and phone stay private. Choosing a contact method never
-          shares your account details automatically.
+          {side.note}
         </p>
       </div>
     </div>

@@ -318,6 +318,32 @@ a.task:focus-visible {
   text-transform: uppercase;
 }
 
+/* Phones: an area with no records is one line, not four zeros. */
+.table tbody tr[data-empty] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.table tbody tr[data-empty] th[scope='row'] {
+  grid-column: auto;
+}
+
+.table tbody tr[data-empty] td[data-label] {
+  display: none;
+}
+
+.table td.emptyNote {
+  display: none;
+}
+
+.table tbody tr[data-empty] td.emptyNote {
+  display: block;
+  color: var(--ds-text-3);
+  font-family: var(--ds-font-ui);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 .table td[data-tone='live'] {
   color: var(--ds-mint-ink);
 }
@@ -502,6 +528,14 @@ a.task:focus-visible {
   }
 
   .table td[data-label]::before {
+    display: none;
+  }
+
+  .table tbody tr[data-empty] td[data-label] {
+    display: table-cell;
+  }
+
+  .table tbody tr[data-empty] td.emptyNote {
     display: none;
   }
 

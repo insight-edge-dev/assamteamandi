@@ -25,6 +25,7 @@
 
 .inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   padding-block: clamp(1rem, 2.5vw, 1.75rem) clamp(1.75rem, 4vw, 2.75rem);
 }
