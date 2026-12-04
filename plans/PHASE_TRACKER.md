@@ -14,6 +14,20 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S75.1, brand experience refinement, 4 December 2026. **Not owner-approved; stopped for owner review. Stage 3 not started.** Full report: `docs/85_S75_1_BRAND_REFINEMENT.md`.
+  - **Image generation blocked:** 0 of 7 generated assets. Codex exposed no `image_gen` tool (only `view_image`). The paid Images API fallback was not used. Hand-coded SVG illustrations were made instead and are labelled as illustrations.
+  - **Built:**
+    - Still-life grade plates, with a one-line rollback (`PLATE_STYLE`).
+    - Seven manufacturing scenes and the CTC/orthodox method art.
+    - A new bush-to-bag story: a step list on desktop, a server-rendered stepper on phones, and a full list without JavaScript.
+    - Supplier profile identity header, tea detail without repeated supplier content on phones, two-route footer, and a Design Lab S75.1 section.
+  - **Fixed:**
+    - The homepage no longer streams behind a hidden boundary. It now works without JavaScript, which corrects a claim in the S75 report.
+    - Homepage CLS went from 0.42 to 0.
+    - Homepage phone LCP went from 11.8 s to 5.3 s in the throttled lab run (not Lighthouse).
+  - **Verified:** no overflow at 8 widths in Chromium and iPhone WebKit; keyboard, reduced-motion and no-JS checks pass.
+  - **Pending:** owner decisions on plates, art direction, typography A/B/C, image-generation funding and Stage 3.
+
 - S75 Stages 1–2, "The Assam Tea Exchange" brand experience, 4 December 2026. **Not owner-approved; stopped for owner review.** Full report: `docs/84_S75_STAGE_1_2_BRAND_EXPERIENCE.md`.
   - **Built:**
     - Design Lab at `/design-lab` (not served in production): colour, type options A/B/C, motion tokens with a replayable demo, 24 procedural grade plates, 8 demo identities, diagrams and a photo inventory.

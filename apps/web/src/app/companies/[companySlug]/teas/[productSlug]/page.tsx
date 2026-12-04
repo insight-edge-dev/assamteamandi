@@ -16,7 +16,7 @@ import x from '../../../../../components/exchange/exchange.module.css';
 import { processGuides } from '../../../../../components/exchange/guides';
 import { identityFor } from '../../../../../components/exchange/identity';
 import { Reveal } from '../../../../../components/exchange/reveal';
-import { TeaPlate } from '../../../../../components/exchange/tea-plate';
+import { Plate } from '../../../../../components/exchange/plate';
 import { Unavailable } from '../../../../../components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -86,7 +86,7 @@ export default async function TeaProfile({ params }: Props) {
                 // eslint-disable-next-line @next/next/no-img-element -- supplier-approved media URL
                 <img src={photo.url} alt={photo.altText} className={d.teaArt} />
               ) : (
-                <TeaPlate tea={tea} className={d.teaArt} />
+                <Plate tea={tea} className={d.teaArt} />
               )}
             </Reveal>
             <figcaption className={d.teaCaption}>
@@ -136,13 +136,16 @@ export default async function TeaProfile({ params }: Props) {
             </dl>
             {tea.supplier.isDemo && (
               <p className={d.demoInline}>
-                <strong>Demo listing.</strong> Fictional supplier: no prices,
-                stock, tasting or laboratory results are claimed.
+                <strong>Demo listing.</strong> Fictional supplier: it cannot be
+                contacted, and no prices, stock, tasting or laboratory results
+                are claimed.
               </p>
             )}
-            <div className={d.teaJump}>
-              <ContactJump demo={tea.supplier.isDemo} />
-            </div>
+            {!tea.supplier.isDemo && (
+              <div className={d.teaJump}>
+                <ContactJump demo={false} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -227,7 +230,7 @@ export default async function TeaProfile({ params }: Props) {
                   {siblings.map((item) => (
                     <li key={item.id}>
                       <Link href={teaPath(item)} className={d.sibling}>
-                        <TeaPlate
+                        <Plate
                           tea={item}
                           compact
                           decorative
@@ -255,7 +258,12 @@ export default async function TeaProfile({ params }: Props) {
             />
             <aside className={d.supplierPanel} aria-labelledby="supplier">
               <h2 id="supplier">The supplier</h2>
-              <Link href={supplierPath} className={d.supplierLink}>
+              {/* The hero byline already names the supplier; on phones this
+                  panel keeps only the two states, so nothing repeats. */}
+              <Link
+                href={supplierPath}
+                className={`${d.supplierLink} ${d.wideOnly}`}
+              >
                 <SupplierMark
                   name={tea.supplier.publicName}
                   family={tea.teaType.slug}
@@ -269,7 +277,7 @@ export default async function TeaProfile({ params }: Props) {
                   </span>
                 </span>
               </Link>
-              <dl className={d.panelStates}>
+              <dl className={`${d.panelStates} ${d.panelStatesTea}`}>
                 <div>
                   <dt>Publication</dt>
                   <dd>Approved and public</dd>

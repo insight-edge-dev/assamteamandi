@@ -13,6 +13,13 @@
   font-size: 0.8125rem;
 }
 
+/* Each crumb wraps as a whole, so a separator never sits alone on a line;
+   only the current page's label truncates. */
+.crumbs li {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
 .crumbs a {
   display: inline-flex;
   align-items: center;

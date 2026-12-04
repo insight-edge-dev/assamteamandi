@@ -66,6 +66,39 @@ const footerGroups = [
 export function SiteFooter() {
   return (
     <footer className={styles.footer}>
+      <div className={styles.pathBand}>
+        <svg
+          className={styles.rows}
+          viewBox="0 0 600 220"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 9 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 ${40 + i * 22}C150 ${18 + i * 22} 330 ${62 + i * 22} 600 ${34 + i * 22}`}
+            />
+          ))}
+        </svg>
+        <div className={`${ds.container} ${styles.paths}`}>
+          <Link href="/teas" className={styles.path}>
+            <span className={styles.pathKicker}>Buying tea</span>
+            <span className={styles.pathTitle}>Browse the catalog</span>
+            <span className={styles.pathText}>
+              Compare grades, processing and districts. Contact options open
+              after you sign in and verify your account.
+            </span>
+          </Link>
+          <Link href="/studio" prefetch={false} className={styles.path}>
+            <span className={styles.pathKicker}>Making or trading tea</span>
+            <span className={styles.pathTitle}>Open Manufacturer Studio</span>
+            <span className={styles.pathText}>
+              Build a private profile and catalog. It goes public only after an
+              administrator approves it.
+            </span>
+          </Link>
+        </div>
+      </div>
       <div className={`${ds.container} ${styles.top}`}>
         <div className={styles.brand}>
           <Link href="/" aria-label="Assam Tea Mandi home">

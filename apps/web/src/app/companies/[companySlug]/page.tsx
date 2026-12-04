@@ -25,7 +25,8 @@ import d from '../../../components/exchange/detail.module.css';
 import { processGuides, roleGuides } from '../../../components/exchange/guides';
 import { identityFor } from '../../../components/exchange/identity';
 import { Reveal } from '../../../components/exchange/reveal';
-import { MotifLines, TeaPlate } from '../../../components/exchange/tea-plate';
+import { MotifLines } from '../../../components/exchange/tea-plate';
+import { Plate } from '../../../components/exchange/plate';
 import { Unavailable } from '../../../components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +74,17 @@ export default async function CompanyProfile({ params }: Props) {
       ? [processGuides.green]
       : []),
   ].filter(Boolean);
+  // "Works with": only what the published record and catalog already say.
+  const grades = [
+    ...new Set(company.products.map((t) => t.grade?.name).filter(Boolean)),
+  ];
+  const worksWith = (
+    [
+      ['Processing', company.processingMethods.map((m) => m.name).join(', ')],
+      ['Tea types', company.teaTypes.map((t) => t.name).join(', ')],
+      ['Grades listed', grades.join(', ')],
+    ] as const
+  ).filter(([, value]) => value);
   return (
     <div className={`${ds.root} ${x.root}`}>
       <header
@@ -101,31 +113,70 @@ export default async function CompanyProfile({ params }: Props) {
               { label: company.publicName },
             ]}
           />
-          <div className={d.identity}>
-            <span className={d.mark}>
-              <SupplierMark
-                name={company.publicName}
-                family={company.teaTypes[0]?.slug}
-                process={company.processingMethods[0]?.slug}
-                logo={demoMark(company) ?? logo?.url}
-                size="lg"
-              />
-            </span>
-            <div className={d.identityText}>
-              <p className={d.roles}>
-                {company.roles.map((role) => role.name).join(' · ')}
-              </p>
-              <h1 className={d.name}>{company.publicName}</h1>
-              <p className={d.place}>
-                {placeOf(company.city, company.region.name)},{' '}
-                {company.region.countryCode}
-              </p>
+          <div className={d.headGrid}>
+            <div className={d.identity}>
+              <span className={d.mark}>
+                <SupplierMark
+                  name={company.publicName}
+                  family={company.teaTypes[0]?.slug}
+                  process={company.processingMethods[0]?.slug}
+                  logo={demoMark(company) ?? logo?.url}
+                  size="lg"
+                />
+              </span>
+              <div className={d.identityText}>
+                <p className={d.roles}>
+                  {company.roles.map((role) => role.name).join(' · ')}
+                </p>
+                <h1 className={d.name}>{company.publicName}</h1>
+                <p className={d.place}>
+                  {placeOf(company.city, company.region.name)},{' '}
+                  {company.region.countryCode}
+                </p>
+              </div>
+              {worksWith.length > 0 && (
+                <dl className={d.worksWith}>
+                  {worksWith.map(([term, value]) => (
+                    <div key={term}>
+                      <dt>{term}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {company.isDemo && (
+                <p className={d.demoBanner}>
+                  <strong>Demo company.</strong> A fictional profile used to
+                  show how listings work. It does not exist and cannot be
+                  contacted.
+                </p>
+              )}
             </div>
-            {company.isDemo && (
-              <p className={d.demoBanner}>
-                <strong>Demo company.</strong> A fictional profile used to show
-                how listings work. It does not exist and cannot be contacted.
-              </p>
+            {company.products.length > 0 && (
+              <figure className={d.headPlates}>
+                <div className={d.headPlateStack}>
+                  {company.products.slice(0, 3).map((tea) => (
+                    <Plate
+                      key={tea.id}
+                      tea={{
+                        ...tea,
+                        supplier: {
+                          slug: company.slug,
+                          isDemo: company.isDemo,
+                        },
+                      }}
+                      className={d.headPlate}
+                      compact
+                      decorative
+                    />
+                  ))}
+                </div>
+                <figcaption>
+                  Illustrations of the grades this{' '}
+                  {company.isDemo ? 'demo ' : ''}
+                  supplier lists. Not product photographs.
+                </figcaption>
+              </figure>
             )}
           </div>
           <dl className={d.states}>
@@ -159,9 +210,13 @@ export default async function CompanyProfile({ params }: Props) {
 
       <div className={`${ds.container} ${d.layout}`}>
         <div className={d.main}>
-          <div className={d.jumpMobile}>
-            <ContactJump demo={company.isDemo} />
-          </div>
+          {/* Demo profiles already say "cannot be contacted" in the header
+              banner and the contact panel; the jump link is for real ones. */}
+          {!company.isDemo && (
+            <div className={d.jumpMobile}>
+              <ContactJump demo={false} />
+            </div>
+          )}
 
           <section className={d.block} aria-labelledby="catalog">
             <div className={d.blockHead}>
@@ -205,7 +260,7 @@ export default async function CompanyProfile({ params }: Props) {
                             loading="lazy"
                           />
                         ) : (
-                          <TeaPlate
+                          <Plate
                             tea={{
                               ...tea,
                               supplier: {

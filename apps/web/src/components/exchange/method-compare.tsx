@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from 'react';
 import x from './exchange.module.css';
+import { MethodArt } from './process-art';
 
 type Method = {
   id: 'ctc' | 'orthodox';
@@ -104,8 +105,8 @@ export function MethodCompare({
         key={method.id}
         tabIndex={0}
       >
-        <div className={x.compareArt} aria-hidden="true">
-          {method.id === 'ctc' ? <RollerArt /> : <RollingTableArt />}
+        <div className={x.compareArt} aria-hidden="true" data-play="true">
+          <MethodArt method={method.id} />
         </div>
         <div className={x.compareText}>
           <ol>
@@ -124,103 +125,5 @@ export function MethodCompare({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Two counter-rotating toothed rollers; leaf enters above, granules fall below. */
-function RollerArt() {
-  return (
-    <svg viewBox="0 0 360 260">
-      <g className={x.rollerA}>
-        <circle cx="130" cy="110" r="58" fill="#183f35" />
-        {Array.from({ length: 24 }, (_, i) => (
-          <rect
-            key={i}
-            x="127"
-            y="46"
-            width="6"
-            height="12"
-            fill="#f0bd62"
-            transform={`rotate(${i * 15} 130 110)`}
-          />
-        ))}
-      </g>
-      <g className={x.rollerB}>
-        <circle cx="246" cy="110" r="58" fill="#183f35" />
-        {Array.from({ length: 24 }, (_, i) => (
-          <rect
-            key={i}
-            x="243"
-            y="46"
-            width="6"
-            height="12"
-            fill="#f0bd62"
-            transform={`rotate(${i * 15 + 7.5} 246 110)`}
-          />
-        ))}
-      </g>
-      <path
-        d="M150 18c14 10 30 14 38 30M176 10c10 14 20 22 12 36"
-        stroke="#77a17a"
-        strokeWidth="6"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <g fill="#3a2416" className={x.granules}>
-        {Array.from({ length: 22 }, (_, i) => (
-          <circle
-            key={i}
-            cx={170 + ((i * 37) % 44)}
-            cy={190 + ((i * 13) % 56)}
-            r={3 + (i % 3)}
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-/** A rolling table pressing a leaf into a twisted strip. */
-function RollingTableArt() {
-  return (
-    <svg viewBox="0 0 360 260">
-      <ellipse
-        cx="180"
-        cy="196"
-        rx="150"
-        ry="34"
-        fill="#e1ebdd"
-        stroke="#183f35"
-        strokeWidth="2"
-      />
-      <path
-        d="M90 164a90 22 0 1 0 180 0"
-        stroke="#f0bd62"
-        strokeWidth="2"
-        strokeDasharray="6 6"
-        fill="none"
-      />
-      <path
-        d="M262 152l9 11-13 3"
-        stroke="#f0bd62"
-        strokeWidth="2"
-        fill="none"
-      />
-      <g className={x.rollingPress}>
-        <ellipse cx="180" cy="120" rx="80" ry="22" fill="#183f35" />
-        <rect x="100" y="84" width="160" height="36" fill="#183f35" />
-        <ellipse cx="180" cy="84" rx="80" ry="22" fill="#2b5a4c" />
-      </g>
-      {Array.from({ length: 9 }, (_, i) => (
-        <path
-          key={i}
-          d={`M${76 + i * 24} ${194 + (i % 2) * 8}q12 -16 22 -2t20 -4`}
-          stroke={i % 4 === 0 ? '#c08a1e' : '#3a2416'}
-          strokeWidth="4"
-          strokeLinecap="round"
-          fill="none"
-        />
-      ))}
-    </svg>
   );
 }

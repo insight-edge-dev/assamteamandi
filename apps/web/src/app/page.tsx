@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react/ssr';
 import { placeOf, SupplierMark } from '../components/ds/cards';
 import ds from '../components/ds/ds.module.css';
@@ -19,7 +18,8 @@ import {
   type StoryStep,
 } from '../components/exchange/process-story';
 import { Reveal } from '../components/exchange/reveal';
-import { MotifLines, TeaPlate } from '../components/exchange/tea-plate';
+import { MotifLines } from '../components/exchange/tea-plate';
+import { Plate } from '../components/exchange/plate';
 import { Unavailable } from '../components/ui';
 import { getCompanies, getTeas, teaPath } from '../lib/api';
 import { demoMark } from '../lib/demo-identities';
@@ -61,12 +61,15 @@ async function getExchangeData() {
   };
 }
 
+/*
+ * Rendered in one pass, without a streaming boundary (S75.1): the page is
+ * complete HTML on arrival, so it reads without JavaScript and nothing
+ * shifts when content replaces a skeleton.
+ */
 export default function HomePage() {
   return (
     <div className={`${ds.root} ${x.root}`}>
-      <Suspense fallback={<HomeSkeleton />}>
-        <Home />
-      </Suspense>
+      <Home />
     </div>
   );
 }
@@ -84,8 +87,10 @@ async function Home() {
   return (
     <>
       <Hero data={data} extra={extra} allDemo={allDemo} />
-      <Shelf extra={extra} total={data.teaTotal} />
+      {/* Narrative: find suppliers, explore their teas, understand the
+          product, understand the terms, then start a conversation. */}
       <Register data={data} extra={extra} allDemo={allDemo} />
+      <Shelf extra={extra} total={data.teaTotal} />
       <BushToBag />
       <Methods data={data} />
       <Grades extra={extra} />
@@ -158,15 +163,22 @@ function Hero({
         </div>
         <div className={x.heroMedia}>
           <Reveal kind="mask" className={x.heroPhoto}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- art-directed hero, sized WebP */}
-            <img
-              src={photos.lakhimpur.src}
-              alt={photos.lakhimpur.alt}
-              width={1440}
-              height={810}
-              fetchPriority="high"
-              decoding="async"
-            />
+            {/* Phones get a 640/960 px file (78/163 KB) instead of the
+                1440 px master (342 KB); the hero is the page's LCP image. */}
+            <picture>
+              <source
+                media="(max-width: 63.99rem)"
+                srcSet={`${photos.lakhimpur.src.replace('.webp', '-640.webp')} 1x, ${photos.lakhimpur.src.replace('.webp', '-960.webp')} 2x`}
+              />
+              <img
+                src={photos.lakhimpur.src}
+                alt={photos.lakhimpur.alt}
+                width={1440}
+                height={810}
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
           </Reveal>
           <p className={x.heroCredit}>
             {photos.lakhimpur.place}. Photo:{' '}
@@ -175,7 +187,7 @@ function Hero({
           </p>
           {plateTea && (
             <Link href={teaPath(plateTea)} className={x.heroPlate}>
-              <TeaPlate
+              <Plate
                 tea={plateTea}
                 compact
                 decorative
@@ -201,7 +213,7 @@ function Hero({
   );
 }
 
-/* ---------- 2. Bush to bag: a scroll story of how black tea is made ---------- */
+/* ---------- 2. Bush to bag: how black tea is made ---------- */
 
 function BushToBag() {
   const credit = (p: (typeof photos)[keyof typeof photos]) => ({
@@ -216,18 +228,21 @@ function BushToBag() {
       id: 'pluck',
       title: 'Pluck',
       text: 'Leaf is plucked from the tea bush. Assam tea comes from Camellia sinensis var. assamica, grown in the Brahmaputra valley, mostly at or near sea level, and harvested in a first and a second flush.',
+      art: 'pluck',
       photo: credit(photos.plucker),
     },
     {
       id: 'wither',
       title: 'Wither',
-      text: 'Fresh leaf is spread out to wither. This reduces its moisture and leaves it soft enough to roll.',
+      text: 'Fresh leaf is spread out to wither, with air moving through it. This reduces its moisture and leaves it soft enough to roll.',
+      art: 'wither',
       photo: credit(photos.withering),
     },
     {
       id: 'shape',
       title: 'Roll or cut',
-      text: 'Orthodox leaf is rolled into wrinkled strips. CTC leaf passes through toothed rollers that crush, tear and curl it into small, hard pellets like these.',
+      text: 'Orthodox leaf is rolled into wrinkled strips. CTC leaf passes through toothed rollers that crush, tear and curl it into small, hard pellets. The photograph shows finished CTC pellets.',
+      art: 'shape',
       photo: credit(photos.granules),
     },
     {
@@ -239,19 +254,21 @@ function BushToBag() {
     {
       id: 'dry',
       title: 'Dry',
-      text: 'The oxidised leaf is dried, here in a rotating drum at a CTC factory.',
+      text: 'The oxidised leaf is dried with hot air. Dryers differ between factories; the photograph shows CTC tea inside a drying drum.',
+      art: 'dry',
       photo: credit(photos.ctc),
     },
     {
       id: 'grade',
       title: 'Sort and grade',
       text: 'Finished tea is sorted by particle size into grades. Grade names describe the size and appearance of the leaf, which is why a listing names its grade.',
-      photo: credit(photos.grading),
+      art: 'grade',
+      photo: credit(photos.sifter),
     },
   ];
   return (
     <section
-      className={`${ds.container} ${x.section}`}
+      className={`${ds.container} ${x.section} ${x.ruleTop}`}
       aria-labelledby="bush-title"
     >
       <Reveal className={x.sectionHead}>
@@ -260,9 +277,9 @@ function BushToBag() {
           From bush to <em className={x.accent}>bag</em>
         </h2>
         <p className={x.sectionLede}>
-          Six steps stand between a tea garden and a supplier&rsquo;s grade
-          sheet. The photographs show gardens and factories in Assam and Kerala,
-          not suppliers listed here.
+          Six steps between a tea garden and a grade sheet, each drawn as an
+          illustration. Photographs, where shown, are from gardens and factories
+          in Assam and Kerala, not suppliers listed here.
         </p>
       </Reveal>
       <ProcessStory steps={steps} />
@@ -435,7 +452,7 @@ function Register({
                 {leadTeas.map((tea) => (
                   <li key={tea.id}>
                     <Link href={teaPath(tea)}>
-                      <TeaPlate
+                      <Plate
                         tea={tea}
                         compact
                         decorative
@@ -543,7 +560,7 @@ function Shelf({ extra, total }: { extra: Extra; total: number }) {
         {teas.map((tea, i) => (
           <Reveal as="li" key={tea.id} delay={i * 80} className={x.shelfItem}>
             <Link href={teaPath(tea)} className={x.shelfLink}>
-              <TeaPlate
+              <Plate
                 tea={tea}
                 className={x.shelfArt}
                 decorative
@@ -631,24 +648,5 @@ function Makers() {
         </Reveal>
       </div>
     </section>
-  );
-}
-
-function HomeSkeleton() {
-  return (
-    <div className={x.heroSkeleton} role="status" aria-busy="true">
-      <span className="sr-only">Loading company and tea listings…</span>
-      <div aria-hidden="true" className={`${ds.container} grid gap-4`}>
-        <i className={ds.skeleton} style={{ height: '3.5rem', width: '60%' }} />
-        <i
-          className={ds.skeleton}
-          style={{ height: '1.25rem', width: '40%' }}
-        />
-        <i
-          className={ds.skeleton}
-          style={{ height: '6rem', maxWidth: '34rem' }}
-        />
-      </div>
-    </div>
   );
 }

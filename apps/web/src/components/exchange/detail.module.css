@@ -120,17 +120,109 @@
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
+/* S75.1: identity on the left, the supplier's own grades on the right. */
+.headGrid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.worksWith {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0.25rem 0 0;
+}
+
+.worksWith dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.worksWith dd {
+  margin: 0.15rem 0 0;
+  font: 650 1.0625rem/1.3 var(--ds-font-brand);
+}
+
+.headPlates {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.headPlateStack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.headPlate {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.3rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.headPlates figcaption {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
 @media (min-width: 52rem) {
   .states {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
 
-  .identity {
-    grid-template-columns: auto minmax(0, 1fr) minmax(16rem, 22rem);
+@media (min-width: 64rem) {
+  .headGrid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.75fr);
+    gap: 3rem;
+    align-items: center;
   }
 
-  .demoBanner {
-    grid-column: auto;
+  /* Lead grade large, the others beneath: every plate stays fully visible. */
+  .headPlateStack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .headPlate {
+    box-shadow:
+      0 0 0 3px var(--x-paper),
+      0 16px 32px -22px rgb(15 42 35 / 60%);
+  }
+
+  .headPlate:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .headPlate:nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
+  .headPlate {
+    animation: head-deal var(--m-dur-reveal) var(--m-ease-leaf) both;
+  }
+
+  .headPlate:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .headPlate:nth-child(3) {
+    animation-delay: 130ms;
+  }
+}
+
+@keyframes head-deal {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
   }
 }
 
@@ -667,4 +759,17 @@
   margin: 0;
   font-weight: 600;
   text-align: right;
+}
+
+/* S75.1: on phones the tea hero byline already names the supplier. */
+@media (max-width: 63.99rem) {
+  .wideOnly {
+    display: none;
+  }
+
+  .panelStatesTea {
+    margin-top: 0.5rem;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
