@@ -1,34 +1,47 @@
 'use client';
 import Link from 'next/link';
-import { dt, EmptyBlock } from '../components/ds/detail';
-import ds from '../components/ds/ds.module.css';
+import { usePathname } from 'next/navigation';
+import { StatusPage } from '../components/errors/status-page';
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  const studio = usePathname()?.startsWith('/studio') ?? false;
+  // Only Next's opaque digest is shown; it holds no message or stack.
+  const digest =
+    error instanceof Error && 'digest' in error
+      ? String((error as Error & { digest?: string }).digest ?? '')
+      : '';
   return (
-    <div className={ds.root}>
-      <section className={`${ds.container} ${dt.page}`}>
-        <EmptyBlock
-          heading="h1"
-          role="alert"
-          title="Something interrupted this page."
-          actions={
-            <>
-              <button
-                type="button"
-                onClick={reset}
-                className={`${ds.btn} ${ds.primary}`}
-              >
-                Try again
-              </button>
-              <Link href="/companies" className={`${ds.btn} ${ds.secondary}`}>
-                Browse companies
-              </Link>
-            </>
-          }
-        >
-          Please try loading it again.
-        </EmptyBlock>
-      </section>
-    </div>
+    <StatusPage
+      area={studio ? 'studio' : 'marketplace'}
+      code="Page error"
+      title="Something interrupted this page."
+      alert
+      reference={digest || undefined}
+      actions={
+        <>
+          <button type="button" onClick={() => retry()}>
+            Try again
+          </button>
+          {studio ? (
+            <Link href="/studio">Back to Studio</Link>
+          ) : (
+            <Link href="/companies">Browse companies</Link>
+          )}
+        </>
+      }
+    >
+      <p>
+        The page didn’t finish loading. Try again; if it keeps happening,
+        {studio
+          ? ' return to your businesses in Studio.'
+          : ' keep browsing suppliers and teas.'}
+      </p>
+    </StatusPage>
   );
 }

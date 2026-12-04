@@ -21,10 +21,38 @@ export class AccountError extends Error {
     public readonly code: string,
     public readonly status: number,
   ) {
-    super(accountMessage(code));
+    super(accountMessage(code, status));
   }
 }
-function accountMessage(code: string): string {
+
+// Generic codes from the API's structured error filter, and a status-based
+// fallback so an unexpected code never reads as a form-input problem.
+const GENERIC: Record<string, string> = {
+  UNAUTHENTICATED: 'Please sign in to continue.',
+  FORBIDDEN: 'Your account does not have access to this.',
+  NOT_FOUND: 'This item is unavailable or no longer exists.',
+  CONFLICT: 'This changed since you opened it. Reload and try again.',
+  BAD_REQUEST: 'Some details need attention. Check them and try again.',
+  VALIDATION_FAILED: 'Some details need attention. Check them and try again.',
+  INTERNAL_ERROR:
+    'Something went wrong on our side. Reload to check whether your change was saved before trying again.',
+  SERVICE_UNAVAILABLE:
+    'The service could not be reached. Please try again shortly.',
+  INVALID_RESPONSE:
+    'The service sent an unexpected response. Reload to check the current state.',
+};
+
+function statusCode(status: number): string | undefined {
+  if (status === 401) return 'UNAUTHENTICATED';
+  if (status === 403) return 'FORBIDDEN';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 409) return 'CONFLICT';
+  if (status === 429) return 'RATE_LIMITED';
+  if (status >= 500) return 'INTERNAL_ERROR';
+  return undefined;
+}
+
+export function accountMessage(code: string, status = 0): string {
   const messages: Record<string, string> = {
     AUTH_NOT_CONFIGURED:
       'Account services are not connected yet. You can keep browsing the marketplace.',
@@ -115,8 +143,11 @@ function accountMessage(code: string): string {
     MEDIA_SCAN_UNAVAILABLE:
       'Document scanning is not configured for this environment.',
   };
+  const byStatus = statusCode(status);
   return (
     messages[code] ??
+    GENERIC[code] ??
+    (byStatus ? (messages[byStatus] ?? GENERIC[byStatus]) : undefined) ??
     'We could not complete that request. Check your details and try again.'
   );
 }
@@ -144,12 +175,28 @@ export async function accountRequest<T>(
   } catch {
     throw new AccountError('AUTH_PROVIDER_UNAVAILABLE', 503);
   }
-  const data = await response.json();
-  if (!response.ok)
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    // A proxy or gateway page (for example a 502) is not JSON. Report it as a
+    // service failure rather than letting a parse error surface.
     throw new AccountError(
-      typeof data.error_code === 'string' ? data.error_code : 'UNKNOWN',
+      response.ok
+        ? 'INVALID_RESPONSE'
+        : response.status >= 500
+          ? 'SERVICE_UNAVAILABLE'
+          : 'UNKNOWN',
       response.status,
     );
+  }
+  if (!response.ok) {
+    const code = (data as { error_code?: unknown } | null)?.error_code;
+    throw new AccountError(
+      typeof code === 'string' ? code : 'UNKNOWN',
+      response.status,
+    );
+  }
   return data as T;
 }
 
