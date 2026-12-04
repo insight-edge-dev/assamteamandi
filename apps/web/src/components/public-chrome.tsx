@@ -10,5 +10,7 @@ import type { ReactNode } from 'react';
 export function PublicChrome({ children }: { children: ReactNode }) {
   const path = usePathname() ?? '';
   if (path === '/studio' || path.startsWith('/studio/')) return null;
+  // S76 art-direction prototypes draw their own header and footer.
+  if (path.startsWith('/design-lab/s76')) return null;
   return <>{children}</>;
 }

@@ -1,0 +1,241 @@
+.nav {
+  --nav-ink: var(--x-forest);
+  --nav-muted: rgb(24 63 53 / 72%);
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(1rem, 3vw, 2.5rem);
+  color: var(--nav-ink);
+  font-family: var(--nav-font, 'DM Sans Variable', system-ui, sans-serif);
+}
+
+.nav[data-tone='dark'] {
+  --nav-ink: #f6f7f0;
+  --nav-muted: rgb(246 247 240 / 78%);
+}
+
+.badge {
+  order: 3;
+  margin-left: auto;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  color: var(--nav-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.badgeNote {
+  display: none;
+}
+
+.logo {
+  display: block;
+  flex: none;
+}
+
+.reverse {
+  display: block;
+  width: 5.25rem;
+  height: auto;
+  border-radius: 0.25rem;
+}
+
+.horizontal {
+  display: block;
+  width: 8.5rem;
+  height: auto;
+}
+
+.links {
+  display: none;
+}
+
+.menu {
+  order: 4;
+  position: relative;
+}
+
+.menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.burger,
+.burger::before {
+  display: block;
+  width: 1rem;
+  height: 2px;
+  background: currentColor;
+}
+
+.burger {
+  position: relative;
+  transform: translateY(-3px);
+}
+
+.burger::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+}
+
+.sheet {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  display: grid;
+  min-width: 15rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: #fbf9f3;
+  box-shadow: 0 18px 40px -18px rgb(15 42 35 / 45%);
+  color: var(--x-forest);
+}
+
+.sheet a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sheet a:focus-visible,
+.menu summary:focus-visible,
+.links a:focus-visible,
+.badge:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--x-honey);
+  outline-offset: 3px;
+}
+
+.sheetCta {
+  margin-top: 0.25rem;
+  background: var(--x-forest);
+  color: #f6f7f0 !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu[open] .sheet {
+    animation: nav-sheet 200ms var(--ds-ease) both;
+  }
+}
+
+@keyframes nav-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem) scale(0.98);
+  }
+}
+
+@media (min-width: 64rem) {
+  .nav {
+    gap: 2rem;
+  }
+
+  .reverse {
+    width: 6.5rem;
+  }
+
+  .horizontal {
+    width: 12rem;
+  }
+
+  .badge {
+    order: 0;
+    margin-left: 0;
+  }
+
+  .badgeNote {
+    display: inline;
+  }
+
+  .logo {
+    order: -1;
+  }
+
+  .links {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    color: var(--nav-muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 160ms var(--ds-ease);
+  }
+
+  .links .cta {
+    margin-left: 0.75rem;
+    border-radius: 999px;
+    background: var(--nav-cta-bg, var(--x-honey));
+    color: var(--nav-cta-ink, var(--x-forest-deep));
+  }
+
+  .menu {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .links a:not(.cta):hover {
+    color: var(--nav-ink);
+  }
+}
+
+/* Narrow phones (320–383px): tighten so logo, badge and menu share one row. */
+@media (max-width: 23.99rem) {
+  .nav {
+    gap: 0.5rem;
+  }
+
+  .reverse {
+    width: 4.5rem;
+  }
+
+  .horizontal {
+    width: 6.75rem;
+  }
+
+  .badge {
+    padding: 0.25rem 0.45rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.03em;
+  }
+
+  .menu summary {
+    gap: 0.35rem;
+    padding: 0 0.7rem;
+  }
+}
