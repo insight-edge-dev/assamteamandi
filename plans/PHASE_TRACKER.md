@@ -14,6 +14,30 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S76, creative reset, prototypes and error audit, 4 December 2026. **Not owner-approved; stopped for owner review. No concept selected. Stage 3 not started.** Reports: `docs/86_S76_CREATIVE_RESET_AUDIT.md` (Codex image route, reference study) and `docs/87_S76_PROTOTYPES_AND_QA.md`.
+  - **Built (local, under `/design-lab/s76`, gated off in production):**
+    - Three art directions and three isolated concepts: A Cinematic Assam, B Modern Tea Exchange, C Interactive Tea Industry, with a side-by-side index.
+    - A Manufacturer Studio dashboard prototype and an Admin review companion. Their review states are synthetic and labelled.
+  - **Error handling fixed:**
+    - designed Marketplace 404 and error pages;
+    - web `global-error`;
+    - Studio error and 404 pages inside the Studio shell, plus a catch-all for unknown Studio paths;
+    - Admin root 404, error and `global-error`;
+    - `retry()` replaces `reset()`;
+    - `account-api` handles non-JSON 5xx responses and the API's generic error codes.
+  - **Imagery:** 0 of 7 generated images exist; Codex image generation is still an external dependency. Only licensed, credited photographs are used.
+  - **Verified:**
+    - 78 captures with no overflow;
+    - 67/67 interaction and failure checks in Chromium and iPhone WebKit;
+    - LCP on a throttled phone: A 2.63 s, B 2.46 s, C 3.40 s (the current homepage measures 4.05 s on the same harness);
+    - web 86 + 17, admin 16, and acceptance 2 + 2 passed.
+  - **Pending:**
+    - owner choice of direction (C is recommended, not selected);
+    - Studio and Admin direction approval;
+    - image funding;
+    - the Studio inline 403/404 route-back gap;
+    - Stage 3.
+
 - S75.1, brand experience refinement, 4 December 2026. **Not owner-approved; stopped for owner review. Stage 3 not started.** Full report: `docs/85_S75_1_BRAND_REFINEMENT.md`.
   - **Image generation blocked:** 0 of 7 generated assets. Codex exposed no `image_gen` tool (only `view_image`). The paid Images API fallback was not used. Hand-coded SVG illustrations were made instead and are labelled as illustrations.
   - **Built:**
