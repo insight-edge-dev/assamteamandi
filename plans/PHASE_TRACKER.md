@@ -14,6 +14,7 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
+- S77, three production pilot screens (Marketplace home, Studio overview, Admin product review), 4 December 2026. **Implemented locally; not owner-approved; stopped for owner review. The rest of the platform was not redesigned.** No API, schema, auth, privacy, approval, verification or tenant rule changed; nothing was seeded, deployed or pushed. No generated images were used, because no image tool was available; owner-run prompts are in the report. Report: `docs/88_S77_PILOT_SCREENS.md`.
 - S76, creative reset, prototypes and error audit, 4 December 2026. **Not owner-approved; stopped for owner review. No concept selected. Stage 3 not started.** Reports: `docs/86_S76_CREATIVE_RESET_AUDIT.md` (Codex image route, reference study) and `docs/87_S76_PROTOTYPES_AND_QA.md`.
   - **Built (local, under `/design-lab/s76`, gated off in production):**
     - Three art directions and three isolated concepts: A Cinematic Assam, B Modern Tea Exchange, C Interactive Tea Industry, with a side-by-side index.

@@ -1,0 +1,577 @@
+import '@fontsource-variable/fraunces/opsz.css';
+import Image, { getImageProps } from 'next/image';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react/ssr';
+import { HeroSearch } from '../ds/hero-search';
+import { initialsOf } from '../ds/cards';
+import { Unavailable } from '../ui';
+import {
+  getCompanies,
+  getTeas,
+  teaPath,
+  type Company,
+  type Tea,
+} from '../../lib/api';
+import { demoMark } from '../../lib/demo-identities';
+import { photoCredits as photos } from '../../lib/photo-credits';
+import { SupplierRegister, type RegisterRow } from './pilot-home-register';
+import h from './pilot-home.module.css';
+
+type StyleKey = 'ctc' | 'orthodox' | 'green' | 'white';
+
+/** Leaf styles for the explorer. One licensed category photograph each. */
+const STYLES: {
+  key: StyleKey;
+  label: string;
+  query: string;
+  photo: keyof typeof photos;
+  size: [number, number];
+  note: string;
+}[] = [
+  {
+    key: 'ctc',
+    label: 'CTC',
+    query: 'processing=ctc',
+    photo: 'granules',
+    size: [1600, 1200],
+    note: 'Leaf cut into even granules. Strong, quick-brewing cups for milk tea and blending.',
+  },
+  {
+    key: 'orthodox',
+    label: 'Orthodox',
+    query: 'processing=orthodox',
+    photo: 'orthodox',
+    size: [900, 900],
+    note: 'Rolled whole or broken leaf, graded by leaf size and tip.',
+  },
+  {
+    key: 'green',
+    label: 'Green',
+    query: 'type=green',
+    photo: 'green',
+    size: [900, 900],
+    note: 'Heated soon after plucking so the leaf stays green and fresh.',
+  },
+  {
+    key: 'white',
+    label: 'White',
+    query: 'type=white',
+    photo: 'white',
+    size: [900, 900],
+    note: 'Minimal handling: withered and dried, often from buds.',
+  },
+];
+
+const gradeName = (tea: Tea) =>
+  tea.grade
+    ? tea.grade.slug === 'whole-leaf'
+      ? 'Whole leaf'
+      : tea.grade.name
+    : null;
+
+/** API excerpts are cut at a fixed length; end them on a whole word. */
+function clipped(text: string) {
+  const t = text.trim();
+  if (/[.!?)]$/.test(t)) return t;
+  const cut = t.slice(0, t.lastIndexOf(' ')).replace(/[,;:\s]+$/, '');
+  return `${cut || t}…`;
+}
+
+async function load() {
+  const [companies, recent, ...styles] = await Promise.all([
+    getCompanies('limit=50&sort=name'),
+    getTeas('limit=50&sort=recent'),
+    ...STYLES.map((s) => getTeas(`${s.query}&limit=50`)),
+  ]);
+  return { companies, recent, styles };
+}
+
+/**
+ * S77 Marketplace homepage pilot. Every count, supplier and tea comes from
+ * the public API. Photographs are licensed and credited; category photos are
+ * used once per leaf style, never as a product's own image.
+ */
+export async function PilotHome() {
+  let data: Awaited<ReturnType<typeof load>>;
+  try {
+    data = await load();
+  } catch {
+    return <Unavailable />;
+  }
+  const { companies, recent, styles } = data;
+  const districts = new Set(companies.items.map((c) => c.region.slug)).size;
+  const gradesListed = new Set(
+    recent.items.map((t) => t.grade?.slug).filter(Boolean),
+  ).size;
+
+  const explorer = STYLES.map((s, i) => {
+    const page = styles[i]!;
+    const grades = new Map<string, { name: string; slug: string; n: number }>();
+    for (const t of page.items) {
+      const name = gradeName(t);
+      if (!name || !t.grade) continue;
+      const g = grades.get(t.grade.slug) ?? { name, slug: t.grade.slug, n: 0 };
+      g.n += 1;
+      grades.set(t.grade.slug, g);
+    }
+    const suppliers = new Map<string, { name: string; slug: string }>();
+    for (const t of page.items)
+      suppliers.set(t.supplier.id, {
+        name: t.supplier.publicName,
+        slug: t.supplier.slug,
+      });
+    return {
+      ...s,
+      total: page.total,
+      grades: [...grades.values()],
+      suppliers: [...suppliers.values()],
+    };
+  });
+
+  const ranked = [...companies.items].sort(
+    (a, b) => b.productCount - a.productCount,
+  );
+  const lead = ranked[0];
+  const leadTeas = lead
+    ? recent.items.filter((t) => t.supplier.id === lead.id).slice(0, 3)
+    : [];
+  const register: RegisterRow[] = companies.items
+    .filter((c) => c.id !== lead?.id)
+    .map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.publicName,
+      district: c.region.name,
+      city: c.city,
+      roles: c.roles.map((r) => r.name),
+      methods: c.processingMethods.map((m) => m.name),
+      teas: c.productCount,
+      verified: c.verified,
+      demo: c.isDemo,
+      mark: demoMark(c) ?? null,
+      initials: initialsOf(c.publicName),
+    }));
+  const shelf = recent.items.slice(0, 8);
+
+  const heroCommon = {
+    alt: '',
+    sizes: '100vw',
+    quality: 72,
+    priority: true,
+  } as const;
+  const { props: heroWide } = getImageProps({
+    ...heroCommon,
+    src: photos.pluckers.src,
+    width: 1600,
+    height: 1040,
+  });
+  const { props: heroTall } = getImageProps({
+    ...heroCommon,
+    src: photos.pluckers.srcTall,
+    width: 780,
+    height: 900,
+  });
+
+  return (
+    <div className={h.root}>
+      {/* 1 · Opening */}
+      <section className={h.hero} aria-labelledby="home-title">
+        <picture className={h.heroPhoto}>
+          {/* The tall crop is 780 px wide; a smaller sizes hint stops
+              3x phones requesting an upscaled 1200 px file. */}
+          <source
+            media="(max-width: 47.99rem)"
+            srcSet={heroTall.srcSet}
+            sizes="66vw"
+          />
+          <img {...heroWide} alt={photos.pluckers.alt} />
+        </picture>
+        <div className={h.heroScrim} aria-hidden="true" />
+        <div className={h.heroInner}>
+          <p className={h.kicker}>Assam tea · business directory</p>
+          <h1 id="home-title" className={h.title}>
+            <span className={h.titleLine}>Rooted in Assam.</span>{' '}
+            <span className={`${h.titleLine} ${h.titleSerif}`}>
+              Built for trade.
+            </span>
+          </h1>
+          <p className={h.lede}>
+            Find tea manufacturers, estates and traders, compare the grades they
+            publish, and contact them directly once you sign in and verify.
+          </p>
+          <div className={h.searchWrap}>
+            <HeroSearch />
+          </div>
+        </div>
+        <p className={h.heroCredit}>
+          {photos.pluckers.title} · {photos.pluckers.author} ·{' '}
+          {photos.pluckers.license}. Not a listed supplier.
+        </p>
+      </section>
+
+      {/* 2 · Who it serves, in one line each */}
+      <section className={h.audience} aria-label="Who Assam Tea Mandi serves">
+        <dl className={h.audienceList}>
+          <div>
+            <dt>Buyers</dt>
+            <dd>
+              Browse approved suppliers and their published grades. No account
+              needed to look.
+            </dd>
+          </div>
+          <div>
+            <dt>Manufacturers and traders</dt>
+            <dd>
+              Publish one standard profile and catalog after an independent
+              review.
+            </dd>
+          </div>
+          <div>
+            <dt>Direct contact</dt>
+            <dd>
+              Signed-in, verified buyers reach suppliers on their own channels.
+              No orders or payments run here.
+            </dd>
+          </div>
+        </dl>
+        <dl className={h.ledger} aria-label="The register today, live">
+          <div>
+            <dt>Suppliers</dt>
+            <dd>{companies.total}</dd>
+          </div>
+          <div>
+            <dt>Teas</dt>
+            <dd>{recent.total}</dd>
+          </div>
+          <div>
+            <dt>Districts</dt>
+            <dd>{districts}</dd>
+          </div>
+          <div>
+            <dt>Grades</dt>
+            <dd>{gradesListed}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* 3 · Discovery tool */}
+      <section className={h.explore} aria-labelledby="explore-title">
+        <header className={h.sectionHead}>
+          <p className={h.eyebrow}>Explore</p>
+          <h2 id="explore-title" className={h.h2}>
+            Start from the leaf
+          </h2>
+          <p className={h.sectionLede}>
+            Choose a style to see the grades on offer, who lists them and how
+            many teas are published.
+          </p>
+        </header>
+        <fieldset className={h.explorer}>
+          <legend className="sr-only">Leaf style</legend>
+          <div className={h.styleTabs}>
+            {explorer.map((s, i) => (
+              <label key={s.key} className={h.styleTab}>
+                <input
+                  type="radio"
+                  name="home-style"
+                  value={s.key}
+                  defaultChecked={i === 0}
+                />
+                <span className={h.styleName}>{s.label}</span>
+                <span className={h.styleCount}>
+                  {s.total} {s.total === 1 ? 'tea' : 'teas'}
+                </span>
+              </label>
+            ))}
+          </div>
+          {explorer.map((s, i) => (
+            <div key={s.key} className={h.stylePanel} data-style={s.key}>
+              <figure className={h.styleFigure}>
+                <Image
+                  src={photos[s.photo].src}
+                  alt={photos[s.photo].alt}
+                  width={s.size[0]}
+                  height={s.size[1]}
+                  sizes="(min-width: 64rem) 40vw, 100vw"
+                  quality={70}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                />
+                <figcaption>
+                  Category photograph, not a listed supplier’s tea ·{' '}
+                  {photos[s.photo].author} · {photos[s.photo].license}
+                </figcaption>
+              </figure>
+              <div className={h.styleBody}>
+                <h3 className={h.styleTitle}>{s.label}</h3>
+                <p className={h.styleNote}>{s.note}</p>
+                {s.grades.length > 0 ? (
+                  <div>
+                    <p className={h.miniLabel}>Grades listed</p>
+                    <ul className={h.gradeChips}>
+                      {s.grades.map((g) => (
+                        <li key={g.slug}>
+                          <Link href={`/teas?${s.query}&grade=${g.slug}`}>
+                            {g.name}
+                            <span>{g.n}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className={h.styleEmpty}>
+                    No {s.label.toLowerCase()} teas are listed yet. Suppliers
+                    add them from Manufacturer Studio.
+                  </p>
+                )}
+                {s.suppliers.length > 0 && (
+                  <div>
+                    <p className={h.miniLabel}>
+                      Listed by {s.suppliers.length}{' '}
+                      {s.suppliers.length === 1 ? 'supplier' : 'suppliers'}
+                    </p>
+                    <ul className={h.supplierLinks}>
+                      {s.suppliers.slice(0, 4).map((sp) => (
+                        <li key={sp.slug}>
+                          <Link href={`/companies/${sp.slug}`}>{sp.name}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <Link href={`/teas?${s.query}`} className={h.panelCta}>
+                  {s.total
+                    ? `See all ${s.label} teas`
+                    : `Open the ${s.label} catalog`}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </fieldset>
+      </section>
+
+      {/* 4 · Suppliers */}
+      <section className={h.suppliers} aria-labelledby="suppliers-title">
+        <header className={h.sectionHead}>
+          <p className={h.eyebrow}>Suppliers</p>
+          <h2 id="suppliers-title" className={h.h2}>
+            Who makes and trades it
+          </h2>
+          <Link href="/companies" className={h.headLink}>
+            All {companies.total} suppliers
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </header>
+        <div className={h.supplierGrid}>
+          {lead && <LeadSupplier company={lead} teas={leadTeas} />}
+          <SupplierRegister
+            rows={register}
+            districts={[...new Set(register.map((r) => r.district))].sort()}
+          />
+        </div>
+      </section>
+
+      {/* 5 · Recently listed teas */}
+      <section className={h.shelf} aria-labelledby="shelf-title">
+        <header className={h.sectionHead}>
+          <p className={h.eyebrow}>Catalog</p>
+          <h2 id="shelf-title" className={h.h2}>
+            Recently listed teas
+          </h2>
+          <Link href="/teas" className={h.headLink}>
+            Full catalog · {recent.total} teas
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </header>
+        <ul className={h.teaTable} aria-label="Recently listed teas">
+          <li className={h.teaHead} aria-hidden="true">
+            <span>Grade</span>
+            <span>Tea</span>
+            <span>Supplier</span>
+            <span>Style</span>
+            <span>Origin</span>
+          </li>
+          {shelf.map((t) => (
+            <li key={t.id}>
+              <Link href={teaPath(t)} className={h.teaRow}>
+                <span className={h.teaGrade}>
+                  {gradeName(t) ?? t.teaType.name}
+                </span>
+                <span className={h.teaTitle}>{t.title}</span>
+                <span className={h.teaCell}>{t.supplier.publicName}</span>
+                <span className={h.teaCell}>
+                  {[t.processingMethod?.name, t.teaType.name]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span className={h.teaCell}>{t.origin.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 6 · How contact works */}
+      <section className={h.contact} aria-labelledby="contact-title">
+        <figure className={h.contactPhoto}>
+          <Image
+            src={photos.river.src}
+            alt={photos.river.alt}
+            width={1200}
+            height={780}
+            sizes="(min-width: 64rem) 50vw, 100vw"
+            quality={70}
+          />
+          <figcaption>
+            {photos.river.title} · {photos.river.author} ·{' '}
+            {photos.river.license}
+          </figcaption>
+        </figure>
+        <div className={h.contactBody}>
+          <p className={h.eyebrow}>Direct B2B contact</p>
+          <h2 id="contact-title" className={h.h2}>
+            From listing to conversation
+          </h2>
+          <ol className={h.steps}>
+            <li>
+              <span className={h.stepNum}>01</span>
+              <div>
+                <h3>Compare in the open</h3>
+                <p>
+                  Profiles, grades and any published INR/kg quotes are public. A
+                  quote is informational, never a checkout.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className={h.stepNum}>02</span>
+              <div>
+                <h3>Sign in and verify once</h3>
+                <p>
+                  Confirm your email and phone, then state your purpose before
+                  your first contact.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className={h.stepNum}>03</span>
+              <div>
+                <h3>Talk to the supplier directly</h3>
+                <p>
+                  Use the channel the supplier has approved. Your phone and
+                  email are never sent to them because you clicked.
+                </p>
+              </div>
+            </li>
+          </ol>
+          <Link href="/register" className={h.contactCta}>
+            Create a buyer account
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      {/* 7 · Manufacturers */}
+      <section className={h.join} aria-labelledby="join-title">
+        <Image
+          className={h.joinPhoto}
+          src={photos.lakhimpur.src}
+          alt=""
+          width={1440}
+          height={810}
+          sizes="100vw"
+          quality={65}
+        />
+        <div className={h.joinScrim} aria-hidden="true" />
+        <div className={h.joinInner}>
+          <p className={h.eyebrow}>For manufacturers, estates and traders</p>
+          <h2 id="join-title" className={h.joinTitle}>
+            Put your grades in front of buyers.
+          </h2>
+          <ol className={h.pipeline} aria-label="How a listing goes live">
+            <li>
+              <strong>Draft</strong>
+              <span>Private to your team</span>
+            </li>
+            <li>
+              <strong>Review</strong>
+              <span>An administrator checks it</span>
+            </li>
+            <li>
+              <strong>Public</strong>
+              <span>Buyers can find and contact you</span>
+            </li>
+          </ol>
+          <Link href="/studio" prefetch={false} className={h.joinCta}>
+            Open Manufacturer Studio
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+          <p className={h.joinCredit}>
+            Photograph: {photos.lakhimpur.title} · {photos.lakhimpur.author} ·{' '}
+            {photos.lakhimpur.license}
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function LeadSupplier({ company, teas }: { company: Company; teas: Tea[] }) {
+  const mark = demoMark(company);
+  return (
+    <article className={h.lead} aria-labelledby="lead-name">
+      <div className={h.leadTop}>
+        <span className={h.leadMark} aria-hidden="true">
+          {mark ? (
+            <Image src={mark} alt="" width={88} height={88} unoptimized />
+          ) : (
+            initialsOf(company.publicName)
+          )}
+        </span>
+        <div>
+          <p className={h.miniLabel}>Largest catalog on the register</p>
+          <h3 id="lead-name" className={h.leadName}>
+            <Link href={`/companies/${company.slug}`}>
+              {company.publicName}
+            </Link>
+          </h3>
+          <p className={h.leadMeta}>
+            {company.city && company.city !== company.region.name
+              ? `${company.city}, `
+              : ''}
+            {company.region.name} ·{' '}
+            {company.roles.map((r) => r.name).join(', ')}
+          </p>
+        </div>
+      </div>
+      {company.excerpt && (
+        <p className={h.leadExcerpt}>{clipped(company.excerpt)}</p>
+      )}
+      {teas.length > 0 && (
+        <ul
+          className={h.leadTeas}
+          aria-label={`Teas from ${company.publicName}`}
+        >
+          {teas.map((t) => (
+            <li key={t.id}>
+              <Link href={teaPath(t)}>
+                <span className={h.leadGrade}>
+                  {gradeName(t) ?? t.teaType.name}
+                </span>
+                <span>{t.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className={h.leadFoot}>
+        <span>
+          {company.productCount} {company.productCount === 1 ? 'tea' : 'teas'}
+        </span>
+        <span>{company.verified ? 'Verified business' : 'Not verified'}</span>
+        {company.isDemo && <span>Demo listing · fictional</span>}
+      </p>
+    </article>
+  );
+}

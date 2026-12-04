@@ -65,7 +65,14 @@ export function StatusPage({
       {area === 'marketplace' && (
         <figure className={e.photo}>
           {/* eslint-disable-next-line @next/next/no-img-element -- licensed photograph */}
-          <img src={photo.src} alt={photo.alt} width={1600} height={1067} />
+          <img
+            src={photo.src}
+            alt={photo.alt}
+            width={1600}
+            height={1067}
+            loading="lazy"
+            decoding="async"
+          />
           <figcaption>
             {photo.title} · {photo.author} · {photo.license}
           </figcaption>
