@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Tinsukia Tea Exchange</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#24373C"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#E2EEEE" d="M14 86V74L54 34H106L94 46H61L27 80Z"/>
+    <path fill="#E6B073" d="M14 86L27 74H60L94 40L106 34V49L67 86Z"/>
+  </g>
+  <text x="146" y="72" font-family="Tahoma, Arial, sans-serif" font-size="40" font-weight="600" letter-spacing="1" fill="#E2EEEE">Tinsukia</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#E6B073">Tea Exchange</text>
+</svg>

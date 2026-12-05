@@ -134,7 +134,7 @@
 
 .heroPhoto img {
   object-fit: cover;
-  object-position: 62% 40%;
+  object-position: 72% 50%;
 }
 
 .heroScrim {
@@ -206,9 +206,22 @@
   position: absolute;
   right: var(--h-gutter);
   bottom: 0.75rem;
+  max-width: 26rem;
   margin: 0;
-  color: rgb(251 248 239 / 70%);
-  font-size: 0.6875rem;
+  color: rgb(251 248 239 / 78%);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.heroCreditTag {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.2rem;
+  background: rgb(246 247 240 / 92%);
+  color: var(--h-tea);
+  font-weight: 700;
 }
 
 @media (max-width: 47.99rem) {
@@ -216,23 +229,32 @@
     min-height: auto;
   }
 
+  /* The phone crop already fades to forest green at the bottom; the scrim
+     only has to hold the text area. */
   .heroScrim {
     background: linear-gradient(
       0deg,
       rgb(9 22 17 / 92%) 0%,
-      rgb(9 22 17 / 70%) 55%,
-      rgb(9 22 17 / 20%) 100%
+      rgb(9 22 17 / 78%) 52%,
+      rgb(9 22 17 / 35%) 70%,
+      rgb(9 22 17 / 0%) 88%
     );
   }
 
+  .heroPhoto img {
+    object-position: 60% 0%;
+  }
+
   .heroInner {
-    padding-top: clamp(9rem, 42vw, 14rem);
-    padding-bottom: 2.75rem;
+    padding-top: clamp(12rem, 58vw, 17rem);
+    padding-bottom: 2.25rem;
   }
 
   .heroCredit {
     position: static;
+    max-width: none;
     padding: 0 var(--h-gutter) 0.9rem;
+    text-align: left;
   }
 }
 
@@ -453,6 +475,12 @@
   color: #f4efe3;
   font-size: 0.6875rem;
   line-height: 1.4;
+}
+
+.styleFigure figcaption[data-generated] {
+  background: rgb(246 247 240 / 92%);
+  color: var(--h-tea);
+  font-weight: 600;
 }
 
 .styleBody {
@@ -925,7 +953,155 @@
   }
 }
 
-/* ---------- 6 · Contact ---------- */
+/* ---------- 6 · Process story (S78 M2) ---------- */
+
+.process {
+  padding: clamp(3.5rem, 7vw, 6.5rem) var(--h-gutter);
+  border-top: 1px solid var(--h-rule);
+  background: linear-gradient(180deg, var(--h-ivory) 0%, var(--h-parch) 100%);
+}
+
+.processRail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 72%);
+  gap: 1rem;
+  max-width: var(--h-max);
+  margin: 0 auto;
+  padding: 0 0 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  counter-reset: step;
+}
+
+.processHint {
+  max-width: var(--h-max);
+  margin: -0.75rem auto 0.75rem;
+  color: var(--h-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.processRail:focus-visible {
+  outline: 3px solid var(--h-brass);
+  outline-offset: 4px;
+}
+
+.processStep {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  scroll-snap-align: start;
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--h-ink);
+}
+
+.processArt {
+  order: 0;
+  margin: 0 0 0.9rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: #f6efdf;
+  box-shadow: inset 0 0 0 1px var(--h-rule);
+}
+
+.processArt img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  transition: transform 600ms var(--h-ease);
+}
+
+.processNum {
+  position: absolute;
+  top: 0.9rem;
+  left: 0;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0 0 0.3rem;
+  background: var(--h-tea);
+  color: var(--h-brass-soft);
+  font: 700 0.75rem/1 var(--h-text);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.processName {
+  margin: 0;
+  font-family: var(--h-serif);
+  font-size: 1.5rem;
+  font-weight: 450;
+  line-height: 1.1;
+}
+
+.processText {
+  margin: 0.35rem 0 0;
+  color: var(--h-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.processNote {
+  max-width: var(--h-max);
+  margin: 0.75rem auto 0;
+  color: var(--h-muted);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 48rem) {
+  .processRail {
+    grid-auto-columns: minmax(16rem, 38%);
+  }
+}
+
+@media (min-width: 72rem) {
+  .processHint {
+    display: none;
+  }
+
+  .processRail {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .processStep:nth-child(even) {
+    margin-top: 2.5rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .processStep:hover .processArt img {
+    transform: scale(1.04);
+  }
+}
+
+/* Progressive entrance: where scroll-driven animations exist the art lifts
+   in as it enters; elsewhere it is simply visible. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .processArt img {
+      animation: h-lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* The image settles inside its clipped frame, so nothing around it moves. */
+@keyframes h-lift {
+  from {
+    transform: scale(1.1) translateY(4%);
+  }
+}
+
+/* ---------- 7 · Contact ---------- */
 
 .contact {
   display: grid;

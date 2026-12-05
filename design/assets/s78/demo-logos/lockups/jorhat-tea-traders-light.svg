@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Jorhat Tea Traders</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#F2F1E7"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#203B43" d="M45 35H108V53H45ZM34 61H108V80H34Z"/>
+    <path fill="#A06427" d="M12 61H30V80H12Z"/>
+  </g>
+  <text x="146" y="72" font-family="Verdana, Arial, sans-serif" font-size="41" font-weight="700" letter-spacing="-1.7" fill="#203B43">Jorhat</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#203B43">Tea Traders</text>
+</svg>

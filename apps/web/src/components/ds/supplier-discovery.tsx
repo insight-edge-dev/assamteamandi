@@ -15,6 +15,7 @@ import {
   type MarketConfig,
 } from '../mk/market-discovery';
 import { GradeMark, SupplierRecord, TeaCard } from '../mk/records';
+import { gradeLongName } from '../../lib/tea-imagery';
 import m from '../mk/market.module.css';
 
 // S78: /companies and /teas render on the Marketplace kit (components/mk).
@@ -262,22 +263,38 @@ export async function TeaDiscovery({ params }: { params: SearchParams }) {
     ? page.items.find((tea) => tea.supplier.slug === company)?.supplier
         .publicName
     : undefined;
-  const grades = await countsFor(taxonomy.grades, query, 'grade', getTeas);
+  // Index labels spell out the trade name (Broken Pekoe); the mark keeps the
+  // short code buyers see on cards (BP).
+  const grades = (
+    await countsFor(taxonomy.grades, query, 'grade', getTeas)
+  ).map((entry) => ({ ...entry, name: gradeLongName(entry) ?? entry.name }));
+  const codeOf = (slug: string) =>
+    taxonomy.grades.find((g) => g.slug === slug)?.name ?? slug;
   const config: MarketConfig = {
     ...teaConfig(taxonomy, supplierName),
     index: {
       title: 'Grade',
       name: 'grade',
       entries: grades,
-      mark: (slug, name) => (
-        <GradeMark
-          grade={{ slug, name }}
-          process={slug === 'whole-leaf' ? 'orthodox' : 'ctc'}
-          size="sm"
-        />
-      ),
+      // GradeMark is decorative (aria-hidden), so the trade code buyers search
+      // by is repeated for assistive technology when it differs from the name.
+      mark: (slug, name) => {
+        const code = codeOf(slug);
+        return (
+          <>
+            <GradeMark
+              grade={{ slug, name: code }}
+              process={slug === 'whole-leaf' ? 'orthodox' : 'ctc'}
+              size="sm"
+            />
+            {code.toLowerCase() !== name.toLowerCase() && (
+              <span className="sr-only">{code}, </span>
+            )}
+          </>
+        );
+      },
     },
-    note: 'Photographs marked “Category photo” show the kind of leaf, not the supplier’s own lot.',
+    note: 'Images marked “Category photo” or “Illustrative image” show the kind of leaf, not the supplier’s own lot. Illustrative images are generated, not photographs.',
   };
   return (
     <MarketDiscovery

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Namrup Tea Collective</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <g transform="scale(1)" aria-hidden="true">
+    <path fill="#57753E" d="M13 44V28C13 19 19 14 29 14C44 14 53 22 68 25C85 29 96 31 94 37C92 46 74 47 54 42C38 38 25 39 13 44Z"/>
+    <path fill="#57753E" d="M13 69V53C25 47 39 45 56 49C71 52 83 54 93 47C91 61 79 65 63 62C40 57 26 61 13 69Z"/>
+    <path fill="#23493A" d="M16 89C27 74 49 71 66 67C84 63 101 58 104 40C111 45 112 56 107 64C97 79 76 80 59 81C39 82 26 85 16 89Z"/>
+    <path fill="#23493A" d="M14 99C29 89 49 87 64 88C85 89 98 85 107 76V91C107 102 100 107 89 107H24C17 107 13 104 14 99Z"/>
+  </g>
+</svg>

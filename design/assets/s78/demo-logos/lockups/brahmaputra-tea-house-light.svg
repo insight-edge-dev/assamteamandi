@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Brahmaputra Tea House</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#F8F0E6"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#59313B" d="M94 13C91 29 77 32 57 37C39 42 35 48 38 55C42 62 57 65 74 68C100 73 109 83 101 94C92 106 66 105 48 107C33 109 26 112 18 114C25 104 37 100 55 97C69 94 76 91 74 86C70 79 55 76 37 73C18 69 10 62 13 53C16 40 32 32 58 27C77 24 88 20 94 13Z"/>
+    <path fill="#A26A36" d="M56 52C65 57 72 56 83 56C91 56 98 61 101 69C93 64 86 64 77 63C67 62 59 58 56 52Z"/>
+  </g>
+  <text x="146" y="72" font-family="Georgia, Times New Roman, serif" font-size="44" font-weight="400" letter-spacing="-1.3" fill="#59313B">Brahmaputra</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#A26A36">Tea House</text>
+</svg>

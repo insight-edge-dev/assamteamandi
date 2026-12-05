@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="365" viewBox="0 0 1120 365" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">Tea areas of Assam</title>
+  <desc id="diagram-description">A schematic of selected tea-growing areas. Upper Assam examples are Dibrugarh, Sivasagar and Tinsukia. North Bank Plains examples are Sonitpur, Biswanath and Lakhimpur. Barak Valley examples are Cachar and Hailakandi. Diagram placement has no geographic meaning.</desc>
+  <rect width="1120" height="365" fill="#F6F7F0"/>
+  <text x="44" y="39" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#A65336"><tspan x="44">Schematic of selected tea-growing areas</tspan></text>
+  <text x="44" y="83" font-family="Georgia, serif" font-size="41" font-weight="400" fill="#183F35"><tspan x="44">Tea areas of Assam</tspan></text>
+  <path d="M44 106h1032" fill="none" stroke="#B6C8B8" stroke-width="1"/>
+  <rect x="44" y="136" width="329" height="159" rx="3" fill="#E1EBDD" stroke="none"/>
+  <rect x="44" y="136" width="329" height="5" rx="0" fill="#183F35" stroke="none"/>
+  <g transform="translate(60 155)" aria-hidden="true"><path d="M4 53C13 43 24 40 34 44c10 4 20 3 31-5v16H4Z" fill="#E1EBDD" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 50c12-8 21-12 33-8s20 4 28-3" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 57c11-6 19-7 31-3 9 3 17 0 26-6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 41c8-12 16-16 30-20-4 9-16 19-30 20Z" fill="#77A17A" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="18" r="5" fill="#F0BD62" stroke="none" stroke-width="1"/></g>
+  <text x="61" y="244" font-family="Georgia, serif" font-size="27" font-weight="400" fill="#183F35"><tspan x="61">Upper Assam</tspan></text>
+  <text x="61" y="273" font-family="DM Sans, Arial, sans-serif" font-size="16.5" font-weight="400" fill="#183F35"><tspan x="61">Dibrugarh · Sivasagar · Tinsukia</tspan></text>
+  <rect x="391" y="136" width="329" height="159" rx="3" fill="#EFEBDF" stroke="none"/>
+  <rect x="391" y="136" width="329" height="5" rx="0" fill="#456948" stroke="none"/>
+  <g transform="translate(407 155)" aria-hidden="true"><path d="M4 53C13 43 24 40 34 44c10 4 20 3 31-5v16H4Z" fill="#E1EBDD" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 50c12-8 21-12 33-8s20 4 28-3" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 57c11-6 19-7 31-3 9 3 17 0 26-6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 41c8-12 16-16 30-20-4 9-16 19-30 20Z" fill="#77A17A" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="18" r="5" fill="#F0BD62" stroke="none" stroke-width="1"/></g>
+  <text x="408" y="244" font-family="Georgia, serif" font-size="27" font-weight="400" fill="#183F35"><tspan x="408">North Bank Plains</tspan></text>
+  <text x="408" y="273" font-family="DM Sans, Arial, sans-serif" font-size="16.5" font-weight="400" fill="#183F35"><tspan x="408">Sonitpur · Biswanath · Lakhimpur</tspan></text>
+  <rect x="738" y="136" width="329" height="159" rx="3" fill="#E1EBDD" stroke="none"/>
+  <rect x="738" y="136" width="329" height="5" rx="0" fill="#815137" stroke="none"/>
+  <g transform="translate(754 155)" aria-hidden="true"><path d="M4 53C13 43 24 40 34 44c10 4 20 3 31-5v16H4Z" fill="#E1EBDD" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 50c12-8 21-12 33-8s20 4 28-3" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 57c11-6 19-7 31-3 9 3 17 0 26-6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 41c8-12 16-16 30-20-4 9-16 19-30 20Z" fill="#77A17A" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="18" r="5" fill="#F0BD62" stroke="none" stroke-width="1"/></g>
+  <text x="755" y="244" font-family="Georgia, serif" font-size="27" font-weight="400" fill="#183F35"><tspan x="755">Barak Valley</tspan></text>
+  <text x="755" y="273" font-family="DM Sans, Arial, sans-serif" font-size="16.5" font-weight="400" fill="#183F35"><tspan x="755">Cachar · Hailakandi</tspan></text>
+  <path d="M44 317h1032" fill="none" stroke="#B6C8B8" stroke-width="1"/>
+  <text x="44" y="341" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#3F5B4D"><tspan x="44">Districts are examples. Diagram placement has no geographic meaning.</tspan></text>
+</svg>

@@ -1105,6 +1105,14 @@
   white-space: nowrap;
 }
 
+/* Generated concept images: an ivory label so they read differently from
+   licensed category photographs at a glance. */
+.teaCaption[data-generated] {
+  background: rgb(246 247 240 / 92%);
+  box-shadow: inset 0 0 0 1px rgb(23 63 53 / 30%);
+  color: var(--m-ink, #17221e);
+}
+
 .gradePanel {
   position: absolute;
   inset: 0;
@@ -1474,6 +1482,12 @@
       transparent 1px 1.75rem
     ),
     var(--m-ivory);
+}
+
+.emptyArt {
+  width: clamp(5.5rem, 14vw, 7.5rem);
+  height: auto;
+  margin: -0.25rem 0 0.25rem -0.5rem;
 }
 
 .emptyKicker {

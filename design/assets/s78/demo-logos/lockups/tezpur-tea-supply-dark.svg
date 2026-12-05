@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Tezpur Tea Supply</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#392723"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#FA8E73" d="M14 81L64 37L55 26H105L94 61L88 55L42 93H14Z"/>
+    <path fill="#FA8E73" d="M62 82L89 61L77 107Z"/>
+  </g>
+  <text x="146" y="72" font-family="Arial Black, Arial, sans-serif" font-size="45" font-weight="900" letter-spacing="-1" fill="#FA8E73" font-style="italic">Tezpur</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#FA8E73">Tea Supply</text>
+</svg>

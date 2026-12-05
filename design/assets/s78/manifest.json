@@ -1,7 +1,7 @@
 {
   "stage": "S78 M1",
   "script": "design/assets/s78/prep-images.cjs (sharp 0.35.5)",
-  "note": "All entries are crops of licensed photographs already credited in lib/photo-credits.ts. No generated images exist yet; see OWNER_IMAGE_PROMPTS.md.",
+  "note": "Preserves the 21 licensed M1 derivative records. Added local owner-review concepts and WebP exports. Every generated asset and derivative requires the visible caption \"Illustrative image\" and may be used only in an editorial or category context. Supplier media takes priority and remains separately attributed.",
   "assets": [
     {
       "file": "apps/web/public/images/s78/estate-dibrugarh-1200.webp",
@@ -191,6 +191,745 @@
       "kind": "licensed photograph, resized/cropped",
       "generated": false,
       "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "design/assets/s78/originals/hero-trade-floor-desktop.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "docs/88_S77_PILOT_SCREENS.md ?6 (trade-floor hero), adapted to the S78 homepage layout",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nCreate a cinematic wide photograph of a tea sampling table in an imagined Assam tea trade tasting room. Frame from eye level with the long sturdy timber sampling table receding toward tall factory windows at the far right. A short orderly row of simple white porcelain cupping bowls, each with a small distinct heap of graded dry black tea, is confined to the right-hand side. Light through the far-right windows catches the warm porcelain and tea leaf; distant wet-weather garden foliage is a soft impression through the glass. Keep the entire left 48% especially its lower half a quiet, matte, dark forest-green interior wall and deep shadow, with no window, table, or high-contrast details in the lower-left text and search area. Keep bowls and the recognizable trade-room story between x=57% and x=88% and inside the central 65% of the frame height so a wide cover crop holds them. Unadorned, businesslike rather than a cafe, warm morning daylight, tactile materials. Landscape approximately 16:10. Use 3200 ? 2000 if that is a supported native size, otherwise the highest native landscape resolution available."
+      },
+      "usage": {
+        "page": "Homepage",
+        "route": "/",
+        "section": "Desktop hero behind headline and search"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1586,
+        "height": 992,
+        "format": "png",
+        "bytes": 2094025,
+        "sha256": "28e53e7841669b1eef75b5cdce8aafd28539f634bce9764d3a9ff43339dbf675",
+        "requestedWidth": 3200,
+        "requestedHeight": 2000
+      },
+      "proposedCrop": {
+        "description": "20:13 desktop crop; quiet left and right-side bench",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/hero-trade-floor-desktop-1520.webp",
+          "format": "webp",
+          "width": 1520,
+          "height": 988,
+          "bytes": 72662,
+          "quality": 68
+        },
+        {
+          "file": "design/assets/s78/generated/hero-trade-floor-desktop-1100.webp",
+          "format": "webp",
+          "width": 1100,
+          "height": 715,
+          "bytes": 45556,
+          "quality": 68
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/hero-trade-floor-mobile.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "docs/88_S77_PILOT_SCREENS.md ?6 (trade-floor hero), adapted to the S78 homepage layout",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nCreate a vertically art-directed cinematic photograph for the mobile crop of a premium Assam tea trading homepage about professional tea sampling. Build the same imagined room vocabulary as the desktop concept: deep forest-green room, tall windows with morning light, solid warm wood, quiet white porcelain cupping bowls and little heaps of dry black tea. Put one strongly readable stretch of bowls and leaf on a narrow table in the upper-right third, above the halfway line, with softly illuminated tall window mullions beyond. A quiet deep forest-green shadow field fills all of the lower 55% including its center and left, low contrast and free of high contrast detail to leave room for a multi-line headline and search box. Keep the upper focal grouping within the central 65% of the frame width so an additional narrow phone cover crop holds it. Natural architectural continuity, warm light, a real working tasting-room atmosphere. Portrait composition with an approximately 13:15 cover crop in mind. Use 1560 ? 1800 if that is a supported native size, otherwise the highest native portrait resolution available."
+      },
+      "usage": {
+        "page": "Homepage",
+        "route": "/",
+        "section": "Mobile hero behind headline and search"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1167,
+        "height": 1347,
+        "format": "png",
+        "bytes": 1740639,
+        "sha256": "958002a7b7246b1899f63af7e390c9607a87e63edf18fd31f36ccb2cd27560e8",
+        "requestedWidth": 1560,
+        "requestedHeight": 1800
+      },
+      "proposedCrop": {
+        "description": "13:15 portrait crop; upper focal area, quiet lower field",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/hero-trade-floor-mobile-780.webp",
+          "format": "webp",
+          "width": 780,
+          "height": 900,
+          "bytes": 21650,
+          "quality": 62
+        },
+        {
+          "file": "design/assets/s78/generated/hero-trade-floor-mobile-520.webp",
+          "format": "webp",
+          "width": 520,
+          "height": 600,
+          "bytes": 12658,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/ctc-bp-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Macro overhead photograph of dry Assam black CTC tea, Broken Pekoe (BP) style. Hard, generally rounded, dark brown-black granules with subtle size variation, a couple of larger grains and a few small rough flakes, loosely heaped on a broad matte off-white ceramic professional tasting tray. Use the visual scale of roughly 1.5 to 2 mm granules as an art-direction cue. The pellets are minuscule crush-tear-curl leaf, with irregular dry textured surfaces. Soft broad daylight, shallow depth of field at outer tray edges but crisp at the heap, generous cream border and useful subject size in the central 4:3 crop."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "Broken Pekoe (BP) category card, alternate image"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2823717,
+        "sha256": "69626e7c37716694103de495b82b9c4a3201cd11dacade15442e589a90b02ac1",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered crop around the tray and heap",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/ctc-bp-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 112788,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/ctc-bp-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 47890,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/ctc-bop-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Low oblique macro photograph of dry Assam black CTC tea, Broken Orange Pekoe (BOP) style. Clean, quite even, dark tightly curled pinhead granules with a faint reddish-brown glint and restrained scale, roughly 1 mm as an art-direction cue. Spread the tea in a thin, low, wide flat bed with one decisive diagonal edge on a warm, pale, finely linen-textured work surface. Low raking side daylight from the left, precise detail along the diagonal edge, with very little scatter and room to crop to a centered 4:3. No ceramic dish, tight mound, pebbles or coarse coffee grounds."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "Broken Orange Pekoe (BOP) category card, alternate image"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 3079887,
+        "sha256": "3653ea4c3556a8fc611900d78c32ebfe0e80e41c117dfde846e82809eba888aa",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered crop through the diagonal spread",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/ctc-bop-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 134148,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/ctc-bop-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 60214,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/ctc-dust-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Output exactly one native landscape 1536 ? 1024 pixel image, strictly 3:2 aspect ratio, with the panorama visibly wider than it is tall. Frame an elegant low macro photograph of a single small softly peaked heap of Assam black CTC tea Dust on dark matte graphite slate. Use a very wide field of slate around the low mound, fully visible and contained inside the image. The dry heap consists of extremely fine loose dark warm brown specks, almost powder-like, each irregular tiny particle picked out only by quiet grazing daylight. Soft side shadow. A restrained sprinkling lies immediately below the cone. The texture reads as fine sifted tea, not coarse shredded leaf or ground coffee. No text, props, marks, or people. The camera is low so the small peak is clearly seen without exaggerating scale."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "CTC Dust category card, alternate image"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2040425,
+        "sha256": "57ca70628a69489fa05cee81562d98f9a9fc5711ac75bbe3773656536143cb41",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "Tighter 4:3 crop around the cone and fine scatter",
+        "extractionPixels": {
+          "left": 256,
+          "top": 150,
+          "width": 1024,
+          "height": 768
+        },
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/ctc-dust-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 38890,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/ctc-dust-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 14192,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/orthodox-black-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Low oblique macro still life of dry Assam orthodox black whole-leaf tea, FTGFOP style. A loose elongated arrangement on a clean warm wooden professional tasting board, showing full-length wiry twisted dark brown-black leaf, intermingled with abundant slender golden-orange tips. Raking quiet morning light brings individual golden buds into relief and shows authentic dry rolled-leaf ridges. Leaves have irregular angular curls and natural tobacco-brown color shifts. Keep the most readable twisted leaves and gold tips centered. The surface is clean and uncluttered."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "Orthodox black whole-leaf category card, alternate image"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2850296,
+        "sha256": "bd781c53ec6baa7f4689d5dabf508d72a3a1fc965c6b22654a730c52f78514e6",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered crop through the leaf and golden tips",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/orthodox-black-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 111162,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/orthodox-black-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 49402,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/orthodox-green-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Directly overhead photograph of dry loose Assam green tea made by the orthodox method, shown as intact, narrow, gently twisted Camellia sinensis leaves in deep muted olive and grey-green, with a few lighter unopened buds. Spread them loosely and thinly across the middle of an unglazed pale ceramic tasting tray with generous breathing room and a soft overcast daylight shadow from one edge. A few curled leaf tips stand up naturally. Use matte dry-leaf texture and a restrained pale palette. Leaves are recognizably twisted dry green tea with visible texture, no bright raw leaves, powder, balls, or flat sword-like Longjing-style leaves."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "Orthodox green whole-leaf category card"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 3099526,
+        "sha256": "cc02299a5995ba376df56d3b2b7b79227e29b050716500a2ae4fbedf021b7b91",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered crop around the broad leaf spread",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/orthodox-green-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 104136,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/orthodox-green-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 41266,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/tea-processing-withering-room.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "S78 professional marketplace asset production brief ?2 (tea-processing environment)",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, highest available native landscape resolution, framed for a 16:9 editorial crop. Wide industrial architectural photograph of a fictional Assam tea withering room, an understated professional concept with no identifiable location. Long, raised shallow rectangular perforated withering troughs in orderly rows share a regular service aisle and functional covered end fan plenums. One near trough has a single shallow, loosely distributed layer of freshly plucked tea shoots, bronze-green at the far edge, with tea buds and a pair of young leaves discernible in the foreground. Dry clean concrete, practical structural columns, daylight spilling from high windows, subdued green painted uprights and understated metal. Maintain plausible geometry and clear equipment purpose. Angle the camera slightly down and across the aisle. Show no people, signage, hanging cables, exposed moving mechanisms, exotic equipment, or imaginary control panels."
+      },
+      "usage": {
+        "page": "Knowledge Hub",
+        "route": "/learn",
+        "section": "Tea-processing guide opening image and editorial band"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2631559,
+        "sha256": "5009bda6054bc31e4b900f0c3dc8728a9541dc8d79217c4da243ad931e3bbf9d",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "16:9 editorial crop prioritizing the troughs and aisle",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/tea-processing-withering-room-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 675,
+          "bytes": 102446,
+          "quality": 70
+        },
+        {
+          "file": "design/assets/s78/generated/tea-processing-withering-room-800.webp",
+          "format": "webp",
+          "width": 800,
+          "height": 450,
+          "bytes": 57866,
+          "quality": 70
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/white-assam-dry.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Close side-lit still life of dry Assam white tea on handmade cream paper. Show downy silver-grey unopened buds in a loose low heap, with a few small pale sage-green-grey leaves. Individual fine white leaf hairs catch the gentle side light; dry tissue is matte and naturally uneven. Shallow angle with light from upper left, controlled shadow, subtle paper texture and a quiet warm-tinted background. Hold the pile entirely within an eventual centered 4:3 crop, with breathing room."
+      },
+      "usage": {
+        "page": "Tea catalog",
+        "route": "/teas",
+        "section": "Assam white tea category card when listed"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2660759,
+        "sha256": "a21a033419136adeeb89780dd9aa2e26ab73814485f86ed746abf776e35b9e52",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered crop around the downy buds",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/white-assam-dry-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 72416,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/white-assam-dry-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 30378,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/ctc-liquor.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. At a 45-degree tabletop angle, show a white porcelain professional tea tasting bowl filled with strong, deep red-brown clear Assam CTC liquor. Set the tasting cup's separate inverted white lid next to it as a shallow dish holding a low wet sample of dark coppery fine broken CTC leaf. Clean white tasting bench, soft directional daylight and a controlled reflection that preserves the liquor color. Both bowl and lid stay together in the central 4:3. The liquid is unadulterated tea, no milk, foam, steam, garnish, or decorative serving elements."
+      },
+      "usage": {
+        "page": "Tea detail pages",
+        "route": "/companies/[companySlug]/teas/[productSlug]",
+        "section": "CTC liquor and spent leaf educational image (M2)"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 1879570,
+        "sha256": "a88887fc986d7ac9a68cfb35e510b206d7eab238036d99454e67823ac6395887",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered pair showing the bowl and wet leaf",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/ctc-liquor-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 25248,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/ctc-liquor-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 11536,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/orthodox-liquor.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Photograph a white porcelain professional tasting bowl from a high oblique angle. It contains bright, clear amber-gold orthodox Assam black tea liquor and sits beside an inverted white tasting-cup lid carrying drained, long open copper-brown whole leaves. Place the pair diagonally on a softly grained warm wood tasting bench, with soft window light bringing an amber glow through the edge of the aqueous liquor and showing the naturally hydrated leaf. Keep both objects intact in the central 4:3 crop. No milk, steam, spillage or decorative teaware."
+      },
+      "usage": {
+        "page": "Tea detail pages",
+        "route": "/companies/[companySlug]/teas/[productSlug]",
+        "section": "Orthodox black liquor and spent leaf educational image (M2)"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2537498,
+        "sha256": "ecf5140e9ae560c6fb54a4ed6657a59d475ca9f144333d46c1d091bb0d42881f",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered pair showing the bowl and wet leaf",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/orthodox-liquor-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 64886,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/orthodox-liquor-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 25904,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/green-liquor.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Output exactly one native landscape 1536 ? 1024 pixel image, strictly 3:2 aspect ratio, wider than it is tall. Directly overhead B2B tea tasting still life on a warm pale matte stone tasting bench. Compose two modest pieces of simple white professional porcelain on a shallow diagonal, with ample bench visible all around them. Left of center: one clean white tasting bowl with clear pale straw-yellow-green Assam green tea liquor. Right of center: one slightly smaller inverted white tasting-cup lid holding freshly infused, opened wet green tea leaves, in naturally bright olive with a few brown-green stems. Soft diffuse side daylight, pale stone, delicate shadows, neutral color. Show the two pieces fully, separated by a slim gap and comfortably within the middle of the panoramic frame. No milk, foam, steam, garnish, text, or decorative props."
+      },
+      "usage": {
+        "page": "Tea detail pages",
+        "route": "/companies/[companySlug]/teas/[productSlug]",
+        "section": "Orthodox green liquor and spent leaf educational image (M2)"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2242427,
+        "sha256": "b25ef9710d9b737ef617268b231738e048ea390563cedb7220467bb03d052492",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "4:3 centered pair showing the bowl and wet leaf",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/green-liquor-960.webp",
+          "format": "webp",
+          "width": 960,
+          "height": 720,
+          "bytes": 31712,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/green-liquor-560.webp",
+          "format": "webp",
+          "width": 560,
+          "height": 420,
+          "bytes": 12494,
+          "quality": 74
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/tasting-room.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "design/assets/s78/OWNER_IMAGE_PROMPTS.md",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nLandscape 3:2, maximum native landscape resolution with 1536 ? 1024 preferred. Wide, quiet eye-level photograph of a fictional professional tea tasting room in an Assam tea factory office. Show the full working context: one long testing bench, neat small rows of simple white tasting cups, and sample portions of graded dry tea leaf immediately before the cups. Slanting morning light from tall windows, deep matte green walls, authentic uncluttered functional work surfaces. Leave the left 40% of the frame calm and uncluttered, with the workbench primarily along the right. Make this a documentary-style wide field of view from the doorway, looking down the long floor, with the room's architecture and full bench clear. Keep the row and window light intact when center-cropped to 16:9."
+      },
+      "usage": {
+        "page": "Knowledge Hub or tea catalog",
+        "route": "/learn or /teas",
+        "section": "Professional tasting-room editorial band (M2)"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1536,
+        "height": 1024,
+        "format": "png",
+        "bytes": 2350487,
+        "sha256": "27497c1f53b07258b6f4c423754ae30bab9b2ac5852e0927d34f4a3c4ec8b42a",
+        "requestedWidth": 1536,
+        "requestedHeight": 1024
+      },
+      "proposedCrop": {
+        "description": "16:9 editorial crop with a quiet left 40%",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/tasting-room-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 675,
+          "bytes": 63240,
+          "quality": 70
+        },
+        {
+          "file": "design/assets/s78/generated/tasting-room-800.webp",
+          "format": "webp",
+          "width": 800,
+          "height": 450,
+          "bytes": 33698,
+          "quality": 70
+        }
+      ]
+    },
+    {
+      "file": "design/assets/s78/originals/grades-ladder.png",
+      "kind": "AI-generated editorial illustration",
+      "generated": true,
+      "provenance": {
+        "sourceType": "generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "modelNote": "The native tool response did not disclose the backend image model.",
+        "generatedOn": "2026-12-05",
+        "promptReference": "docs/88_S77_PILOT_SCREENS.md ?6 (grades ladder)",
+        "prompt": "Create one image for Assam Tea Mandi, a premium Indian B2B tea trade marketplace. This is a fictional editorial concept with photographic realism, natural materials, gentle shadows and restrained commercial art direction. Use warm parchment, deep tea green, muted botanical green and warm golden tones only where natural. No people, faces, lettering, numbers, packaging, logos, product brands, certifications, watermarks, stylized illustration, flowers, dramatic steam or decorative props. Fill the entire delivered frame with the photograph.\n\nTop-down wide studio image for a future Assam black-tea grading guide. On dark matte slate, place exactly six distinct small separated samples in one straight horizontal row, mellow soft diffuse daylight and plenty of space around them. From left to right, show long twisted orthodox black whole leaf with some tips, broken orthodox leaf, medium black CTC curled pellets, finer CTC granules, fine irregular tannish-brown fannings, and very fine dark CTC dust. Make each portion optically distinguishable and all six compositions entirely visible, naturally textured and on the same plane without labels or equipment. Leave generous space so all six fit fully within a 2:1 landscape crop. Use 2400 ? 1200 if that is a supported native size, otherwise the highest native landscape resolution available."
+      },
+      "usage": {
+        "page": "Knowledge Hub",
+        "route": "/learn",
+        "section": "Future black-tea grade guide comparison"
+      },
+      "requiredDisclosure": "Illustrative image",
+      "original": {
+        "width": 1774,
+        "height": 887,
+        "format": "png",
+        "bytes": 3230771,
+        "sha256": "25b56b177d273c8136b21fc684a9c09618862d139ae241c8944e3639d32f9754",
+        "requestedWidth": 2400,
+        "requestedHeight": 1200
+      },
+      "proposedCrop": {
+        "description": "2:1 panoramic crop keeping the full six-sample row",
+        "method": "Cover crop and downsample. The PNG is the native original."
+      },
+      "derivatives": [
+        {
+          "file": "design/assets/s78/generated/grades-ladder-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 600,
+          "bytes": 80698,
+          "quality": 74
+        },
+        {
+          "file": "design/assets/s78/generated/grades-ladder-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 320,
+          "bytes": 18804,
+          "quality": 74
+        }
+      ]
     }
-  ]
+  ],
+  "contactSheet": "design/assets/s78/contact-sheet.png",
+  "generation": {
+    "tool": "image_gen.imagegen",
+    "model": null,
+    "modelNote": "The native tool response did not disclose the backend image model.",
+    "date": "2026-12-05",
+    "processing": "sharp 0.35.5",
+    "productionOriginals": 14,
+    "derivativeCount": 28,
+    "generatedConcepts": "Dry-leaf appearance, liquor color, scene details and equipment construction are illustrative. The concepts establish no lot, place, supplier, measurement or equipment specification.",
+    "technicalReferences": {
+      "grading": "https://teaboard.gov.in/pdf/Revised_Auction_Rules_Jorhat_eMarketplace_pdf327.pdf#page=18",
+      "processing": "https://cpcb.nic.in/openpdffile.php?id=UHVibGljYXRpb25GaWxlLzk2MV8xNTYzOTY4NDA3X21lZGlhcGhvdG8yNzcyMC5wZGY%3D"
+    },
+    "artDirectionReferences": [
+      "https://www.moshimoshi.in/",
+      "https://www.mark3d.com/en/"
+    ]
+  }
 }

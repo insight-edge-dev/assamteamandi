@@ -193,6 +193,7 @@ export default async function Page({
           </div>
         ) : (
           <EmptyBlock
+            art="no-current-rates"
             title="No current wholesale rates"
             actions={
               filtered ? (

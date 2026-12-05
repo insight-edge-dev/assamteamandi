@@ -51,6 +51,21 @@ const demoMarks: Record<string, { organizationId: string; direction: string }> =
     },
   };
 
+/**
+ * Which set of demonstration marks to show.
+ *
+ * - 's78': the S78 hand-redrawn identities (design/assets/s78/demo-logos,
+ *   copied to public/demo-media/suppliers-s78/). Provisional until the owner
+ *   approves them visually.
+ * - 's70': the original S70 marks in public/demo-media/suppliers/, kept
+ *   unchanged.
+ *
+ * Revert by setting this to 's70'. To swap one company only, list its slug in
+ * `s70Overrides`. Neither set is ever used for a non-demo supplier.
+ */
+const DEMO_MARK_SET: 's78' | 's70' = 's78';
+const s70Overrides = new Set<string>([]);
+
 /** Demonstration mark path for a demo supplier, or undefined. */
 export function demoMark(supplier: { slug: string; isDemo: boolean }) {
   if (
@@ -59,7 +74,11 @@ export function demoMark(supplier: { slug: string; isDemo: boolean }) {
     !Object.hasOwn(demoMarks, supplier.slug)
   )
     return undefined;
-  return `/demo-media/suppliers/${supplier.slug}.svg`;
+  const folder =
+    DEMO_MARK_SET === 's78' && !s70Overrides.has(supplier.slug)
+      ? 'suppliers-s78'
+      : 'suppliers';
+  return `/demo-media/${folder}/${supplier.slug}.svg`;
 }
 
 /**

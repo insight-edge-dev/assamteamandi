@@ -1013,6 +1013,12 @@
   background: var(--ds-surface);
 }
 
+.emptyArtImage {
+  width: clamp(5rem, 14vw, 7.5rem);
+  height: auto;
+  flex: none;
+}
+
 .emptyArt {
   width: 4.5rem;
   color: var(--ds-forest-800);

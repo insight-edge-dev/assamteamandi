@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Upper Assam Tea Studio</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#F3EEE8"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#473740" d="M13 80c6-20 17-30 37-30h10l-6 10c-7 12-17 20-34 20Z"/>
+    <path fill="#775243" d="M60 64l12-20h17L77 64Z"/>
+    <path fill="#9B6B32" d="M92 36h12v12H92Z"/>
+  </g>
+  <text x="146" y="72" font-family="Georgia, Times New Roman, serif" font-size="43" font-weight="400" letter-spacing="-0.9" fill="#473740" font-style="italic">Upper Assam</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#473740">Tea Studio</text>
+</svg>

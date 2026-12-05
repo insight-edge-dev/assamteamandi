@@ -3,7 +3,12 @@ import Link from 'next/link';
 import { ArrowRight, MapPin, SealCheck } from '@phosphor-icons/react/ssr';
 import { teaPath, type Company, type Tea } from '../../lib/api';
 import { demoMark } from '../../lib/demo-identities';
-import { classImageFor, gradeCode } from '../../lib/tea-imagery';
+import {
+  classImageFor,
+  gradeCode,
+  imageDetail,
+  imageLabel,
+} from '../../lib/tea-imagery';
 import { initialsOf, placeOf } from '../ds/cards';
 import { CompareToggle } from './compare';
 import m from './market.module.css';
@@ -192,11 +197,15 @@ export function TeaCard({ tea }: { tea: Tea }) {
               loading="lazy"
               decoding="async"
             />
-            <span className={m.teaCaption} title={category.credit}>
-              Category photo
+            <span
+              className={m.teaCaption}
+              data-generated={category.generated || undefined}
+              title={category.credit}
+            >
+              {imageLabel(category)}
               <span className={m.teaCaptionDetail}>
                 {' · '}
-                {category.caption.replace('Category photograph: ', '')}
+                {imageDetail(category)}
               </span>
             </span>
           </>

@@ -89,6 +89,8 @@ export const photoCredits = {
   // a demo supplier.
   withering: {
     src: '/images/marketplace/withering-room-historic.webp',
+    // Softened 720 px copy for use behind the dark editorial-band scrim.
+    bandSrc: '/images/marketplace/withering-room-historic-band.webp',
     alt: 'A historic photograph of an Assam tea withering room, with racks of leaf spread on tiers along both walls',
     title: 'Assamese tea withering room',
     author: 'Bourne & Shepherd',

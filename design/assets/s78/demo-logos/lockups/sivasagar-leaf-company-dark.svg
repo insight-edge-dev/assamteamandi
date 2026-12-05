@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="136" viewBox="0 0 440 136" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Sivasagar Leaf Company</title>
+  <desc id="mark-desc">Fictional demo supplier identities — not real businesses.</desc>
+  <rect width="440" height="136" fill="#362A24"/>
+  <g transform="translate(12 8)" aria-hidden="true">
+    <path fill="#F0E3CB" d="M66 11C58 37 68 50 63 69C58 84 46 91 52 107H47C33 93 30 75 36 60C44 41 58 29 66 11Z"/>
+    <path fill="#E2986D" d="M70 19C71 34 85 51 86 66C87 80 78 96 63 107H55C55 94 66 83 70 69C75 52 68 37 70 19Z"/>
+  </g>
+  <text x="146" y="72" font-family="Palatino Linotype, Georgia, serif" font-size="46" font-weight="400" letter-spacing="0.15" fill="#F0E3CB">Sivasagar</text>
+  <text x="148" y="100" font-family="Arial, Helvetica, sans-serif" font-size="15.5" font-weight="600" letter-spacing="2.1" fill="#E2986D">Leaf Company</text>
+</svg>

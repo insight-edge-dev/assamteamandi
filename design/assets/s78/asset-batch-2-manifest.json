@@ -1,0 +1,2137 @@
+{
+  "stage": "S78 asset production batch 2",
+  "status": "Local owner review",
+  "date": "2026-12-05",
+  "pathBase": "Relative to this manifest",
+  "priorManifest": "manifest.json",
+  "reviewIndex": "asset-review-index.html",
+  "contactSheets": {
+    "illustrations": "illustrations/contact-sheet.png",
+    "demoLogos": "demo-logos/contact-sheet.png"
+  },
+  "generation": {
+    "tool": "image_gen.imagegen",
+    "model": null,
+    "modelNote": "The native tool did not report a backend image model identifier.",
+    "processor": "sharp 0.35.5"
+  },
+  "disclosure": "Fictional demo supplier identities — not real businesses.",
+  "counts": {
+    "nativeProcessIllustrations": 8,
+    "nativeInterfaceIllustrations": 7,
+    "nativeSupplierConcepts": 8,
+    "diagramMasters": 6,
+    "diagramMobileVariants": 6,
+    "illustrationWebPs": 30,
+    "logoPngVariants": 56,
+    "logoVectorMarks": 8,
+    "logoLockups": 16
+  },
+  "limitations": [
+    "Tea scenes and grade examples are editorial concepts. Equipment depictions are explanatory simplifications and sample appearances vary.",
+    "The region schematic presents selected examples without a geographic scale, boundaries or routes.",
+    "Lockup text remains editable. The SVGs use system font stacks, so exact glyphs can depend on installed fonts."
+  ],
+  "assets": [
+    {
+      "id": "process-01-plucking",
+      "collection": "editorial",
+      "name": "Tea plucking",
+      "placement": "Homepage manufacturing story and Knowledge Hub /learn",
+      "alt": "Two young serrated tea leaves and a pointed terminal bud being hand-plucked.",
+      "original": {
+        "file": "illustrations/originals/process-01-plucking.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2499272,
+        "sha256": "01c37b6ef6f0cfdf836fefcfa153accc4a70bcc4742fe95e11296d2353743b27",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nAn intimate close-up of a human hand entering from the upper right, with the anatomically correct thumb and index finger gently pinching the soft stalk below exactly two tender alternate leaves and one visibly distinct pointed apical bud of Camellia sinensis var. assamica. The selected shoot is held just above the rest of the tea bush, no cutting tool and no uprooting. The pair has narrow oval serrated shapes, tapered tips and delicate simple veins. A layered tea hedge sits in the lower left with a few simple tea-row contours behind it. Use striking negative space around the tiny shoot and an elegant diagonal movement. Show only the one cropped hand."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-01-plucking-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 64108,
+          "sha256": "0eb349ce8287418473743d98fc5900e6b70c6b4637becc922b20e23c4565b81c",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-01-plucking-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 19286,
+          "sha256": "af1547d0985154f16f4b380067c2aca47092deed1f7f6f5f1067ce0e0df0703f",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-02-withering",
+      "collection": "editorial",
+      "name": "Tea withering",
+      "placement": "Knowledge Hub processing guide and homepage manufacturing story",
+      "alt": "A shallow leaf bed sits on a ventilated withering trough, with air moving upward through the leaves.",
+      "original": {
+        "file": "illustrations/originals/process-02-withering.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2416278,
+        "sha256": "5b3ee7f61d6d0a615bf06107c301031a29dc7f94b8b558d198e9ee61aa86fbcd",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nAn isometric cutaway illustration of one long tea withering trough: sturdy rectangular metal housing, level raised perforated bed with a shallow, even layer of just-plucked green leaf and a covered lateral fan plenum that supplies air beneath the bed. Use two or three clean sage upward airflow strokes that visibly rise from the plenum below, through the perforated bed and green leaves into the space above, with a few restrained fading specks to convey moisture carried away. No digits or text. Show a believable factory trough without extra abstract blocks, noisy ductwork or loose components. Angle the form diagonally from lower left to upper right."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-02-withering-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 67476,
+          "sha256": "6e3664f3851ecbba80357afa9b444fdbcc27f7d61333227be93413d25a1d7cba",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-02-withering-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 22734,
+          "sha256": "3823ad86de0de9846d2ace9648c4f5a771f0da7db45d5441f0d9a5ab1dd96af0",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-03-orthodox-rolling",
+      "collection": "editorial",
+      "name": "Orthodox rolling",
+      "placement": "Knowledge Hub orthodox processing guide and tea detail education",
+      "alt": "An orthodox rolling table twists withered leaf beneath the pressure cylinder.",
+      "original": {
+        "file": "illustrations/originals/process-03-orthodox-rolling.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2444131,
+        "sha256": "f13201c326af78c5359d2ba658847ef03cf8e0bb31a0b2b42e0506548316ce73",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nA mechanically credible traditional orthodox tea roller depicted at a three-quarter angle as a single strong sculptural composition. An open upright cylindrical leaf box sits over a circular horizontal ribbed rolling table with a raised rim, supported by three short frame legs and side-mounted offset linkage. A bridge and screw press hold a compact pressure cap above the leaf box. Show a narrow visible motion strip of damp green-brown leaf around the gap at the bottom of the box and a small clutch of recognizably twisted damp strips in the catching area. Use shadow planes and fine stipple to clarify the metal structure. No upright grinding wheels, paired toothed rollers, or fantasy hardware. Mechanical detail limited to parts that clarify the action."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-03-orthodox-rolling-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 75272,
+          "sha256": "a30c8c39425035be4a04bcb2cefd6b70c83d965fb36d093d948816c38c6ba163",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-03-orthodox-rolling-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 21674,
+          "sha256": "89b02047d0030bbefa0d91c0007ddd8a68a9c473049af8a5884aa54108892d37",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-04-ctc-processing",
+      "collection": "editorial",
+      "name": "Crush, tear and curl",
+      "placement": "Knowledge Hub CTC guide and tea detail education",
+      "alt": "Two toothed CTC rollers reduce prepared leaf to small damp granules.",
+      "original": {
+        "file": "illustrations/originals/process-04-ctc-processing.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 3011736,
+        "sha256": "d19d8b7d2b3b1de868e95f58ecf74112d00f9f9f86ca1a22ca2868976302bc2d",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one native 1536 × 1024 landscape editorial tea-process illustration. Design a physically credible CTC module in strict flat orthographic end-section as if looking down the axes. On ivory paper, draw the roller ends as TWO SEPARATE IDENTICAL TOOTHED CIRCLES SIDE BY SIDE ON THE SAME HORIZONTAL CENTER LINE. One circle entirely LEFT of the centerline, one entirely RIGHT. Dark forest circular faces with simple muted brass teeth. A narrow open vertical nip sits EXACTLY BETWEEN the two circles. A small hopper centered directly above the nip delivers chopped green withered tea between the cylinders. Small damp olive-brown curled granules drop out directly beneath the same nip. The leaf flow is one vertical line and no leaf overlaps either roller face. Two small rotation arrows show clockwise for the left roller and counterclockwise for the right. Use a slim rectangular housing with visible ends and no extra cylinders. Premium flat gouache and screenprinted grain, warm ivory and forest, brass accents, explanatory cutaway layout, with generous negative space. No text, labels, digits, seals, stamps or watermarks."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-04-ctc-processing-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 94236,
+          "sha256": "cca3679b2e8ae56142a30ebe5648f6f86de51581423a32215bd9dbe2bc01c695",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-04-ctc-processing-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 23070,
+          "sha256": "5de9fe998b538098523833affe753bd29be3508e4177b891de550070a0748838",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-05-oxidation",
+      "collection": "editorial",
+      "name": "Tea oxidation",
+      "placement": "Knowledge Hub black tea oxidation guide",
+      "alt": "Three zones on an oxidation bed show green leaf becoming copper-brown.",
+      "original": {
+        "file": "illustrations/originals/process-05-oxidation.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2465125,
+        "sha256": "562789c63cdcdf23b25c90f6790630c38279db0a4af37cfb57455912f96c74ad",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nA broad, low, horizontal oxidation bed with one restrained tray lip, drawn from a gently elevated position, showing three adjacent bands of the same cut, moist tea leaf. At left fresh olive green, in the middle mottled olive and warm umber, at right warm copper-brown. Keep the leaf fragments consistently shaped and sized across time: enzymatic oxidation after bruising, not drying, torching or adding liquid. A few gently curved airflow marks above the bed suggest shared air exposure; no clocks, steam, flames, stopwatch, artificial gradient, or droplets. Make copper and green visibly distinct through small painted marks interleaved along the color transition, with spare background above and below."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-05-oxidation-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 84262,
+          "sha256": "3e49fdf849b5d4dc50aaab362360ab7f9fc56f6ac59fc4566b796b0b9abfb3e6",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-05-oxidation-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 25664,
+          "sha256": "8927529d08270ec09969aedff677010c08d640dcfb0c5d1b13a85ffef8c5d834",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-06-drying",
+      "collection": "editorial",
+      "name": "Tea drying",
+      "placement": "Knowledge Hub black tea drying guide",
+      "alt": "Oxidised tea rides perforated trays through controlled hot airflow.",
+      "original": {
+        "file": "illustrations/originals/process-06-drying.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2604564,
+        "sha256": "2c43d026a46425b96f70fa80714772528742426c11a766bdadd187515fe4178b",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nOne credible continuous tray dryer for black tea, side cutaway at a gentle isometric angle, enclosing two slow conveyor tray passes within a simple insulated rectangular cabinet. Show spread copper-brown leaf moving in on an upper tray and dried darker made tea reaching a separate outlet near the end of the lower tray. Subtle brass flow strokes rise from an enclosed lower air plenum through the perforated trays, showing hot air and physical separation from the product. Clean machinery geometry, no open flames, smoke, burner in contact with leaf, boiling water, or impractical rollers dangling. Dominant forest-greens and warm ivory negative space."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-06-drying-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 89834,
+          "sha256": "068a4087f84c85b762192ab68dc6caf9e4856c00d31b0147860f81f187503469",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-06-drying-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 27534,
+          "sha256": "9e4181519fd64ee48d829e92bc9870f41b77bc11c9fbd43015269144ad7725d3",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-07-grading",
+      "collection": "editorial",
+      "name": "Sorting and grading",
+      "placement": "Tea catalog grade explainer and Knowledge Hub",
+      "alt": "Stacked screens separate finished tea into coarser, medium and finer fractions.",
+      "original": {
+        "file": "illustrations/originals/process-07-grading.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2836601,
+        "sha256": "ede56bfd28c5e52df394caf01ae652d661e97ee136061c3bf6ce657c8c81b435",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nIndustrial grading cutaway in three-quarter side view. Three nested wire screens on a slightly sloping vibratory frame sort the same dry black made tea. Show the top coarser screen holding chunkier dark fragments, the intermediate screen some medium particles, and the finest stream accumulating as dark fine particles below the final screen. Three small trays catch distinct fractions. Consistent particles stay on their correct levels; no leafy unprocessed stems or quality ribbons. Choose strong repeating horizontal geometry with each successive particle scale visible even when small; muted brass and sage metal on clean ivory."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-07-grading-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 121082,
+          "sha256": "9a404da643afb8609a1b77fa12bd9f2e138908da889fd807e7144f95ca1215f2",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-07-grading-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 34212,
+          "sha256": "7ab1f6ce79074f78c42c0be5809daa4976bdb6c5295b53dd1ba2c691b4dea088",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "process-08-tasting",
+      "collection": "editorial",
+      "name": "Tea tasting and assessment",
+      "placement": "Knowledge Hub cupping guide and tea detail education",
+      "alt": "Three tasting samples show dry leaf, brewed liquor and drained infusion.",
+      "original": {
+        "file": "illustrations/originals/process-08-tasting.png",
+        "format": "png",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 2835927,
+        "sha256": "fa1c432ecabcb5e2a62ada8b034a865945ff6e2a18b5d9c3bb79a76245071009",
+        "transparent": false
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "One landscape 3:2 editorial illustration, native 1536 × 1024 preferred, for an Assam black tea manufacturing field guide. Art direction: premium contemporary gouache and screenprinted ink on smooth warm ivory stock, broad opaque color shapes, precise industrial construction, sculptural forms, quiet stipple and dry brush accents, deliberate blank margins. Foreground detail only where it teaches. Palette keyed tightly to warm ivory #F6F7F0, forest #183F35, botanical #77A17A, sage #E1EBDD, clay #C17B48, muted brass and dark tea brown. A large, readable subject on a warm paper ground, no frame or panel furniture. Keep subject comfortably within the central 88% of the canvas. No photographic realism, typography, numbers, fake labels, seals, decorative plants, watermarks, or branding.\n\nEditorial overhead view of a professional Assam tea tasting bench: three quiet aligned sample places, with at each place a small pinch of dry black tea, one unadorned white porcelain tasting bowl holding clear amber-to-copper liquor, and one inverted porcelain lid showing wet infused leaf. Crisp forms and shadows organize the progression across a pale green-tinted ivory bench with natural wood visible as a quiet margin. Modest colour differences between the three liquors, no visible instruments, people, measurements, stamps, marks, text or steam. Compose as an understated trade workshop, not cafe service."
+      },
+      "disclosure": "Illustrative image",
+      "variants": [
+        {
+          "file": "illustrations/generated/process-08-tasting-1200.webp",
+          "format": "webp",
+          "width": 1200,
+          "height": 800,
+          "bytes": 92506,
+          "sha256": "8ca24c03d0634f7eb05f6ed4bdf6100f894f3447cf2f0f9ed306b2b8c10f01a5",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/process-08-tasting-640.webp",
+          "format": "webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 27594,
+          "sha256": "859393208a28aa76ccb7a7ef4d72ff46c30bbed7c005e402ccbbc6e78dc1e41e",
+          "transparent": false,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "technicalReferences": [
+        "https://www.upasitearesearch.org/tea-manufacturing/",
+        "https://tocklai.org/areas-of-research/",
+        "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+      ],
+      "usageNote": "Conceptual black tea education. Machine geometry, scale and sample colors are illustrative."
+    },
+    {
+      "id": "borpathar-leaf-works",
+      "collection": "logo",
+      "name": "Borpathar Leaf Works",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Borpathar Leaf Works identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/borpathar-leaf-works.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 711904,
+        "sha256": "3b83873d43066432db222bce1d27dbc70f37ace0fba8cf003b70fb822316bf5c",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate one centered, finished identity symbol as a single flat mark on a genuinely transparent square PNG, highest native resolution. This is for an independent fictional tea business. The images are unrelated identity systems. Build the single concept specified below with crisp intentionally constructed hard-edged forms and no effects. Leave a generous transparent margin. Use at most two solid ink colors. Bold negative spaces and masses must survive at 32–48 px. No wording, separate letters or typography, brand name, circle badge, frame, comparison board, mockup, shadows, dimensional shading, gradients, surface texture, or existing logos.\n\nA single industrial symbol built from two offset wide opposing die faces. A heavy squared dark pine-green upper block has three broad gear teeth on its lower edge; a separate compact deep clay lower block counters it with two sturdy teeth. An angled blade-shaped slice of open transparent space between their facing profiles recalls a fresh tea leaf being pressed. Flatten and simplify into two crisp interlocking silhouettes, no round cog icon, no outer shield. Dark pine #174338 and fired clay #A95335. A bespoke heavy machinery mark."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 15853,
+          "sha256": "c54d16e99aeabf5bc7ee58e4893246a445d99a34c942ef1d2359280bde2aaa41",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 5957,
+          "sha256": "0e1bd32f0cdd72c2a79e8e2dd6f0ca49a5498c63b96e5042f527a7756f05e68d",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 2891,
+          "sha256": "85750130f0d5c089255006e9cebebeadbb25bdb6d97eb8438b6b99e2a276e5bb",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 1641,
+          "sha256": "8fba8c326f2591467c8cb51158a3d193277344b560f024225e1bc7b461b53b7c",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 932,
+          "sha256": "c094718b3b5361bc991acffb64d59c529a95d49413341f2073d6757e408364b4",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 6211,
+          "sha256": "0dffa1c62748af38a97af583d7795a2b8154d6914a34b78ce32c787438c968bf",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/borpathar-leaf-works-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 6184,
+          "sha256": "0c7cdfe9cc9bd86ebc80bec8688a9f7c88ccfd87edd695c6f8ebf34472cc05e1",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "manufacturer",
+        "factory"
+      ],
+      "designIdea": "Process precision",
+      "vector": {
+        "file": "demo-logos/generated/borpathar-leaf-works-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 546,
+        "sha256": "4d0c04d852b726dce403a3fea85c83ebf646e8e2b15f23210cf86e26dc6f7e95",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/borpathar-leaf-works-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 912,
+          "sha256": "adfaaf6f8940c0a61f541152e9ef301478e6dfc4f616ac4c1ec6da8418376bc3",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/borpathar-leaf-works-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 912,
+          "sha256": "c8247bcd88f8cfb3b4d3665d56cc677e8405d5036104b93140ef508e71f7c0b6",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "brahmaputra-tea-house",
+      "collection": "logo",
+      "name": "Brahmaputra Tea House",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Brahmaputra Tea House identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/brahmaputra-tea-house.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 478493,
+        "sha256": "a516e5dcea40caee8b5f97770cc80f2d36f522c035b33a075f148a7a35ae1976",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate one centered, finished identity symbol as a single flat mark on a genuinely transparent square PNG, highest native resolution. This is for an independent fictional tea business. The images are unrelated identity systems. Build the single concept specified below with crisp intentionally constructed hard-edged forms and no effects. Leave a generous transparent margin. Use at most two solid ink colors. Bold negative spaces and masses must survive at 32–48 px. No wording, separate letters or typography, brand name, circle badge, frame, comparison board, mockup, shadows, dimensional shading, gradients, surface texture, or existing logos.\n\nA timeless single-symbol river meander in dark tea plum #59313B. A confident wide S-shaped ribbon with sculpted tapered calligraphic ends, joined in visual rhythm with a single short curved muted gold #AD7740 sandbar offset near a bend. It should look like an abstract cut-paper aerial meander, broad strong stroke with paired riverbank curves and no enclosing shape, cup, steam, tea leaves or letterform. Elegant and historic in spirit."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 29324,
+          "sha256": "a4fdb40528e1f2dd34ff7d68add112e1440ef5c034254648b18c8eaf3d6a0439",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 13039,
+          "sha256": "cf59cc527939c6cb2b7c919685f8194aefad4e8300d2493b63f5bf59e75179d7",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 5910,
+          "sha256": "c0539c0d47f81a9e0b2a17b2de836f21aa193416a04b7cf14e15251aa3af6445",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 2821,
+          "sha256": "b1c909102b20bf845d959314b320fe33ea4c37b86b26d202579f1d32c18e9132",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 1436,
+          "sha256": "71fa1411f8e30cf88e3c1ac6a3d538a06dfb609d0ea722138bc8bc07292ff0a7",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 13561,
+          "sha256": "c7123148d3285e47535bca5c692e3d4ada3b14bbfe4ad65eed157812d4952b06",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/brahmaputra-tea-house-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 13604,
+          "sha256": "e1bf2a79744b666dffb48ef709559181ae46dbb7145cb79427b1842c45b36a86",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "brand",
+        "wholesaler"
+      ],
+      "designIdea": "River meander",
+      "vector": {
+        "file": "demo-logos/generated/brahmaputra-tea-house-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 721,
+        "sha256": "24fc7b16e41ea21f1f2be3c4cf50adc890ad9e96d9b55cd3cf01dfcf6c67bf6f",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/brahmaputra-tea-house-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 1091,
+          "sha256": "dcd2bbf6bd2598f93061569361a4b8ade33d716d1586ae2b1f2e0a2f60ca4e6a",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/brahmaputra-tea-house-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 1091,
+          "sha256": "e708eb8770842ca7fa9a10be67701e477ee85ba62f70241c9aba7c9f744771ef",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "jorhat-tea-traders",
+      "collection": "logo",
+      "name": "Jorhat Tea Traders",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Jorhat Tea Traders identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/jorhat-tea-traders.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 313780,
+        "sha256": "f80f0466ada7cd982c92d0f38070cfe20f3ab5dc8a645e6f066e9aea02b7eba8",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Make one pure flat identity symbol for a fictional tea trading firm. Square 1:1 composition. On a genuinely transparent background draw three fully opaque shapes, all separate with clear even spacing: one wide deep charcoal blue horizontal block, a shorter same-color horizontal block stacked a little farther right above it, and a small solid ochre square set to the immediate left of the lower beam. Build the shapes as solid cut paper with crisp square corners and zero texture. The stepped proportions should recall a modern commercial insignia. Keep these 3 flat areas simple, bold, and readable at 32 px. No gradients, glow, shadows, semitransparent fills, framing, lines, letters or text."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 6082,
+          "sha256": "1be3533ebf2fef55080a2ad94d21cafb070b8189e7466d3c9e08b4c5c611c13b",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 1934,
+          "sha256": "09795a03bc183f81bea084d055dcb5c70d4bf36988a145ac7bf902e3d51f4931",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 724,
+          "sha256": "e714bacf5e85181b17039a6c3df9fa4beb1b52cd7462204c01a3ac5544c97756",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 376,
+          "sha256": "43e3da82816ff9ed5c77431a9eaa68c5a1ce822edf6ed66382f856536d5d994a",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 259,
+          "sha256": "0ab22eb6d299cc891c7c96c6302a494d4f2c051872fe9e970148e70a1221f023",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 2479,
+          "sha256": "f8c4b097c1c1cdee2261207f9e0145436839e169a9b191277482c50ad373df3d",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/jorhat-tea-traders-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 2480,
+          "sha256": "a9388419daf35737e79012a1b55a926a865a290f1802395c4a1b40d18a58690f",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "wholesaler",
+        "distributor"
+      ],
+      "designIdea": "Three trade blocks",
+      "vector": {
+        "file": "demo-logos/generated/jorhat-tea-traders-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 454,
+        "sha256": "ee63380c7bc880e3d6240a56ac8dbd1159cd614769f3edeb44bed412fe14da0c",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/jorhat-tea-traders-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 816,
+          "sha256": "0220be4524c4dc519b99c1f24d412e6ca4d84f5594829709021771e6079164aa",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/jorhat-tea-traders-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 816,
+          "sha256": "876e430f7e4643c5cf1ed48f5184a21de4d56de67b314e38c5d792167a5979a2",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "namrup-tea-collective",
+      "collection": "logo",
+      "name": "Namrup Tea Collective",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Namrup Tea Collective identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/namrup-tea-collective.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 882080,
+        "sha256": "30231445457aabb62735862d4ac0c7db1b22e29eaa3cb988ef3f8ce5818a9993",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate one centered, finished identity symbol as a single flat mark on a genuinely transparent square PNG, highest native resolution. This is for an independent fictional tea business. The images are unrelated identity systems. Build the single concept specified below with crisp intentionally constructed hard-edged forms and no effects. Leave a generous transparent margin. Use at most two solid ink colors. Bold negative spaces and masses must survive at 32–48 px. No wording, separate letters or typography, brand name, circle badge, frame, comparison board, mockup, shadows, dimensional shading, gradients, surface texture, or existing logos.\n\nTwo wide rounded trapezoid bands create one abstract interlocking topographic mark, an organic reciprocal pair of terraced tea-field shapes. A muted oregano-green #587D3A hill folds in from the upper left and a deep botanical #23493A hill folds in from the lower right; one wide diagonal aisle of transparent space snakes between them. Soft contour ends with a readable square-ish silhouette, inspired by actual cultivation rows without drawing a plantation. No sprout, badge, ribbon seal or government icon."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 33863,
+          "sha256": "48a05aa7be1b500b89fed2380922c6a87495ac32325bdc000e13368fa020153f",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 15082,
+          "sha256": "aeacaeb02c8b6ad75a81ec6c7a5b687f1625d6eabd45a7da5d43f7f822ef346a",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 6768,
+          "sha256": "43fcebb8d63e7ab4aeb64b162a950611bad7b053b319cff13e5c6f785b1f3dab",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 3296,
+          "sha256": "95e46c9236b92066db2105505fad63a4850ef79eb63b4d29d4b34e27947d8d1e",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 1727,
+          "sha256": "60af377486ba7d9fee203b8e5507e7dcdbf113ca2821c18ac192dd3dba7e08d2",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 15275,
+          "sha256": "31c5c569b0abe815db42eaa1f08bd77b3b7d8c65d43e66803871eec966846c27",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/namrup-tea-collective-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 15245,
+          "sha256": "2bee019a633f16392c130d179c0d90e5c44c85aaff2ed71a347e863cdfcf7fab",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "estate",
+        "bulk-supplier"
+      ],
+      "designIdea": "Interlocking field contours",
+      "vector": {
+        "file": "demo-logos/generated/namrup-tea-collective-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 848,
+        "sha256": "5e9f0e8553048703cd9bcc771cf8fd10af527f6bca97d821ac83c514693b2388",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/namrup-tea-collective-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 1218,
+          "sha256": "20c0c7cf1e999e2feac1937d12ffb63cc0d138e0a688b09389bc7bfdae52de49",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/namrup-tea-collective-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 1218,
+          "sha256": "15ffe8edd689c19174e7ad024a9a5b72f36757bd67e3e93735aad10a30f01310",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "sivasagar-leaf-company",
+      "collection": "logo",
+      "name": "Sivasagar Leaf Company",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Sivasagar Leaf Company identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/sivasagar-leaf-company.png",
+        "format": "png",
+        "width": 1247,
+        "height": 1261,
+        "bytes": 371858,
+        "sha256": "9b1543a5914d9e460318560fe46d7c5f99672359a52f881299a50fcb909e41c1",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate one centered, finished identity symbol as a single flat mark on a genuinely transparent square PNG, highest native resolution. This is for an independent fictional tea business. The images are unrelated identity systems. Build the single concept specified below with crisp intentionally constructed hard-edged forms and no effects. Leave a generous transparent margin. Use at most two solid ink colors. Bold negative spaces and masses must survive at 32–48 px. No wording, separate letters or typography, brand name, circle badge, frame, comparison board, mockup, shadows, dimensional shading, gradients, surface texture, or existing logos.\n\nOne spare vertical estate mark. Two long oblique lithographic cuts meet at a slim pointed tip and separate at the middle to create one striking curved fissure of negative space, like a tea-leaf vein and a crafted wood inlay. The main tapered curved thorn in dark walnut #4F362C and a second slimmer shape in burnished copper #A85B39 create an asymmetric tall almond silhouette, visible open seam, and distinct short flat bases. No encompassing badge, branch, additional leaves or tiny line fretwork. Quiet architectural refinement."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 28504,
+          "sha256": "a73405cf277b917c5b2d799e843fd72aa27586210fd1e2df46d6da6986a06e69",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 12318,
+          "sha256": "e0c2d3fa174ebfc41ad268726cac8b65d90bc2b54249754e8ee110d1997db1e7",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 5475,
+          "sha256": "a63152e3ccf6d848507b44fe2545123d7edf303df8945c33b921623336d9709c",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 2572,
+          "sha256": "cbfb6cb2065ce80fd655f34bd65768c3d389c226c5dbc084e840ae951619b081",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 1251,
+          "sha256": "c9aad212badc740776e26398f31993c0bbefcdebbced1763eea1e527f1dd4a1c",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 12735,
+          "sha256": "c5582b2ed59af98a0c59eeae7c81ac82d7114904367279d8a119af7d178e3240",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/sivasagar-leaf-company-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 12656,
+          "sha256": "93031a6eaf15af3e0b9c5bd84408c26cd8083886897ea3187631f9d329a6c648",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "estate",
+        "manufacturer"
+      ],
+      "designIdea": "Split carved leaf",
+      "vector": {
+        "file": "demo-logos/generated/sivasagar-leaf-company-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 574,
+        "sha256": "affd0c465dfec48a0fe6d8f0650421d00bb97581e68fd612c15fe607603e79f4",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/sivasagar-leaf-company-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 947,
+          "sha256": "35f9a4bafc27c5ab215f48a3a73075c153b16573a10e72b6c90b9ea5018cf290",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/sivasagar-leaf-company-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 947,
+          "sha256": "223a1f0ac3024ea0f8d7a0ded3a42c6364d171273236bce1528df116676ddc8a",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "tezpur-tea-supply",
+      "collection": "logo",
+      "name": "Tezpur Tea Supply",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Tezpur Tea Supply identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/tezpur-tea-supply.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 422179,
+        "sha256": "438fdd5f5a753b3469808973ed74d78ca8b1e0a91783ee3a963dfbbe59125f7a",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate a single crisp one-colour flat vector-style paper-cut symbol on a transparent square 1:1 background. A compact bold warm red symbol for directional movement. One solid medium vermilion polygon like a slanted rectangular beam with a broad directional cut pointing upper-right; a separate smaller red-sided polygon slants downward and away just beneath the tip, with a consistent clear paper-cut gap between. Balance the shape into a compact, nearly square tall pitch with ample clear margin. The optical result is a graphic insignia formed from two fully opaque red planes with flat color #B84931. Plain sharp anti-aliased outer edges. No halo, blur, text, line streaks, shadows, photorealism, texture, gradients, borders, lettering, boxes, or colored pixels outside the two shapes."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 18971,
+          "sha256": "e66e96628cbbc789ff15bdec11d76893ab5bd604979d43563ba7b434d9e7645d",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 7897,
+          "sha256": "7c498c0d773b0aed0ebf25dd19320d63d0b9a131814fa0b2431589e1f0d690bb",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 2772,
+          "sha256": "fe63901cb7967e2f1e83d4d1ebe08fc8387fc07ca35d49422fa69afe5b5d779b",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 1618,
+          "sha256": "0533a8a7e197101b4c634598e212958dd76c6559e57332339ba187e618e1e1b4",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 951,
+          "sha256": "fe9064dd198812b8edcdeac77c478ec580226eff8b3a8a6558d00a39d4dca139",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 8513,
+          "sha256": "e0fd176f2619ecc4f915d53c4dc89af9e2e90f2d493e0e2e6d9d050d6c1d4044",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tezpur-tea-supply-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 8396,
+          "sha256": "94f6ae1e844d22321dafd30811d0b58c99d909f3182b15567af8e84ffc68f5d8",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "distributor",
+        "bulk-supplier"
+      ],
+      "designIdea": "Directional transfer",
+      "vector": {
+        "file": "demo-logos/generated/tezpur-tea-supply-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 467,
+        "sha256": "f463b421687d8ec5bc619931214bda3cbfe550f69af86808f449f4a742165dd0",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/tezpur-tea-supply-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 850,
+          "sha256": "fdf6e382cf35166e1d196be575f53e5b64e25d8101d64a24ccf7e3dc191d5c75",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/tezpur-tea-supply-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 850,
+          "sha256": "7c77850e3f2118589c0abbe758ec1e79eedb956aedbc614dadb2641d0fe150f9",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "tinsukia-tea-exchange",
+      "collection": "logo",
+      "name": "Tinsukia Tea Exchange",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Tinsukia Tea Exchange identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/tinsukia-tea-exchange.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 302409,
+        "sha256": "302411daf1bf5cab407f028e6694b6f91b2be1227850e919db7954d5309cf36d",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Draw a logo glyph confined to the center of a SQUARE 1:1 transparent PNG with 25 percent transparent margin on all sides. Two flat opaque cut-paper bands meet at their opposite corner ends to surround one clean elongated parallelogram-shaped empty space. The top-left band is consistently solid dark teal #214348, slopes diagonally upward then turns into a short flat bar. The bottom-right band is consistently solid ochre #9D6D34, begins at the other angle and turns into a flat base. Keep it as a closed lean double link, two defined terminal edges, one large empty window, no projecting arms. Treat the shape as two exact mathematical silhouettes in one high-contrast ink sample. Pixel-sharp shape edges and unpainted background. No more colors, no gradients, reflections, blur, glow, shadow, overlay, numbers, letters, texture, sample board, or frame. One centered isolated glyph."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 10513,
+          "sha256": "34360521b33d75ea38355cf2b2b4a2e69acc0efaf7b4d6fea6854fde9d5d9b68",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4017,
+          "sha256": "611f2476c698ac71f911742c34b2e86add79d50c21848940a73ac3fba989a8d9",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 1857,
+          "sha256": "9ac518c44c328a9a86ee6668b1027f08e6bf3d736be9dad96543d5e753401290",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 967,
+          "sha256": "0c7c1e82c2a9bde28c03114ef2adfeb98c541c9c68c0966a1f2fc12d230ddc68",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 616,
+          "sha256": "ecaccb2ec1f31220408870d191304d5bc2117de79ae5aee9cb607b7fdd0c472d",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4608,
+          "sha256": "7834127ca31705d91269fde69c0084a58efd1374d62147a475ad09ede97ececb",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/tinsukia-tea-exchange-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4557,
+          "sha256": "940812cf75c10136724aef6c34f5fd527e96fd5c62b12def40dd9947c18ccb10",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "exporter",
+        "bulk-supplier"
+      ],
+      "designIdea": "Crossing trade routes",
+      "vector": {
+        "file": "demo-logos/generated/tinsukia-tea-exchange-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 480,
+        "sha256": "abc69dfbe3266d048f76ff44dcf026eebda974dc9f1725a191ab461d568410f7",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/tinsukia-tea-exchange-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 841,
+          "sha256": "2e582fe1cda30405ea42e701345b1c1acaa1aa8f989ec645fcbd72dde8543c97",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/tinsukia-tea-exchange-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 841,
+          "sha256": "82ab2385aaa119344a1074786b412d31d2754196cbbb88e100c649de65e1bb15",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "upper-assam-tea-studio",
+      "collection": "logo",
+      "name": "Upper Assam Tea Studio",
+      "placement": "Demo supplier directory and demo profile",
+      "alt": "Fictional Upper Assam Tea Studio identity symbol.",
+      "original": {
+        "file": "demo-logos/originals/upper-assam-tea-studio.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 201545,
+        "sha256": "e07f5fcc5d683548d89095d1ace8dbc8e166abc7de07bd9d296b3bc974915a84",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Generate one centered, finished identity symbol as a single flat mark on a genuinely transparent square PNG, highest native resolution. This is for an independent fictional tea business. The images are unrelated identity systems. Build the single concept specified below with crisp intentionally constructed hard-edged forms and no effects. Leave a generous transparent margin. Use at most two solid ink colors. Bold negative spaces and masses must survive at 32–48 px. No wording, separate letters or typography, brand name, circle badge, frame, comparison board, mockup, shadows, dimensional shading, gradients, surface texture, or existing logos.\n\nAn elegant three-part studio glyph that suggests ordered tea selection. At left one broad flat dark aubergine #473740 ovate lozenge with a distinct oblique point, at the middle a separate smaller deep warm brown #775243 angular kernel, at right one tiny but sturdy third muted brass #A57742 square grain. Form a studied rising diagonal with thoughtful graduated scale; all three are opaque flat silhouettes with balanced distances. Keep overall composition compact, quietly sculptural, no letter A, enclosing box, brush texture, trademark motifs or leaf in a circle."
+      },
+      "disclosure": "Fictional demo supplier identities — not real businesses.",
+      "variants": [
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-transparent.png",
+          "format": "png",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 10596,
+          "sha256": "31cd45a45f068588fb51880e5dbfb39e0b13baaf0e7c4ab9f1c38ecc7cda2eae",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-512.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4099,
+          "sha256": "aa96c87779f346b9668db85978ef3e7dafefca141a5839dbdf1135201dd45e12",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-256.png",
+          "format": "png",
+          "width": 256,
+          "height": 256,
+          "bytes": 1830,
+          "sha256": "710c199712a4825bc7d15fdeffe75133cca7672fdca99df3f80445ef07861c5c",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-128.png",
+          "format": "png",
+          "width": 128,
+          "height": 128,
+          "bytes": 1063,
+          "sha256": "c51c013491ce2b3eb37b2a55c89689313733552d3c5602ccdcb7b44c15f65776",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-64.png",
+          "format": "png",
+          "width": 64,
+          "height": 64,
+          "bytes": 646,
+          "sha256": "eb870f8e107a11b74296fe591e6cf67e06a4dc000a4444c27cbcc0844380daae",
+          "transparent": true,
+          "theme": "transparent",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-light.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4720,
+          "sha256": "051842717196e539c5af8377cec4830691ca3bbdca81b85351c54d57ad97e221",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        },
+        {
+          "file": "demo-logos/generated/upper-assam-tea-studio-dark.png",
+          "format": "png",
+          "width": 512,
+          "height": 512,
+          "bytes": 4708,
+          "sha256": "28fdbc4f9b9e06153218f4f85a1f7035ef913ea3b99bf728057e642edb18f688",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Raster export of the hand-redrawn SVG geometry"
+        }
+      ],
+      "roles": [
+        "brand",
+        "manufacturer"
+      ],
+      "designIdea": "Three curated grades",
+      "vector": {
+        "file": "demo-logos/generated/upper-assam-tea-studio-mark.svg",
+        "format": "svg",
+        "width": 120,
+        "height": 120,
+        "bytes": 529,
+        "sha256": "75c326f10af4b96c4561ad6d46774b2d1e7504ee99545f672f55d21512f2fe53",
+        "transparent": true,
+        "provenance": "Hand-redrawn SVG geometry based on the selected native concept"
+      },
+      "lockups": [
+        {
+          "file": "demo-logos/lockups/upper-assam-tea-studio-light.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 920,
+          "sha256": "c96176e0cb8929ead0848595825d4053e16118bd471b8cade59b0eed1b617849",
+          "transparent": false,
+          "theme": "light",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        },
+        {
+          "file": "demo-logos/lockups/upper-assam-tea-studio-dark.svg",
+          "format": "svg",
+          "width": 440,
+          "height": 136,
+          "bytes": 920,
+          "sha256": "2a268fd8c1109d388899c6ea4bef72f8f6a70e302e7e00d7c32925da743cd9ac",
+          "transparent": false,
+          "theme": "dark",
+          "provenance": "Hand-redrawn geometry and editable system-font typography"
+        }
+      ]
+    },
+    {
+      "id": "state-no-matching-teas",
+      "collection": "interface",
+      "name": "No matching tea listings",
+      "placement": "Tea catalog filtered empty state /teas",
+      "alt": "A small tea-sorting tray and a search lens.",
+      "original": {
+        "file": "illustrations/originals/state-no-matching-teas.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 840050,
+        "sha256": "2a98e4d4c954e7c753ea5ed43df539697ff1294205f7cd1cb4a4f6a820ddc0a2",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nOne shallow rectangular pale sage tasting tray holds only three tiny tea granules pushed to a far inside corner. A compact forest magnifier passes just over the empty part of the tray. Use broad shapes and an asymmetrical profile, one clay accent on the handle and no texture outside the objects."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-no-matching-teas-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 9190,
+          "sha256": "8bd6f50fa1c7a4edd16489ca732d930aea59431113c19d48e4946260c62da749",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-no-matching-teas-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 4276,
+          "sha256": "ca650658f8cc6ef8bbbfd5e997c53e283f0865ccf974f55ca86ca2ad04542999",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-no-matching-suppliers",
+      "collection": "interface",
+      "name": "No matching suppliers",
+      "placement": "Company directory filtered empty state /companies",
+      "alt": "Two supplier index cards with one conspicuously unfilled slot.",
+      "original": {
+        "file": "illustrations/originals/state-no-matching-suppliers.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1123820,
+        "sha256": "c050b56ece64a3a31f2963d3141f704c8ff54636f3569cf05b462101269190c7",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nTwo robust stepped index cards in deep forest and sage with cropped corners, connected by a short exposed slot on the upper card and one small muted brass tab. Stack them offset against nothing. No text simulated with lines, no profile portrait or identity badge. The visible open center is quiet and legible."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-no-matching-suppliers-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 5360,
+          "sha256": "3e1da5d105685f6d2006fcd30a163ea6ad97f21670456f4b923660628293963f",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-no-matching-suppliers-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 2478,
+          "sha256": "7b6f94d6d24153aa4e9a2618737879a49898f71dcc959467077edd5431be901c",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-no-current-rates",
+      "collection": "interface",
+      "name": "No current wholesale rates",
+      "placement": "Wholesale rate-board empty state /rates",
+      "alt": "A price-board frame with three vacant rows.",
+      "original": {
+        "file": "illustrations/originals/state-no-current-rates.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1194239,
+        "sha256": "eab193277caf45a7fa83192fdb0ed7dc55e48d0b2dd29c744c7de7552b80008d",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nOne chunky forest-green standing rate board with stable feet, three broad empty ivory rails as negative space and a tiny copper clip at the corner. Strong simple near square silhouette. No prices, letters, numbers, arrows, currency symbols or charts."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-no-current-rates-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 9624,
+          "sha256": "dd666d49a2b7127cf6fc03358f229a122d4413566ec74920ef388aff69138791",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-no-current-rates-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 4504,
+          "sha256": "89abe76414583ae7f697eae151d1c2c09237a6d3eaf4a78d565ffe302784b94a",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-no-published-articles",
+      "collection": "interface",
+      "name": "No published articles",
+      "placement": "Knowledge Hub unpublished empty state /learn",
+      "alt": "A closed clothbound field journal with a brass bookmark.",
+      "original": {
+        "file": "illustrations/originals/state-no-published-articles.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1000066,
+        "sha256": "bc109e4a5eb4b631230a8b1ee710ff13dc61224016b66127327e15e2f60d30bf",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nOne slim closed sage field notebook at a tidy three-quarter angle, chunky dark forest spine and short brass ribbon marker protruding. The blank cover has no writing or pictogram. Use the pages and a few simple screen-print forms to distinguish the book from the directory cards."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-no-published-articles-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 10318,
+          "sha256": "12d95c8c417654ba53c9dd914931accc499a4928a65d76011e7c8046d539eb41",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-no-published-articles-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 4280,
+          "sha256": "9d915d53a9b21de2fd52e0214b0db33f91832e67a73f29fcfb359fb1c10e8988",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-missing-supplier-photo",
+      "collection": "interface",
+      "name": "Missing supplier photograph",
+      "placement": "Supplier profile media fallback /companies/[companySlug]",
+      "alt": "An empty picture mat and one paper photo corner.",
+      "original": {
+        "file": "illustrations/originals/state-missing-supplier-photo.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 846937,
+        "sha256": "9fbb7a60a854cc3bf3976f1ab2dfdba365ca01b900a56fa0ecfb750da0ac3ed7",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nA beveled paper photo mount with a conspicuously empty transparent central rectangular opening and one loose sage photo corner fastener beside it. A minimal forest mount with a clay tab; readable texture inside the matte only. No silhouette of a factory, camera, mountain, people or simulated photograph."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-missing-supplier-photo-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 6772,
+          "sha256": "809d152b40aef87e85f29973feddbec748d24623497ccf29b4bf2221c7eabae7",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-missing-supplier-photo-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 3094,
+          "sha256": "6f06d17f3b457210463a2aa9450bcb904c4cc9a65727374745aa77631a88e00f",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-page-not-found",
+      "collection": "interface",
+      "name": "Page not found",
+      "placement": "Public 404 status page",
+      "alt": "A paper route folded at an unfinished junction.",
+      "original": {
+        "file": "illustrations/originals/state-page-not-found.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 880824,
+        "sha256": "626c4509d7ad041119cddcaf80dbc2e0db7676e7b9d6905d0ed5daebf07c5335",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nOne compact folded pale-sage paper sheet with a single forest-green broken route line that reaches an abruptly blank fold. Show the motionless offset paper planes as the silhouette. No literal map, pin, mountains, landmark, scale, lettering, arrows or 404 numbers. One clay dot at the break only."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-page-not-found-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 8198,
+          "sha256": "d20df2e1cbfddee699ceaac274381ceadbe946e861b557a9a951a87d97a3e8a0",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-page-not-found-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 3642,
+          "sha256": "3979071d0c6246dafc77d216a688dbeafe1c3a63a6b8bbd4a5e9c882ad8f3ebd",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "state-service-unavailable",
+      "collection": "interface",
+      "name": "Service temporarily unavailable",
+      "placement": "Public temporary service error state",
+      "alt": "Two ends of a simple disconnected cable.",
+      "original": {
+        "file": "illustrations/originals/state-service-unavailable.png",
+        "format": "png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 457612,
+        "sha256": "07ac1c10e0d991fb2f685aa999c12c57c1a5d433caf9dffa59d60a1689b1d9b9",
+        "transparent": true
+      },
+      "provenance": {
+        "type": "native-generated",
+        "tool": "image_gen.imagegen",
+        "model": null,
+        "date": "2026-12-05",
+        "prompt": "Create one tiny, purposeful marketplace interface vignette on a genuinely transparent square PNG, no background, at the highest native resolution. Match a contemporary gouache and screenprint family, but simplify to two or three large, flat silhouettes, firm edges, slight paper texture inside the shapes only, no outlines with hairs. Use deep forest #183F35, sage #E1EBDD, botanical green #77A17A and one clay #C17B48 or muted brass accent. Readable at 96 px; use at most one focal motif and one secondary object. Center the object with generous transparent margin and a deliberate silhouette. No text, numbers, lettering, logos, signage, bg panel, gradients, floating sparkles, faces, fake 3D, or watermark.\n\nOne restrained forest-green power cable split at a clear but small horizontal gap: two blunt compatible end fittings, one brass contact accent, curving into a compact arch-like composition. Simplify to a few deliberate large shapes. No danger triangle, flashing decoration, lightning, sockets with faces, or claim about the cause of a specific incident."
+      },
+      "disclosure": null,
+      "variants": [
+        {
+          "file": "illustrations/generated/state-service-unavailable-320.webp",
+          "format": "webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 10868,
+          "sha256": "7e7dfe16e834b55afd9bdff49f788e81af95aaf7e6d791fcc49fb6eda12d7964",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        },
+        {
+          "file": "illustrations/generated/state-service-unavailable-160.webp",
+          "format": "webp",
+          "width": 160,
+          "height": 160,
+          "bytes": 5070,
+          "sha256": "04dc93f62bc565c9d91e455720794591da06d788c1a2d28b5b12cf66de7dc3f8",
+          "transparent": true,
+          "provenance": "Optimized derivative of the native PNG"
+        }
+      ],
+      "usageNote": "Use near the matching state message with the actual status in HTML."
+    },
+    {
+      "id": "diagram-ctc-vs-orthodox",
+      "collection": "diagram",
+      "name": "CTC and orthodox black tea",
+      "placement": "Tea detail method guide and Knowledge Hub",
+      "alt": "A side-by-side comparison of toothed rollers that crush, tear and curl leaf into granules and orthodox rolling that twists leaf. The Orthodox sample shows a whole-leaf style.",
+      "original": {
+        "file": "illustrations/originals/diagram-ctc-vs-orthodox.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 430,
+        "bytes": 7272,
+        "sha256": "d9e7fde303a5bb06a517b225af011cc51cbc9804b44a4550dae6f8b876e25e4a",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-ctc-vs-orthodox-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 616,
+          "bytes": 7286,
+          "sha256": "0f489acbd399f64eb2297672299298e53f2a081afdabf017191eb4bf913627dc",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "https://www.upasitearesearch.org/tea-manufacturing/",
+          "https://teaboard.gov.in/pdf/Revised_Auction_Rules_Jorhat_eMarketplace_pdf327.pdf#page=18"
+        ]
+      },
+      "disclosure": null
+    },
+    {
+      "id": "diagram-tea-trade-journey",
+      "collection": "diagram",
+      "name": "How buyers meet suppliers",
+      "placement": "Homepage trade explainer and Knowledge Hub marketplace guide",
+      "alt": "A manufacturer creates a listing. An administrator reviews it for publication. A buyer browses approved listings, completes verified contact requirements, then communicates with the supplier directly.",
+      "original": {
+        "file": "illustrations/originals/diagram-tea-trade-journey.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 402,
+        "bytes": 6437,
+        "sha256": "59943cd1766a0a63df5d71f236dd406b95acc17ea979fb6db2c93c18ef9732bc",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-tea-trade-journey-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 790,
+          "bytes": 6449,
+          "sha256": "f34dec50e97c6a056a26a491477443f90766a458a454309cc836fb98b93559f9",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "docs/02_ROLES_AND_FLOWS.md",
+          "docs/08_TRUST_AND_SAFETY.md",
+          "apps/api/src/contact/contact.service.ts"
+        ]
+      },
+      "disclosure": null
+    },
+    {
+      "id": "diagram-tea-grades",
+      "collection": "diagram",
+      "name": "Four tea-grade appearances",
+      "placement": "Tea catalog grade guide, tea detail, and Knowledge Hub",
+      "alt": "Illustrated category samples show irregular BP, granular BOP, fine Dust and longer twisted whole leaf. BP and BOP sizes can overlap. Grade describes size and form.",
+      "original": {
+        "file": "illustrations/originals/diagram-tea-grades.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 438,
+        "bytes": 15990,
+        "sha256": "78628d30377355398b7027b8c28ca5b14e300a58285c9ff942ef88741a24eb28",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-tea-grades-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 559,
+          "bytes": 16046,
+          "sha256": "67ccacef64d27b3ee703de1b7739d07aeb82e8abf4d9705b9cb2d3e27882b661",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "https://teaboard.gov.in/pdf/Revised_Auction_Rules_Jorhat_eMarketplace_pdf327.pdf#page=18",
+          "https://cpcb.nic.in/openpdffile.php?id=UHVibGljYXRpb25GaWxlLzk2MV8xNTYzOTY4NDA3X21lZGlhcGhvdG8yNzcyMC5wZGY%3D#page=44"
+        ]
+      },
+      "disclosure": null
+    },
+    {
+      "id": "diagram-garden-to-finished-tea",
+      "collection": "diagram",
+      "name": "From garden to finished tea",
+      "placement": "Homepage manufacturing story and Knowledge Hub processing overview",
+      "alt": "Six steps for illustrative black tea manufacture: pluck, wither, shape by CTC or orthodox rolling, oxidise, dry, and sort.",
+      "original": {
+        "file": "illustrations/originals/diagram-garden-to-finished-tea.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 388,
+        "bytes": 7743,
+        "sha256": "6657ebd41a2644887e20b79ef9aeaf8109647f3224751ea1b77b4216a935cbd8",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-garden-to-finished-tea-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 746,
+          "bytes": 7751,
+          "sha256": "640a6ebb5cc7d64221b53c534a6ab9fc992b24d483a9130f25d8918497dc4c05",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "https://www.upasitearesearch.org/tea-manufacturing/",
+          "https://beeindia.gov.in/sites/default/files/Annexure%202.pdf#page=142"
+        ]
+      },
+      "disclosure": null
+    },
+    {
+      "id": "diagram-protected-contact",
+      "collection": "diagram",
+      "name": "Contact opens after verification",
+      "placement": "Supplier profile contact panel, tea detail contact, and buyer help",
+      "alt": "Sign in, verify the required account details, and provide a professional purpose before opening an eligible supplier’s contact destination. Opening contact keeps the buyer’s account email and phone private.",
+      "original": {
+        "file": "illustrations/originals/diagram-protected-contact.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 427,
+        "bytes": 6018,
+        "sha256": "116004add50b96feba95b0af99a68d33fe8a9ec11b7bc138fadde807981a5333",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-protected-contact-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 643,
+          "bytes": 6054,
+          "sha256": "373628947091169c191f118a753f3e07b0a548d83f723c471f1dce2a71047387",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "docs/08_TRUST_AND_SAFETY.md",
+          "apps/api/src/auth/identity-policy.ts",
+          "apps/api/src/contact/contact.service.ts"
+        ]
+      },
+      "disclosure": null
+    },
+    {
+      "id": "diagram-assam-tea-regions",
+      "collection": "diagram",
+      "name": "Tea areas of Assam",
+      "placement": "Homepage region explainer and Knowledge Hub regional guides",
+      "alt": "A schematic of selected tea-growing areas. Upper Assam examples are Dibrugarh, Sivasagar and Tinsukia. North Bank Plains examples are Sonitpur, Biswanath and Lakhimpur. Barak Valley examples are Cachar and Hailakandi. Diagram placement has no geographic meaning.",
+      "original": {
+        "file": "illustrations/originals/diagram-assam-tea-regions.svg",
+        "format": "svg",
+        "width": 1120,
+        "height": 365,
+        "bytes": 4841,
+        "sha256": "d0dc0bcaf8635cb675ef1969c4f515b759884cfdf9acb645294b72604b5aebd5",
+        "transparent": false
+      },
+      "variants": [
+        {
+          "file": "illustrations/generated/diagram-assam-tea-regions-mobile.svg",
+          "format": "svg",
+          "width": 360,
+          "height": 498,
+          "bytes": 4875,
+          "sha256": "f144e8a774621a17a0d810d63d664674a9d7f6617702f8b1b92e2cc22f22e84e",
+          "transparent": false,
+          "provenance": "Hand-authored vertical or compact layout with editable text"
+        }
+      ],
+      "provenance": {
+        "type": "hand-authored SVG",
+        "sources": [
+          "https://accms.org.in/state/agriculture",
+          "https://teaboard.gov.in/TEABOARDCSM/Ng%3D%3D",
+          "https://ttwd.assam.gov.in/frontimpotentdata/list-of-tea-garden-at-assam"
+        ]
+      },
+      "disclosure": null
+    }
+  ]
+}

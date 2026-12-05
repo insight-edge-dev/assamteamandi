@@ -101,10 +101,11 @@ test('supplier profile, public media and product detail preserve contact privacy
   await expect(contactPanel).toBeVisible();
   expect((await contactPanel.boundingBox())!.height).toBeLessThan(300);
   // S70: the supplier mark in the profile header must load; the logo is no
-  // longer repeated as a separate gallery item.
+  // longer repeated as a separate gallery item. S78: the active demo mark set
+  // (lib/demo-identities.ts) serves from suppliers/ or suppliers-s78/.
   const logo = page
     .locator(
-      'header img[src*="/demo-media/suppliers/borpathar-leaf-works.svg"]',
+      'header img[src*="/demo-media/suppliers"][src$="/borpathar-leaf-works.svg"]',
     )
     .first();
   await expect(logo).toBeVisible();

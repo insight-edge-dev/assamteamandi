@@ -42,16 +42,31 @@ export function EmptyBlock({
   actions,
   heading: Heading = 'h2',
   role = 'status',
+  art,
 }: {
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
   heading?: 'h1' | 'h2';
   role?: 'status' | 'alert';
+  /** S78 M2 editorial state illustration (public/images/s78/state/). */
+  art?: 'no-published-articles' | 'no-current-rates';
 }) {
   return (
     <div className={styles.empty} role={role}>
-      <LeafBud className={styles.emptyArt} />
+      {art ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static 320 px illustration
+        <img
+          className={styles.emptyArtImage}
+          src={`/images/s78/state/state-${art}-320.webp`}
+          alt=""
+          width={320}
+          height={320}
+          loading="lazy"
+        />
+      ) : (
+        <LeafBud className={styles.emptyArt} />
+      )}
       <div className="grid gap-2">
         <Heading>{title}</Heading>
         {children && <p>{children}</p>}

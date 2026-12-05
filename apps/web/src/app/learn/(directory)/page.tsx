@@ -7,6 +7,7 @@ import ds from '../../../components/ds/ds.module.css';
 import { KnowledgeArticleCard } from '../../../components/knowledge-card';
 import { Unavailable } from '../../../components/ui';
 import { EditorialBand } from '../../../components/marketplace/editorial-band';
+import { FieldGuide } from '../../../components/mk/field-guide';
 import {
   ApiError,
   getKnowledgeArticles,
@@ -68,7 +69,7 @@ export default async function Page({
         kicker="Knowledge Hub"
         title="Tea Knowledge Hub"
         lede={description}
-        photo="green"
+        photo="withering"
       />
       <section className={`${ds.container} ${dt.page}`}>
         {/* With nothing published and no filters applied, a filter form only adds height. */}
@@ -148,6 +149,7 @@ export default async function Page({
             </div>
           ) : (
             <EmptyBlock
+              art={filtered || data.total ? undefined : 'no-published-articles'}
               title={
                 data.total
                   ? 'No articles on this page'
@@ -206,6 +208,9 @@ export default async function Page({
           </nav>
         )}
       </section>
+      {/* Static platform guidance, labelled and kept apart from CMS
+          articles. Shown on the unfiltered first page only. */}
+      {!filtered && data.page <= 1 && <FieldGuide />}
     </div>
   );
 }

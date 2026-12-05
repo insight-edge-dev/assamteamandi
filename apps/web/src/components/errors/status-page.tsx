@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { photoCredits } from '../../lib/photo-credits';
 import e from './status-page.module.css';
 
 /**
  * Designed status page for 404, failure and access states. "marketplace"
- * pairs the message with a licensed estate photograph and a catalog search;
+ * pairs the message with an S78 editorial state illustration (a map for
+ * "not found", an unplugged headset for failures) and a catalog search;
  * "studio" is quiet and operational, inside the Studio shell.
  */
 export function StatusPage({
@@ -26,7 +26,7 @@ export function StatusPage({
   search?: boolean;
   reference?: string;
 }) {
-  const photo = photoCredits.lakhimpur;
+  const art = code.startsWith('404') ? 'page-not-found' : 'service-unavailable';
   return (
     <section
       className={e.page}
@@ -63,20 +63,17 @@ export function StatusPage({
         )}
       </div>
       {area === 'marketplace' && (
-        <figure className={e.photo}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- licensed photograph */}
+        <div className={e.art} aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static 320 px illustration */}
           <img
-            src={photo.src}
-            alt={photo.alt}
-            width={1600}
-            height={1067}
+            src={`/images/s78/state/state-${art}-320.webp`}
+            alt=""
+            width={320}
+            height={320}
             loading="lazy"
             decoding="async"
           />
-          <figcaption>
-            {photo.title} · {photo.author} · {photo.license}
-          </figcaption>
-        </figure>
+        </div>
       )}
     </section>
   );

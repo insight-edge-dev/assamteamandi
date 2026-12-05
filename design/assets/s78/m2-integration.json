@@ -1,0 +1,98 @@
+{
+  "stage": "S78 M2 integration",
+  "date": "2026-12-05",
+  "rule": "Supplier media first; then a licensed category photo when accurate (caption 'Category photo'); then a generated concept image (caption 'Illustrative image'); then a typographic grade panel. Generated imagery is never shown as a supplier's product, premises, certification or evidence.",
+  "approvedAndUsed": [
+    {
+      "asset": "generated/hero-trade-floor-desktop-1100|1520, hero-trade-floor-mobile-520|780",
+      "public": "apps/web/public/images/s78/gen/",
+      "use": "Homepage hero (desktop and phone crops)",
+      "disclosure": "Visible tag 'Illustrative image' plus 'Generated scene of an imagined tasting room. Not a listed supplier's premises or tea.'"
+    },
+    {
+      "asset": "generated/ctc-bop-dry",
+      "use": "Tea cards and detail for CTC BOP (replaces the M1 crop of the BP photo)",
+      "disclosure": "Illustrative image"
+    },
+    {
+      "asset": "generated/ctc-dust-dry",
+      "use": "Tea cards and detail for CTC Dust (replaces the licensed drum photo, which read as liquid at card size)",
+      "disclosure": "Illustrative image"
+    },
+    {
+      "asset": "generated/orthodox-green-dry",
+      "use": "Green tea cards and detail; homepage explorer Green (replaces the non-Assam Longjing photo there)",
+      "disclosure": "Illustrative image"
+    },
+    {
+      "asset": "generated/white-assam-dry",
+      "use": "White tea cards (none listed today); homepage explorer White (replaces the Silver Needle photo there)",
+      "disclosure": "Illustrative image"
+    },
+    {
+      "asset": "generated/ctc-bp-dry, orthodox-black-dry",
+      "use": "Knowledge Hub field guide, CTC and orthodox comparison",
+      "disclosure": "Illustrative image"
+    },
+    {
+      "asset": "generated/ctc-liquor, orthodox-liquor, green-liquor",
+      "use": "Tea detail 'How this style is made and tasted' (general guide)",
+      "disclosure": "Illustrative image, caption says colour and strength vary by lot"
+    },
+    {
+      "asset": "generated/grades-ladder",
+      "use": "Knowledge Hub field guide, grades",
+      "disclosure": "Illustrative image; caption says the heaps are not labelled samples"
+    },
+    {
+      "asset": "illustrations process-01,02,03,05,06,07",
+      "public": "apps/web/public/images/s78/ill/",
+      "use": "Homepage 'From garden to grade', Knowledge Hub field guide; 03 and 07 on tea detail",
+      "disclosure": "'Editorial illustrations, simplified'"
+    },
+    {
+      "asset": "illustrations process-08-tasting",
+      "use": "Knowledge Hub field guide, tasting"
+    },
+    {
+      "asset": "illustrations state-* (320 px)",
+      "public": "apps/web/public/images/s78/state/",
+      "use": "Directory and catalog empty states, profile 'no photos', Knowledge Hub 'no articles', rates 'no current rates', 404 and error pages"
+    },
+    {
+      "asset": "demo-logos/generated/*-mark.svg",
+      "public": "apps/web/public/demo-media/suppliers-s78/",
+      "use": "Demo suppliers only, outside production, via DEMO_MARK_SET in apps/web/src/lib/demo-identities.ts ('s70' reverts; s70Overrides reverts one company). S70 marks unchanged in public/demo-media/suppliers/.",
+      "status": "Provisional until owner visual approval"
+    }
+  ],
+  "keptButNotUsed": [
+    {
+      "asset": "generated/ctc-bp-dry for catalog cards",
+      "reason": "The licensed granules photograph accurately shows BP, so it keeps priority."
+    },
+    {
+      "asset": "generated/tasting-room, tea-processing-withering-room",
+      "reason": "Strong, but a second tasting-room scene would repeat the hero; withering room kept for a later Knowledge Hub article opener."
+    },
+    {
+      "asset": "illustrations/originals/diagram-*.svg",
+      "reason": "Text is accurate but set in Georgia/Arial, not the brand fonts, and as SVG text it is not responsive. Their content is rebuilt as HTML (field guide grades list, process steps, homepage contact steps)."
+    },
+    {
+      "asset": "demo-logos/lockups/*.svg",
+      "reason": "Lockups use system font stacks; pages set the company name in brand type next to the mark instead."
+    }
+  ],
+  "rejected": [
+    {
+      "asset": "illustrations/originals/process-04-ctc-processing.png",
+      "reason": "Technically misleading: draws CTC rollers as two meshing gears. CTC uses serrated rollers turning at different speeds."
+    },
+    {
+      "asset": "originals/assam-tea-test.png",
+      "reason": "Generation test, not part of the reviewed pack."
+    }
+  ],
+  "repetitionNote": "Category images repeat across listings of the same class (for example 6 green teas share one image). Each is labelled as a category or illustrative image, not as that listing's photo."
+}

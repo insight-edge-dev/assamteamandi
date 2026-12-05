@@ -342,6 +342,19 @@ export function MarketDiscovery({
             </div>
             {children ?? (
               <div className={m.empty}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- static 320 px illustration */}
+                <img
+                  className={m.emptyArt}
+                  src={
+                    path === '/teas'
+                      ? '/images/s78/state/state-no-matching-teas-320.webp'
+                      : '/images/s78/state/state-no-matching-suppliers-320.webp'
+                  }
+                  alt=""
+                  width={320}
+                  height={320}
+                  loading="lazy"
+                />
                 <p className={m.emptyKicker} aria-hidden="true">
                   0 / {config.noun[1]}
                 </p>

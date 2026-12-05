@@ -15,6 +15,8 @@ import {
 } from '../../lib/api';
 import { demoMark } from '../../lib/demo-identities';
 import { photoCredits as photos } from '../../lib/photo-credits';
+import { conceptImages, type ClassImage } from '../../lib/tea-imagery';
+import { PROCESS } from '../../lib/process-steps';
 import { SupplierRegister, type RegisterRow } from './pilot-home-register';
 import h from './pilot-home.module.css';
 
@@ -27,6 +29,8 @@ const STYLES: {
   query: string;
   photo: keyof typeof photos;
   size: [number, number];
+  /** S78: generated image used instead of a licensed photo that is not Assam tea. */
+  concept?: ClassImage;
   note: string;
 }[] = [
   {
@@ -51,6 +55,7 @@ const STYLES: {
     query: 'type=green',
     photo: 'green',
     size: [900, 900],
+    concept: conceptImages.orthodoxGreen,
     note: 'Heated soon after plucking so the leaf stays green and fresh.',
   },
   {
@@ -59,6 +64,7 @@ const STYLES: {
     query: 'type=white',
     photo: 'white',
     size: [900, 900],
+    concept: conceptImages.white,
     note: 'Minimal handling: withered and dried, often from buds.',
   },
 ];
@@ -133,6 +139,9 @@ export async function PilotHome() {
     (a, b) => b.productCount - a.productCount,
   );
   const lead = ranked[0];
+  // "Largest catalog" only when one supplier really lists the most teas.
+  const leadIsLargest =
+    !!lead && (ranked[1]?.productCount ?? -1) < lead.productCount;
   const leadTeas = lead
     ? recent.items.filter((t) => t.supplier.id === lead.id).slice(0, 3)
     : [];
@@ -154,21 +163,23 @@ export async function PilotHome() {
     }));
   const shelf = recent.items.slice(0, 8);
 
-  // S78: the hero uses pre-sized static derivatives (design/assets/s78/prep-images.cjs)
-  // instead of /_next/image, so the first request is a cached file and the
-  // phone crop is about 70 KB. The preload starts it before CSS and fonts.
+  // S78 M2: the hero is the generated trade-floor concept (owner-run image
+  // pack, design/assets/s78/manifest.json), captioned "Illustrative image".
+  // Pre-sized static WebP (phone crop about 13 KB) with a preload, so it
+  // starts before CSS and fonts. The licensed pluckers photograph it replaced
+  // stays in lib/photo-credits.ts and public/images/s78/hero-*.
   const heroTallSet =
-    '/images/s78/hero-tall-520.webp 520w, /images/s78/hero-tall-780.webp 780w';
+    '/images/s78/gen/hero-trade-floor-mobile-520.webp 520w, /images/s78/gen/hero-trade-floor-mobile-780.webp 780w';
   const heroWideSet =
-    '/images/s78/hero-wide-1100.webp 1100w, /images/s78/hero-wide-1600.webp 1600w';
-  preload('/images/s78/hero-tall-520.webp', {
+    '/images/s78/gen/hero-trade-floor-desktop-1100.webp 1100w, /images/s78/gen/hero-trade-floor-desktop-1520.webp 1520w';
+  preload('/images/s78/gen/hero-trade-floor-mobile-520.webp', {
     as: 'image',
     imageSrcSet: heroTallSet,
     imageSizes: '40vw',
     fetchPriority: 'high',
     media: '(max-width: 47.99rem)',
   });
-  preload('/images/s78/hero-wide-1100.webp', {
+  preload('/images/s78/gen/hero-trade-floor-desktop-1100.webp', {
     as: 'image',
     imageSrcSet: heroWideSet,
     imageSizes: '100vw',
@@ -190,14 +201,13 @@ export async function PilotHome() {
             width={520}
             height={600}
           />
-          {}
           <img
-            src="/images/s78/hero-wide-1100.webp"
+            src="/images/s78/gen/hero-trade-floor-desktop-1100.webp"
             srcSet={heroWideSet}
             sizes="100vw"
-            width={1600}
-            height={1040}
-            alt={photos.pluckers.alt}
+            width={1520}
+            height={988}
+            alt="An imagined tea tasting room: white bowls of graded black tea on a long timber bench by rain-streaked windows"
             fetchPriority="high"
             decoding="async"
           />
@@ -220,8 +230,9 @@ export async function PilotHome() {
           </div>
         </div>
         <p className={h.heroCredit}>
-          {photos.pluckers.title} · {photos.pluckers.author} ·{' '}
-          {photos.pluckers.license}. Not a listed supplier.
+          <span className={h.heroCreditTag}>Illustrative image</span> Generated
+          scene of an imagined tasting room. Not a listed supplier’s premises or
+          tea.
         </p>
       </section>
 
@@ -303,19 +314,41 @@ export async function PilotHome() {
           {explorer.map((s, i) => (
             <div key={s.key} className={h.stylePanel} data-style={s.key}>
               <figure className={h.styleFigure}>
-                <Image
-                  src={photos[s.photo].src}
-                  alt={photos[s.photo].alt}
-                  width={s.size[0]}
-                  height={s.size[1]}
-                  sizes="(min-width: 64rem) 40vw, 100vw"
-                  quality={70}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                />
-                <figcaption>
-                  Category photograph, not a listed supplier’s tea ·{' '}
-                  {photos[s.photo].author} · {photos[s.photo].license}
-                </figcaption>
+                {s.concept ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static derivative */}
+                    <img
+                      src={s.concept.src.small}
+                      srcSet={`${s.concept.src.small} 560w, ${s.concept.src.large} 960w`}
+                      sizes="(min-width: 64rem) 40vw, 100vw"
+                      width={960}
+                      height={720}
+                      alt={s.concept.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption data-generated="">
+                      Illustrative image: generated, not a photograph or a
+                      listed supplier’s tea
+                    </figcaption>
+                  </>
+                ) : (
+                  <>
+                    <Image
+                      src={photos[s.photo].src}
+                      alt={photos[s.photo].alt}
+                      width={s.size[0]}
+                      height={s.size[1]}
+                      sizes="(min-width: 64rem) 40vw, 100vw"
+                      quality={70}
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                    />
+                    <figcaption>
+                      Category photograph, not a listed supplier’s tea ·{' '}
+                      {photos[s.photo].author} · {photos[s.photo].license}
+                    </figcaption>
+                  </>
+                )}
               </figure>
               <div className={h.styleBody}>
                 <h3 className={h.styleTitle}>{s.label}</h3>
@@ -380,7 +413,13 @@ export async function PilotHome() {
           </Link>
         </header>
         <div className={h.supplierGrid}>
-          {lead && <LeadSupplier company={lead} teas={leadTeas} />}
+          {lead && (
+            <LeadSupplier
+              company={lead}
+              teas={leadTeas}
+              largest={leadIsLargest}
+            />
+          )}
           <SupplierRegister
             rows={register}
             districts={[...new Set(register.map((r) => r.district))].sort()}
@@ -428,7 +467,10 @@ export async function PilotHome() {
         </ul>
       </section>
 
-      {/* 6 · How contact works */}
+      {/* 6 · How tea is made (S78 M2) */}
+      <ProcessStory />
+
+      {/* 7 · How contact works */}
       <section className={h.contact} aria-labelledby="contact-title">
         <figure className={h.contactPhoto}>
           <Image
@@ -488,7 +530,7 @@ export async function PilotHome() {
         </div>
       </section>
 
-      {/* 7 · Manufacturers */}
+      {/* 8 · Manufacturers */}
       <section className={h.join} aria-labelledby="join-title">
         <Image
           className={h.joinPhoto}
@@ -533,7 +575,71 @@ export async function PilotHome() {
   );
 }
 
-function LeadSupplier({ company, teas }: { company: Company; teas: Tea[] }) {
+function ProcessStory() {
+  return (
+    <section className={h.process} aria-labelledby="process-title">
+      <header className={h.sectionHead}>
+        <p className={h.eyebrow}>How black tea is made</p>
+        <h2 id="process-title" className={h.h2}>
+          From garden to grade
+        </h2>
+        <p className={h.sectionLede}>
+          The grade on a listing comes from the last step: sorting. Knowing the
+          steps before it helps you ask a supplier the right questions.
+        </p>
+        <Link href="/learn" className={h.headLink}>
+          Knowledge Hub
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
+      <p className={h.processHint} aria-hidden="true">
+        Swipe for all six steps →
+      </p>
+      <ol
+        className={h.processRail}
+        tabIndex={0}
+        aria-label="Six steps from garden to grade"
+      >
+        {PROCESS.map((step, i) => (
+          <li key={step.file} className={h.processStep}>
+            <figure className={h.processArt}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static derivative */}
+              <img
+                src={`/images/s78/ill/${step.file}-640.webp`}
+                srcSet={`/images/s78/ill/${step.file}-640.webp 640w, /images/s78/ill/${step.file}-1200.webp 1200w`}
+                sizes="(min-width: 64rem) 15vw, (min-width: 48rem) 30vw, 70vw"
+                width={640}
+                height={427}
+                alt={step.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <p className={h.processNum} aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </p>
+            <h3 className={h.processName}>{step.name}</h3>
+            <p className={h.processText}>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+      <p className={h.processNote}>
+        Editorial illustrations, simplified. Equipment and order vary between
+        factories; green and white tea skip or shorten some steps.
+      </p>
+    </section>
+  );
+}
+
+function LeadSupplier({
+  company,
+  teas,
+  largest,
+}: {
+  company: Company;
+  teas: Tea[];
+  largest: boolean;
+}) {
   const mark = demoMark(company);
   return (
     <article className={h.lead} aria-labelledby="lead-name">
@@ -546,7 +652,9 @@ function LeadSupplier({ company, teas }: { company: Company; teas: Tea[] }) {
           )}
         </span>
         <div>
-          <p className={h.miniLabel}>Largest catalog on the register</p>
+          <p className={h.miniLabel}>
+            {largest ? 'Largest catalog on the register' : 'From the register'}
+          </p>
           <h3 id="lead-name" className={h.leadName}>
             <Link href={`/companies/${company.slug}`}>
               {company.publicName}

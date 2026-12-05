@@ -7,17 +7,23 @@ import {
   ContactJump,
   ContactOptions,
 } from '../../../../../components/contact-options';
+import { ArrowRight } from '@phosphor-icons/react/ssr';
 import { placeOf, SupplierMark } from '../../../../../components/ds/cards';
 import { Crumbs, Gallery } from '../../../../../components/ds/detail';
-import ds from '../../../../../components/ds/ds.module.css';
 import { GradeScale } from '../../../../../components/exchange/diagrams';
-import d from '../../../../../components/exchange/detail.module.css';
-import x from '../../../../../components/exchange/exchange.module.css';
 import { processGuides } from '../../../../../components/exchange/guides';
-import { identityFor } from '../../../../../components/exchange/identity';
-import { Reveal } from '../../../../../components/exchange/reveal';
 import { Plate } from '../../../../../components/exchange/plate';
+import { LeafImage } from '../../../../../components/mk/media';
+import { GradeMark, Verified } from '../../../../../components/mk/records';
+import m from '../../../../../components/mk/market.module.css';
+import p from '../../../../../components/mk/detail.module.css';
 import { Unavailable } from '../../../../../components/ui';
+import {
+  classImageFor,
+  gradeLongName,
+  imageLabel,
+  liquorImageFor,
+} from '../../../../../lib/tea-imagery';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ companySlug: string; productSlug: string }> };
@@ -42,18 +48,43 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/** Editorial illustration for the shaping step that made this tea. */
+function shapingArt(tea: {
+  teaType: { slug: string };
+  processingMethod?: { slug: string } | null;
+}) {
+  if (tea.processingMethod?.slug === 'orthodox')
+    return {
+      file: 'process-03-orthodox-rolling',
+      alt: 'Illustration: an orthodox rolling table twisting withered leaf under a pressure cap',
+      title: 'Orthodox rolling',
+      text: 'A rolling table twists withered leaf under pressure. The leaf keeps its long, wiry shape, which is why orthodox grades describe leaf size and tip.',
+    };
+  if (tea.processingMethod?.slug === 'ctc')
+    return {
+      file: 'process-07-grading',
+      alt: 'Illustration: vibrating sorting screens separating made tea into three trays',
+      title: 'Sorting into grades',
+      text: 'After CTC rollers crush, tear and curl the leaf into granules, vibrating screens sort the dried tea by particle size. BP, BOP and Dust are names for those sizes.',
+    };
+  return null;
+}
+
 export default async function TeaProfile({ params }: Props) {
-  const p = await params;
+  const route = await params;
   let tea;
   try {
-    tea = await getTea(p.companySlug, p.productSlug);
+    tea = await getTea(route.companySlug, route.productSlug);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     return <Unavailable />;
   }
-  if (p.companySlug !== tea.supplier.slug || p.productSlug !== tea.slug)
+  if (route.companySlug !== tea.supplier.slug || route.productSlug !== tea.slug)
     permanentRedirect(teaPath(tea));
   const photo = tea.media.find((item) => item.mimeType.startsWith('image/'));
+  const category = photo ? null : classImageFor(tea);
+  const liquor = liquorImageFor(tea);
+  const shaping = shapingArt(tea);
   const supplierPath = `/companies/${tea.supplier.slug}`;
   const specifications = Object.entries(tea.specifications);
   const siblings = await getTeas(
@@ -61,16 +92,16 @@ export default async function TeaProfile({ params }: Props) {
   )
     .then((page) => page.items.filter((item) => item.id !== tea.id).slice(0, 4))
     .catch(() => []);
-  const id = identityFor(tea.supplier);
   const guide =
     tea.teaType.slug === 'green'
       ? processGuides.green
       : tea.processingMethod
         ? processGuides[tea.processingMethod.slug]
         : undefined;
+  const gradeLabel = gradeLongName(tea.grade);
   return (
-    <div className={`${ds.root} ${x.root}`}>
-      <div className={`${ds.container} ${d.teaPage}`}>
+    <div className={`${m.root} ${p.page}`}>
+      <div className={`${m.wrap} ${p.teaPage}`}>
         <Crumbs
           items={[
             { label: 'Home', href: '/' },
@@ -79,46 +110,69 @@ export default async function TeaProfile({ params }: Props) {
             { label: tea.title },
           ]}
         />
-        <div className={d.teaHero}>
-          <figure className={d.teaFigure}>
-            <Reveal kind="mask" className={d.teaArtFrame}>
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- supplier-approved media URL
-                <img src={photo.url} alt={photo.altText} className={d.teaArt} />
-              ) : (
-                <Plate tea={tea} className={d.teaArt} />
-              )}
-            </Reveal>
-            <figcaption className={d.teaCaption}>
-              {photo
-                ? 'Photo published by the supplier.'
-                : 'Original illustration of this grade and processing style. No product photo has been published.'}
-            </figcaption>
-          </figure>
-          <div className={d.teaInfo}>
-            <p className={x.eyebrowDark}>
+        <div className={p.teaHero}>
+          <div className={p.teaVisual}>
+            {photo ? (
+              <figure className={p.leaf}>
+                <div className={p.leafFrame}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- supplier-approved media URL */}
+                  <img src={photo.url} alt={photo.altText} />
+                </div>
+                <figcaption className={p.leafCaption}>
+                  Photo published by the supplier.
+                </figcaption>
+              </figure>
+            ) : category ? (
+              <LeafImage
+                image={category}
+                notThisTea
+                priority
+                sizes="(min-width: 64rem) 46vw, 100vw"
+              />
+            ) : (
+              <figure className={p.leaf}>
+                <div className={p.leafFrame}>
+                  <Plate tea={tea} />
+                </div>
+                <figcaption className={p.leafCaption}>
+                  Original illustration of this grade and processing style. No
+                  product photo has been published.
+                </figcaption>
+              </figure>
+            )}
+          </div>
+          <div className={p.teaInfo}>
+            <p className={p.kicker}>
               {[tea.processingMethod?.name, tea.teaType.name]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <h1 className={d.teaTitle}>{tea.title}</h1>
-            <p className={d.byline}>
+            <h1 className={p.teaTitle}>{tea.title}</h1>
+            <p className={p.byline}>
               <SupplierMark
                 name={tea.supplier.publicName}
                 family={tea.teaType.slug}
                 logo={demoMark(tea.supplier)}
-                size="xs"
+                size="sm"
               />
               <span>
-                <Link href={supplierPath}>{tea.supplier.publicName}</Link> ·{' '}
-                {placeOf(tea.supplier.city, tea.supplier.region.name)}
+                <Link href={supplierPath}>{tea.supplier.publicName}</Link>
+                <span className={p.bylineMeta}>
+                  {placeOf(tea.supplier.city, tea.supplier.region.name)} ·{' '}
+                  <Verified verified={tea.supplier.verified} />
+                </span>
               </span>
             </p>
-            <dl className={d.gradeBlock}>
-              <div className={d.gradeMain}>
+            <dl className={p.facts}>
+              <div className={p.factGrade}>
                 <dt>Grade</dt>
-                <dd style={{ color: id.demo ? id.accent : undefined }}>
-                  {tea.grade?.name ?? 'Not specified'}
+                <dd>
+                  <GradeMark
+                    grade={tea.grade}
+                    process={tea.processingMethod?.slug}
+                    size="lg"
+                  />
+                  <span>{gradeLabel ?? 'Not specified'}</span>
                 </dd>
               </div>
               <div>
@@ -133,35 +187,40 @@ export default async function TeaProfile({ params }: Props) {
                 <dt>Origin</dt>
                 <dd>{tea.origin.name}</dd>
               </div>
+              <div>
+                <dt>Publication</dt>
+                <dd>Approved and public</dd>
+              </div>
             </dl>
-            {tea.supplier.isDemo && (
-              <p className={d.demoInline}>
+            {tea.supplier.isDemo ? (
+              <p className={p.demoBanner}>
                 <strong>Demo listing.</strong> Fictional supplier: it cannot be
                 contacted, and no prices, stock, tasting or laboratory results
                 are claimed.
               </p>
-            )}
-            {!tea.supplier.isDemo && (
-              <div className={d.teaJump}>
+            ) : (
+              <div className={p.teaJump}>
                 <ContactJump demo={false} />
               </div>
             )}
           </div>
         </div>
 
-        <div className={d.layout}>
-          <div className={d.main}>
-            <section className={d.block} aria-labelledby="record">
-              <p className={d.provenance} data-kind="record">
+        <div className={p.layout}>
+          <div className={p.main}>
+            <section className={p.block} aria-labelledby="record">
+              <p className={p.provenance} data-kind="record">
                 Supplier record{tea.supplier.isDemo ? ' · demo' : ''}
               </p>
-              <h2 id="record" className={d.blockTitle}>
+              <h2 id="record" className={p.blockTitle}>
                 Product specifications
               </h2>
-              <p className={d.muted}>As listed by {tea.supplier.publicName}.</p>
-              {tea.description && <p className={d.prose}>{tea.description}</p>}
+              <p className={p.mutedLine}>
+                As listed by {tea.supplier.publicName}.
+              </p>
+              {tea.description && <p className={p.prose}>{tea.description}</p>}
               {specifications.length ? (
-                <dl className={d.specs}>
+                <dl className={p.specs}>
                   {specifications.map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
@@ -170,29 +229,29 @@ export default async function TeaProfile({ params }: Props) {
                   ))}
                 </dl>
               ) : (
-                <p className={d.muted}>
+                <p className={p.mutedLine}>
                   The supplier has not published further specifications.
                 </p>
               )}
             </section>
 
             {tea.grade && (
-              <section className={d.block} aria-labelledby="scale">
-                <div className={d.split}>
+              <section className={p.block} aria-labelledby="scale">
+                <div className={p.split}>
                   <div>
-                    <p className={d.provenance} data-kind="guide">
-                      General guide
+                    <p className={p.provenance} data-kind="guide">
+                      General guide · not about this listing
                     </p>
-                    <h2 id="scale" className={d.blockTitle}>
+                    <h2 id="scale" className={p.blockTitle}>
                       Where {tea.grade.name} sits
                     </h2>
-                    <p className={d.prose}>
+                    <p className={p.prose}>
                       Grades sort finished tea by particle size and appearance.
                       Exact sizes vary by factory: confirm the specification
                       with the supplier.
                     </p>
                     {guide && (
-                      <div className={d.guideItem}>
+                      <div className={p.guideItem}>
                         <h3>{guide.title}</h3>
                         <ul>
                           {guide.points.map((pt) => (
@@ -207,9 +266,51 @@ export default async function TeaProfile({ params }: Props) {
               </section>
             )}
 
+            {(shaping || liquor) && (
+              <section className={p.block} aria-labelledby="method">
+                <p className={p.provenance} data-kind="guide">
+                  General guide · illustrative images
+                </p>
+                <h2 id="method" className={p.blockTitle}>
+                  How this style is made and tasted
+                </h2>
+                <div className={p.method}>
+                  {shaping && (
+                    <figure className={p.methodFig}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static derivative */}
+                      <img
+                        src={`/images/s78/ill/${shaping.file}-640.webp`}
+                        srcSet={`/images/s78/ill/${shaping.file}-640.webp 640w, /images/s78/ill/${shaping.file}-1200.webp 1200w`}
+                        sizes="(min-width: 64rem) 22rem, 92vw"
+                        width={640}
+                        height={427}
+                        alt={shaping.alt}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <figcaption>
+                        <strong>{shaping.title}.</strong> {shaping.text}
+                        <span className={p.methodNote}>
+                          Editorial illustration, simplified.
+                        </span>
+                      </figcaption>
+                    </figure>
+                  )}
+                  {liquor && (
+                    <LeafImage
+                      image={liquor}
+                      className={p.methodFig}
+                      sizes="(min-width: 64rem) 22rem, 92vw"
+                      caption={`${liquor.caption}, as a taster lays it out: the brewed cup beside its infused leaf. Generated illustrative image; colour and strength vary by lot, so ask the supplier for a sample.`}
+                    />
+                  )}
+                </div>
+              </section>
+            )}
+
             {tea.media.length > 0 && (
-              <section className={d.block} aria-labelledby="media">
-                <h2 id="media" className={d.blockTitle}>
+              <section className={p.block} aria-labelledby="media">
+                <h2 id="media" className={p.blockTitle}>
                   Product media
                 </h2>
                 <Gallery media={tea.media} />
@@ -217,53 +318,93 @@ export default async function TeaProfile({ params }: Props) {
             )}
 
             {siblings.length > 0 && (
-              <section className={d.block} aria-labelledby="siblings">
-                <div className={d.blockHead}>
-                  <h2 id="siblings" className={d.blockTitle}>
+              <section className={p.block} aria-labelledby="siblings">
+                <div className={p.blockHead}>
+                  <h2 id="siblings" className={p.blockTitle}>
                     Other grades from {tea.supplier.publicName}
                   </h2>
-                  <Link href={supplierPath} className={x.textLink}>
-                    Supplier profile
+                  <Link
+                    prefetch={false}
+                    href={supplierPath}
+                    className={p.textLink}
+                  >
+                    Supplier profile <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
-                <ul className={d.siblings}>
-                  {siblings.map((item) => (
-                    <li key={item.id}>
-                      <Link href={teaPath(item)} className={d.sibling}>
-                        <Plate
-                          tea={item}
-                          compact
-                          decorative
-                          className={d.siblingArt}
-                        />
-                        <span className={d.siblingGrade}>
-                          {item.grade?.name ?? item.teaType.name}
-                        </span>
-                        <span className={d.siblingTitle}>{item.title}</span>
-                        <span className={d.siblingMeta}>
-                          {item.processingMethod?.name}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
+                <ul className={p.siblings}>
+                  {siblings.map((item) => {
+                    const own = item.media.find((md) =>
+                      md.mimeType.startsWith('image/'),
+                    );
+                    const img = own ? null : classImageFor(item);
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          prefetch={false}
+                          href={teaPath(item)}
+                          className={p.sibling}
+                        >
+                          <span className={p.siblingArt}>
+                            {own ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- supplier-approved media URL
+                              <img src={own.url} alt="" loading="lazy" />
+                            ) : img ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- pre-sized static derivative
+                              <img
+                                src={img.src.small}
+                                alt=""
+                                width={560}
+                                height={420}
+                                loading="lazy"
+                              />
+                            ) : (
+                              <Plate tea={item} compact decorative />
+                            )}
+                          </span>
+                          <span className={p.siblingText}>
+                            <GradeMark
+                              grade={item.grade}
+                              process={item.processingMethod?.slug}
+                              size="sm"
+                            />
+                            <span className={p.siblingTitle}>{item.title}</span>
+                            <span className={p.siblingMeta}>
+                              {[item.processingMethod?.name, item.teaType.name]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                            {img && (
+                              <span
+                                className={p.siblingTag}
+                                data-generated={img.generated || undefined}
+                              >
+                                {imageLabel(img)}
+                              </span>
+                            )}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             )}
           </div>
-          <div className={d.aside}>
+          <div className={p.aside}>
             <ContactOptions
               demo={tea.supplier.isDemo}
               companySlug={tea.supplier.slug}
               productId={tea.id}
             />
-            <aside className={d.supplierPanel} aria-labelledby="supplier">
+            {/* The hero byline already names the supplier and its
+                verification; this panel adds the profile link on wide
+                screens only, so nothing repeats on phones. */}
+            <aside
+              className={`${p.supplierPanel} ${p.wideOnly}`}
+              aria-labelledby="supplier"
+            >
               <h2 id="supplier">The supplier</h2>
-              {/* The hero byline already names the supplier; on phones this
-                  panel keeps only the two states, so nothing repeats. */}
-              <Link
-                href={supplierPath}
-                className={`${d.supplierLink} ${d.wideOnly}`}
-              >
+              <Link href={supplierPath} className={p.supplierLink}>
                 <SupplierMark
                   name={tea.supplier.publicName}
                   family={tea.teaType.slug}
@@ -277,7 +418,7 @@ export default async function TeaProfile({ params }: Props) {
                   </span>
                 </span>
               </Link>
-              <dl className={`${d.panelStates} ${d.panelStatesTea}`}>
+              <dl className={p.panelStates}>
                 <div>
                   <dt>Publication</dt>
                   <dd>Approved and public</dd>

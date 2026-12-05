@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="402" viewBox="0 0 1120 402" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">How buyers meet suppliers</title>
+  <desc id="diagram-description">A manufacturer creates a listing. An administrator reviews it for publication. A buyer browses approved listings, completes verified contact requirements, then communicates with the supplier directly.</desc>
+  <rect width="1120" height="402" fill="#F6F7F0"/>
+  <text x="44" y="39" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#A65336"><tspan x="44">Assam Tea Mandi</tspan></text>
+  <text x="44" y="83" font-family="Georgia, serif" font-size="41" font-weight="400" fill="#183F35"><tspan x="44">How buyers meet suppliers</tspan></text>
+  <path d="M44 106h1032" fill="none" stroke="#B6C8B8" stroke-width="1"/>
+  <rect x="44" y="140" width="191" height="184" rx="3" fill="#EFEBDF" stroke="none"/>
+  <g transform="translate(58 154) scale(0.85)" aria-hidden="true"><rect x="5" y="29" width="58" height="31" rx="3" fill="#E1EBDD" stroke="none"/><path d="M6 60V28l17 10V24l18 12V23l21 12v25H6" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 39V12h9v14M19 47h6m7 0h6m8 0h6" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 60V51h10v9" fill="none" stroke="#A65336" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="59" y="230" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#183F35"><tspan x="59">Create a listing</tspan></text>
+  <text x="59" y="259" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#183F35"><tspan x="59">The manufacturer adds</tspan><tspan x="59" dy="19">a company or tea listing.</tspan></text>
+  <path d="M234 191h22m-6-6 6 6-6 6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="251" y="140" width="191" height="184" rx="3" fill="#EFEBDF" stroke="none"/>
+  <g transform="translate(265 154) scale(0.85)" aria-hidden="true"><rect x="15" y="6" width="40" height="55" rx="3" fill="#E1EBDD" stroke="none"/><path d="M15 7h32l8 9v43H15z M46 8v10h9M23 26h23m-23 8h19" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m23 45 6 6 15-14" fill="none" stroke="#A65336" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="266" y="230" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#183F35"><tspan x="266">Review and approve</tspan></text>
+  <text x="266" y="259" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#183F35"><tspan x="266">An administrator reviews</tspan><tspan x="266" dy="19">it for publication.</tspan></text>
+  <path d="M441 191h22m-6-6 6 6-6 6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="458" y="140" width="191" height="184" rx="3" fill="#EFEBDF" stroke="none"/>
+  <g transform="translate(472 154) scale(0.85)" aria-hidden="true"><rect x="7" y="12" width="36" height="45" rx="3" fill="#E1EBDD" stroke="none"/><path d="M9 13h35v44H9z M16 21h20m-20 9h15m-15 10h10" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="43" r="12" fill="#F6F7F0" stroke="#183F35" stroke-width="3"/><path d="m55 52 9 9" fill="none" stroke="#A65336" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="473" y="230" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#183F35"><tspan x="473">Find a supplier</tspan></text>
+  <text x="473" y="259" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#183F35"><tspan x="473">The buyer browses</tspan><tspan x="473" dy="19">approved listings.</tspan></text>
+  <path d="M648 191h22m-6-6 6 6-6 6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="665" y="140" width="191" height="184" rx="3" fill="#E1EBDD" stroke="none"/>
+  <g transform="translate(679 154) scale(0.85)" aria-hidden="true"><rect x="16" y="29" width="37" height="27" rx="3" fill="#E1EBDD" stroke="none"/><path d="M22 28v-8a13 13 0 0 1 26 0v8 M16 29h37v28H16z" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="40" r="3" fill="#A65336" stroke="none" stroke-width="1"/><path d="M34 43v6" fill="none" stroke="#A65336" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="680" y="230" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#183F35"><tspan x="680">Open contact</tspan></text>
+  <text x="680" y="259" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#183F35"><tspan x="680">A verified buyer with a</tspan><tspan x="680" dy="19">purpose opens an eligible</tspan><tspan x="680" dy="19">contact option.</tspan></text>
+  <path d="M855 191h22m-6-6 6 6-6 6" fill="none" stroke="#A65336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="872" y="140" width="191" height="184" rx="3" fill="#EFEBDF" stroke="none"/>
+  <g transform="translate(886 154) scale(0.85)" aria-hidden="true"><rect x="8" y="13" width="36" height="27" rx="3" fill="#E1EBDD" stroke="none"/><path d="M8 13h36v26H23l-10 8v-8H8z M37 44h13l10 8v-8h4V24H51" fill="none" stroke="#183F35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 24h20m-20 7h13" fill="none" stroke="#A65336" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="887" y="230" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#183F35"><tspan x="887">Talk directly</tspan></text>
+  <text x="887" y="259" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#183F35"><tspan x="887">Buyer and supplier use</tspan><tspan x="887" dy="19">their chosen channel.</tspan></text>
+  <path d="M44 350h1032" fill="none" stroke="#B6C8B8" stroke-width="1"/>
+  <text x="44" y="374" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#3F5B4D"><tspan x="44">Business verification is a separate review.</tspan></text>
+</svg>

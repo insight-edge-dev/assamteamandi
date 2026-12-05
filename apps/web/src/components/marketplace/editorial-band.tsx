@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { preload } from 'react-dom';
 import ds from '../ds/ds.module.css';
 import { photoCredits } from '../../lib/photo-credits';
 import styles from './editorial-band.module.css';
@@ -29,10 +30,13 @@ export function EditorialBand({
   titleId?: string;
 }) {
   const image = photoCredits[photo];
+  const src = 'bandSrc' in image ? image.bandSrc : image.src;
+  // A CSS background is discovered late; the band is usually the LCP element.
+  preload(src, { as: 'image', fetchPriority: 'high' });
   return (
     <header
       className={styles.band}
-      style={{ '--band-photo': `url(${image.src})` } as React.CSSProperties}
+      style={{ '--band-photo': `url(${src})` } as React.CSSProperties}
     >
       <div className={`${ds.container} ${styles.inner}`}>
         <nav aria-label="Breadcrumb">
