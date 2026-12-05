@@ -258,82 +258,118 @@ export function RateExplainer() {
   );
 }
 
-/** Homepage preview: at most ten currently valid references, never padded. */
+/** "2–8 Dec 2026", "28 Nov – 4 Dec 2026" or "29 Dec 2026 – 4 Jan 2027". */
+export function shortRange(from: string, until: string) {
+  const [fy, fm] = from.split('-');
+  const [uy, um] = until.split('-');
+  if (fy === uy && fm === um)
+    return `${Number(from.slice(8))}–${dayLabel(until, true)}`;
+  return validityLabel(from, until);
+}
+
+/**
+ * Homepage rate board, directly below the hero: at most ten currently valid
+ * references from the API, never padded, with the range of those rows.
+ */
 export function HomeRates({ data }: { data: ReferenceRatePage | null }) {
   const items = data?.items.filter((rate) => rate.current).slice(0, 10) ?? [];
-  const source = data?.summary.sources;
+  const prices = items.map((rate) => Number(rate.priceInrPerKg));
+  const low = prices.length ? Math.min(...prices) : null;
+  const high = prices.length ? Math.max(...prices) : null;
+  const sources = [...new Map(items.map((i) => [i.sourceUrl, i])).values()];
+  const from = items.reduce<string | null>(
+    (min, i) => (!min || i.validFrom < min ? i.validFrom : min),
+    null,
+  );
+  const until = items.reduce<string | null>(
+    (max, i) => (!max || i.validUntil > max ? i.validUntil : max),
+    null,
+  );
   return (
     <section className={r.home} aria-labelledby="home-rates-title">
       <div className={r.homeInner}>
         <header className={r.homeHead}>
-          <p className={r.eyebrow}>Rate board</p>
+          <p className={r.eyebrow}>Rate board · External reference</p>
           <h2 id="home-rates-title" className={r.homeTitle}>
-            Wholesale Tea Rates
+            Assam Tea Wholesale Rates
           </h2>
           <p className={r.homeLede}>
-            Compare the latest published reference prices across Assam tea
-            grades.
+            Published tea price references, by grade.
           </p>
-          {items.length > 0 && data && (
+          {items.length > 0 && from && until && (
             <p className={r.homeMeta}>
-              <span>
-                Dated external reference
-                {source?.length === 1 ? (
-                  <>
-                    {' · '}
-                    <a
-                      href={source[0]!.url}
-                      rel="noopener noreferrer nofollow"
-                      target="_blank"
-                    >
-                      {source[0]!.name}
-                    </a>
-                  </>
-                ) : null}
-              </span>
-              {data.summary.latestObservedOn && (
-                <span>
-                  Observed {dayLabel(data.summary.latestObservedOn, true)}
-                </span>
+              {sources.length === 1 ? (
+                <a
+                  href={sources[0]!.sourceUrl}
+                  rel="noopener noreferrer nofollow"
+                  target="_blank"
+                >
+                  {sources[0]!.sourceName}
+                  <span className="sr-only">
+                    {' '}
+                    (opens the source in a new tab)
+                  </span>
+                </a>
+              ) : (
+                <span>{sources.length} sources</span>
               )}
-              {data.summary.validFrom && data.summary.validUntil && (
-                <span>
-                  Valid{' '}
-                  {validityLabel(
-                    data.summary.validFrom,
-                    data.summary.validUntil,
-                  )}
-                </span>
-              )}
+              <span aria-hidden="true"> · </span>
+              <span className={r.num}>{shortRange(from, until)}</span>
             </p>
           )}
         </header>
+
+        {items.length > 0 && low !== null && high !== null && (
+          <aside className={r.homeRange} aria-label="Price range">
+            <p className={r.homeRangeLabel}>
+              Price range · {items.length}{' '}
+              {items.length === 1 ? 'grade' : 'grades'}
+            </p>
+            <p className={r.homeRangeValue}>
+              <span>{inr(String(low))}</span>
+              <span className={r.homeRangeDash} aria-hidden="true">
+                –
+              </span>
+              <span className="sr-only"> to </span>
+              <span>{inr(String(high))}</span>
+              <span className={r.unit}>/kg</span>
+            </p>
+          </aside>
+        )}
+
         {items.length > 0 ? (
-          <>
-            <ol className={r.homeList} aria-label="Reference prices">
-              {items.map((rate) => (
-                <li key={rate.id} className={r.homeRow}>
-                  <span className={r.homeGrade}>
-                    <span className={r.gradeCode}>{rate.gradeCode}</span>
-                    {rate.gradeName && (
-                      <span className={r.gradeName}>{rate.gradeName}</span>
-                    )}
-                  </span>
+          <ol className={r.homeList} aria-label="Reference prices">
+            {items.map((rate) => (
+              <li key={rate.id}>
+                <Link
+                  href={`/rates?rgrade=${encodeURIComponent(rate.gradeCode)}#reference`}
+                  className={r.homeRow}
+                  prefetch={false}
+                >
+                  <span className={r.homeChip}>{rate.gradeCode}</span>
                   <span className={r.homeLot}>
-                    {rate.lotCode ? `Lot ${rate.lotCode}` : rate.sourceName}
+                    <span>
+                      {rate.lotCode ? (
+                        <>
+                          <span className={r.homeLotLabel}>Lot</span>{' '}
+                          {rate.lotCode}
+                        </>
+                      ) : (
+                        rate.sourceName
+                      )}
+                    </span>
+                    {rate.gradeName && (
+                      <span className={r.homeGradeName}>{rate.gradeName}</span>
+                    )}
                   </span>
                   <span className={r.homePrice}>
                     {inr(rate.priceInrPerKg)}
                     <span className={r.unit}>/kg</span>
                   </span>
-                </li>
-              ))}
-            </ol>
-            <p className={r.homeNote}>
-              References are not quotes from suppliers listed on Assam Tea
-              Mandi. Agree prices directly with a supplier.
-            </p>
-          </>
+                </Link>
+              </li>
+            ))}
+          </ol>
         ) : (
           <p className={r.homeEmpty}>
             {data
@@ -341,9 +377,18 @@ export function HomeRates({ data }: { data: ReferenceRatePage | null }) {
               : 'Reference prices are not available right now.'}
           </p>
         )}
-        <Link href="/rates" className={r.homeCta}>
-          View all wholesale rates <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+
+        <div className={r.homeFoot}>
+          {items.length > 0 && (
+            <p className={r.homeNote}>
+              Asking prices published by a third party, not quotes from
+              suppliers listed on Assam Tea Mandi.
+            </p>
+          )}
+          <Link href="/rates" className={r.homeCta}>
+            View All Wholesale Rates <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </section>
   );

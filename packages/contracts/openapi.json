@@ -12138,6 +12138,10 @@
             "format": "date",
             "description": "Calendar day used (Asia/Kolkata)"
           },
+          "snapshot": {
+            "type": "boolean",
+            "description": "True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production."
+          },
           "items": {
             "type": "array",
             "items": {
@@ -12155,6 +12159,7 @@
           "pages",
           "period",
           "today",
+          "snapshot",
           "items",
           "summary"
         ]

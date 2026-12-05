@@ -185,6 +185,11 @@ export class PublicReferenceRatePageDto extends PageDto {
     description: 'Calendar day used (Asia/Kolkata)',
   })
   today!: string;
+  @ApiProperty({
+    description:
+      'True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production.',
+  })
+  snapshot!: boolean;
   @ApiProperty({ type: [PublicReferenceRateDto] })
   items!: PublicReferenceRateDto[];
   @ApiProperty({ type: ReferenceSummaryDto }) summary!: ReferenceSummaryDto;

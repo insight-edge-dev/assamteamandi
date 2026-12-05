@@ -127,7 +127,7 @@ describe('External wholesale reference rates', () => {
     blackSlug =
       (await db.teaType.findFirst({ where: { isActive: true } }))?.slug ?? '';
     supplierRates = await db.wholesaleRate.count();
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await app?.close();
@@ -172,6 +172,7 @@ describe('External wholesale reference rates', () => {
           items: [],
           total: 0,
           period: 'current',
+          snapshot: false,
           summary: { total: 0, minPrice: null, maxPrice: null },
         }),
       );
@@ -512,5 +513,58 @@ describe('External wholesale reference rates', () => {
     });
     await get('', revoked).expect(403);
     await post('', rate({ lotCode: 'FX99' }), revoked).expect(403);
+  });
+
+  it('serves the local presentation snapshot only in development and only until a record is published', async () => {
+    // Test environment: never the snapshot, even with nothing published.
+    await db.referenceRate.updateMany({
+      where: { status: 'PUBLISHED' },
+      data: { status: 'ARCHIVED', publishedAt: null },
+    });
+    await publicList().expect(({ body }) => {
+      expect(body.snapshot).toBe(false);
+      expect(body.total).toBe(0);
+    });
+    const saved = {
+      NODE_ENV: process.env.NODE_ENV,
+      DEPLOYMENT_ENV: process.env.DEPLOYMENT_ENV,
+    };
+    process.env.NODE_ENV = 'development';
+    process.env.DEPLOYMENT_ENV = 'development';
+    try {
+      const lots = async () => {
+        const [current, past] = await Promise.all([
+          publicList('?limit=100'),
+          publicList('?limit=100&period=past'),
+        ]);
+        return {
+          snapshot: current.body.snapshot as boolean,
+          lots: [...current.body.items, ...past.body.items].map(
+            (r: { lotCode: string }) => r.lotCode,
+          ),
+          sources: current.body.summary.sources.concat(
+            past.body.summary.sources,
+          ),
+        };
+      };
+      const before = await lots();
+      expect(before.snapshot).toBe(true);
+      expect(before.lots.filter((l) => l.startsWith('ATS'))).toHaveLength(10);
+      expect(before.sources[0]).toMatchObject({ name: 'Assam Tea Sellers' });
+      expect(
+        await db.referenceRate.count({ where: { status: 'PUBLISHED' } }),
+      ).toBe(0);
+
+      const { body } = await post('', rate({ lotCode: 'FX77' })).expect(201);
+      await post(`/${body.id}/publish`, {
+        lockVersion: await lock(body.id),
+      }).expect(200);
+      const after = await lots();
+      expect(after.snapshot).toBe(false);
+      expect(after.lots).toEqual(['FX77']);
+    } finally {
+      process.env.NODE_ENV = saved.NODE_ENV;
+      process.env.DEPLOYMENT_ENV = saved.DEPLOYMENT_ENV;
+    }
   });
 });

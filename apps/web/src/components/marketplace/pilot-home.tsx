@@ -244,68 +244,8 @@ export async function PilotHome() {
         </p>
       </section>
 
-      {/* 2 · Who it serves, in one line each */}
-      <section className={h.audience} aria-label="Who Assam Tea Mandi serves">
-        <dl className={h.audienceList}>
-          <div>
-            <dt>Buyers</dt>
-            <dd>
-              Browse approved suppliers and their published grades. No account
-              needed to look.
-            </dd>
-          </div>
-          <div>
-            <dt>Manufacturers and traders</dt>
-            <dd>
-              Publish one standard profile and catalog after an independent
-              review.
-            </dd>
-          </div>
-          <div>
-            <dt>Direct contact</dt>
-            <dd>
-              Signed-in, verified buyers reach suppliers on their own channels.
-              No orders or payments run here.
-            </dd>
-          </div>
-        </dl>
-        <div className={h.ledgerBlock}>
-          <dl className={h.ledger} aria-label="The register today, live">
-            <div>
-              <dt>Suppliers</dt>
-              <dd>{companies.total}</dd>
-            </div>
-            <div>
-              <dt>Teas</dt>
-              <dd>{recent.total}</dd>
-            </div>
-            <div>
-              <dt>Districts</dt>
-              <dd>{districts}</dd>
-            </div>
-            <div>
-              <dt>Grades</dt>
-              <dd>
-                {gradesListed}
-                {gradesPartial && (
-                  <>
-                    +<span className="sr-only"> or more</span>
-                  </>
-                )}
-              </dd>
-            </div>
-          </dl>
-          {demoCount > 0 && (
-            <p className={h.ledgerNote}>
-              {companiesComplete
-                ? `${demoCount === companies.total ? 'All' : demoCount} of ${companies.total}`
-                : `At least ${demoCount}`}{' '}
-              supplier listings are demo records with fictional details, and are
-              labelled as demo wherever they appear.
-            </p>
-          )}
-        </div>
-      </section>
+      {/* 2 · Wholesale rates, directly below the opening */}
+      <HomeRates data={rates} />
 
       {/* 3 · Discovery tool */}
       <section className={h.explore} aria-labelledby="explore-title">
@@ -487,13 +427,73 @@ export async function PilotHome() {
         </ul>
       </section>
 
-      {/* Wholesale reference prices (persisted, admin-published) */}
-      <HomeRates data={rates} />
+      {/* 6 · Who it serves, with the live register counts */}
+      <section className={h.audience} aria-label="Who Assam Tea Mandi serves">
+        <dl className={h.audienceList}>
+          <div>
+            <dt>Buyers</dt>
+            <dd>
+              Browse approved suppliers and their published grades. No account
+              needed to look.
+            </dd>
+          </div>
+          <div>
+            <dt>Manufacturers and traders</dt>
+            <dd>
+              Publish one standard profile and catalog after an independent
+              review.
+            </dd>
+          </div>
+          <div>
+            <dt>Direct contact</dt>
+            <dd>
+              Signed-in, verified buyers reach suppliers on their own channels.
+              No orders or payments run here.
+            </dd>
+          </div>
+        </dl>
+        <div className={h.ledgerBlock}>
+          <dl className={h.ledger} aria-label="The register today, live">
+            <div>
+              <dt>Suppliers</dt>
+              <dd>{companies.total}</dd>
+            </div>
+            <div>
+              <dt>Teas</dt>
+              <dd>{recent.total}</dd>
+            </div>
+            <div>
+              <dt>Districts</dt>
+              <dd>{districts}</dd>
+            </div>
+            <div>
+              <dt>Grades</dt>
+              <dd>
+                {gradesListed}
+                {gradesPartial && (
+                  <>
+                    +<span className="sr-only"> or more</span>
+                  </>
+                )}
+              </dd>
+            </div>
+          </dl>
+          {demoCount > 0 && (
+            <p className={h.ledgerNote}>
+              {companiesComplete
+                ? `${demoCount === companies.total ? 'All' : demoCount} of ${companies.total}`
+                : `At least ${demoCount}`}{' '}
+              supplier listings are demo records with fictional details, and are
+              labelled as demo wherever they appear.
+            </p>
+          )}
+        </div>
+      </section>
 
-      {/* 6 · How tea is made (S78 M2) */}
+      {/* 7 · How tea is made */}
       <ProcessStory />
 
-      {/* 7 · How contact works */}
+      {/* 8 · How contact works */}
       <section className={h.contact} aria-labelledby="contact-title">
         <figure className={h.contactPhoto}>
           <Image
@@ -553,7 +553,7 @@ export async function PilotHome() {
         </div>
       </section>
 
-      {/* 8 · Manufacturers */}
+      {/* 9 · Manufacturers */}
       <section className={h.join} aria-labelledby="join-title">
         <Image
           className={h.joinPhoto}

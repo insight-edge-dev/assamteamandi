@@ -4,6 +4,8 @@ Date: 5–6 December 2026. Branch `s78/marketplace-first`, built on `6907acb`. *
 
 **The ingestion is blocked; the feature is not.** The rate board, Admin management, API, migration and homepage section are implemented and tested. No rows from the external source were imported, because permission to reproduce them has not been established (§7). Until that is resolved, the local demo shows the honest empty state.
 
+> **Update (M3.1, 6 December 2026):** for the 7 December presentation, local development now falls back to a ten-row owner-supplied snapshot when no reference rate is published. The snapshot is disabled in test, staging and production, and steps aside once Admin publishes data. See `docs/92_S78_M3_1_PRESENTATION_RATES.md`.
+
 ## 1. Summary
 
 | Area                    | Result                                                                                                                                                                                                                              |

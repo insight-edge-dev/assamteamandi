@@ -154,7 +154,9 @@ test('rate board shows persisted current references with attribution and summary
   await expect(rows).toHaveCount(12);
   await expect(board.getByText('FX30')).toHaveCount(0);
   await expect(board.getByText('FX20')).toHaveCount(0);
-  await expect(board.locator('tbody').getByText('Expired', { exact: true })).toHaveCount(0);
+  await expect(
+    board.locator('tbody').getByText('Expired', { exact: true }),
+  ).toHaveCount(0);
   await expect(
     board.getByRole('link', { name: /Fixture Price Bulletin/ }).first(),
   ).toHaveAttribute('href', source.url);
@@ -210,7 +212,9 @@ test('board filters, sorts, rejects an inverted range and lists expired entries 
   await expect(
     rows.first().getByText('Expired', { exact: true }),
   ).toBeVisible();
-  await expect(board.locator('tbody').getByText('Valid', { exact: true })).toHaveCount(0);
+  await expect(
+    board.locator('tbody').getByText('Valid', { exact: true }),
+  ).toHaveCount(0);
 
   await page.goto('/rates?rq=no-such-lot');
   await expect(
@@ -220,15 +224,22 @@ test('board filters, sorts, rejects an inverted range and lists expired entries 
   await expect(rows).toHaveCount(12);
 });
 
-test('homepage previews at most ten current references and links to the board', async ({
+test('homepage shows the rate board directly below the hero with at most ten current references', async ({
   page,
 }, info) => {
   await page.goto('/');
-  const section = page.getByRole('region', { name: 'Wholesale Tea Rates' });
+  const section = page.getByRole('region', {
+    name: 'Assam Tea Wholesale Rates',
+  });
+  // Directly after the opening hero section.
+  expect(
+    await page.evaluate(() => {
+      const hero = document.getElementById('home-title')?.closest('section');
+      return hero?.nextElementSibling?.getAttribute('aria-labelledby');
+    }),
+  ).toBe('home-rates-title');
   await expect(
-    section.getByText(
-      'Compare the latest published reference prices across Assam tea grades.',
-    ),
+    section.getByText('Published tea price references, by grade.'),
   ).toBeVisible();
   const items = section
     .getByRole('list', { name: 'Reference prices' })
@@ -236,11 +247,27 @@ test('homepage previews at most ten current references and links to the board', 
   await expect(items).toHaveCount(10);
   await expect(section.getByText('FX30')).toHaveCount(0);
   await expect(section.getByText('FX20')).toHaveCount(0);
+  // The range summary is calculated from the rows shown.
+  const prices = (await items.allTextContents()).map((text) =>
+    Number(text.match(/₹([\d,.]+)/)![1]!.replace(/,/g, '')),
+  );
+  const format = (value: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(value);
+  const range = section.getByRole('complementary', { name: 'Price range' });
+  await expect(range).toContainText(`${prices.length} grades`);
+  await expect(range.locator('p').last()).toHaveText(
+    `${format(Math.min(...prices))}– to ${format(Math.max(...prices))}/kg`,
+  );
   await section.scrollIntoViewIfNeeded();
   await section.screenshot({
     path: `${shots}/home-rates-${info.project.name}.png`,
   });
-  await section.getByRole('link', { name: 'View all wholesale rates' }).click();
+  await section.getByRole('link', { name: 'View All Wholesale Rates' }).click();
   await expect(page).toHaveURL(/\/rates$/);
 });
 
@@ -275,7 +302,9 @@ test('with no current references both surfaces show an honest empty state', asyn
     [ids],
   );
   await page.goto('/');
-  const section = page.getByRole('region', { name: 'Wholesale Tea Rates' });
+  const section = page.getByRole('region', {
+    name: 'Assam Tea Wholesale Rates',
+  });
   await expect(
     section.getByText(/No reference prices are valid today/),
   ).toBeVisible();

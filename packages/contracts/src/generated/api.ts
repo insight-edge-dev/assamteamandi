@@ -3431,6 +3431,8 @@ export interface components {
              * @description Calendar day used (Asia/Kolkata)
              */
             today: string;
+            /** @description True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production. */
+            snapshot: boolean;
             items: components["schemas"]["PublicReferenceRateDto"][];
             summary: components["schemas"]["ReferenceSummaryDto"];
         };
