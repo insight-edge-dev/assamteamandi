@@ -8,6 +8,7 @@ import { initialsOf } from '../ds/cards';
 import { Unavailable } from '../ui';
 import {
   getCompanies,
+  getReferenceRates,
   getTeas,
   teaPath,
   type Company,
@@ -18,6 +19,7 @@ import { photoCredits as photos } from '../../lib/photo-credits';
 import { conceptImages, type ClassImage } from '../../lib/tea-imagery';
 import { PROCESS } from '../../lib/process-steps';
 import { SupplierRegister, type RegisterRow } from './pilot-home-register';
+import { HomeRates } from '../rates/reference-board';
 import h from './pilot-home.module.css';
 
 type StyleKey = 'ctc' | 'orthodox' | 'green' | 'white';
@@ -85,12 +87,16 @@ function clipped(text: string) {
 }
 
 async function load() {
+  // Reference prices are optional: the homepage renders without them.
+  const ratesPromise = getReferenceRates(
+    new URLSearchParams({ limit: '10', sort: 'recent' }),
+  ).catch(() => null);
   const [companies, recent, ...styles] = await Promise.all([
     getCompanies('limit=50&sort=name'),
     getTeas('limit=50&sort=recent'),
     ...STYLES.map((s) => getTeas(`${s.query}&limit=50`)),
   ]);
-  return { companies, recent, styles };
+  return { companies, recent, styles, rates: await ratesPromise };
 }
 
 /**
@@ -105,11 +111,15 @@ export async function PilotHome() {
   } catch {
     return <Unavailable />;
   }
-  const { companies, recent, styles } = data;
+  const { companies, recent, styles, rates } = data;
   const districts = new Set(companies.items.map((c) => c.region.slug)).size;
   const gradesListed = new Set(
     recent.items.map((t) => t.grade?.slug).filter(Boolean),
   ).size;
+  // Counts come from one page of results: say so when the page is partial.
+  const gradesPartial = recent.items.length < recent.total;
+  const demoCount = companies.items.filter((c) => c.isDemo).length;
+  const companiesComplete = companies.items.length === companies.total;
 
   const explorer = STYLES.map((s, i) => {
     const page = styles[i]!;
@@ -164,7 +174,7 @@ export async function PilotHome() {
   const shelf = recent.items.slice(0, 8);
 
   // S78 M2: the hero is the generated trade-floor concept (owner-run image
-  // pack, design/assets/s78/manifest.json), captioned "Illustrative image".
+  // pack, design/assets/s78/manifest.json), labelled "Concept visual".
   // Pre-sized static WebP (phone crop about 13 KB) with a preload, so it
   // starts before CSS and fonts. The licensed pluckers photograph it replaced
   // stays in lib/photo-credits.ts and public/images/s78/hero-*.
@@ -230,9 +240,7 @@ export async function PilotHome() {
           </div>
         </div>
         <p className={h.heroCredit}>
-          <span className={h.heroCreditTag}>Illustrative image</span> Generated
-          scene of an imagined tasting room. Not a listed supplier’s premises or
-          tea.
+          <span className={h.heroCreditTag}>Concept visual</span>
         </p>
       </section>
 
@@ -261,24 +269,42 @@ export async function PilotHome() {
             </dd>
           </div>
         </dl>
-        <dl className={h.ledger} aria-label="The register today, live">
-          <div>
-            <dt>Suppliers</dt>
-            <dd>{companies.total}</dd>
-          </div>
-          <div>
-            <dt>Teas</dt>
-            <dd>{recent.total}</dd>
-          </div>
-          <div>
-            <dt>Districts</dt>
-            <dd>{districts}</dd>
-          </div>
-          <div>
-            <dt>Grades</dt>
-            <dd>{gradesListed}</dd>
-          </div>
-        </dl>
+        <div className={h.ledgerBlock}>
+          <dl className={h.ledger} aria-label="The register today, live">
+            <div>
+              <dt>Suppliers</dt>
+              <dd>{companies.total}</dd>
+            </div>
+            <div>
+              <dt>Teas</dt>
+              <dd>{recent.total}</dd>
+            </div>
+            <div>
+              <dt>Districts</dt>
+              <dd>{districts}</dd>
+            </div>
+            <div>
+              <dt>Grades</dt>
+              <dd>
+                {gradesListed}
+                {gradesPartial && (
+                  <>
+                    +<span className="sr-only"> or more</span>
+                  </>
+                )}
+              </dd>
+            </div>
+          </dl>
+          {demoCount > 0 && (
+            <p className={h.ledgerNote}>
+              {companiesComplete
+                ? `${demoCount === companies.total ? 'All' : demoCount} of ${companies.total}`
+                : `At least ${demoCount}`}{' '}
+              supplier listings are demo records with fictional details, and are
+              labelled as demo wherever they appear.
+            </p>
+          )}
+        </div>
       </section>
 
       {/* 3 · Discovery tool */}
@@ -327,10 +353,7 @@ export async function PilotHome() {
                       loading="lazy"
                       decoding="async"
                     />
-                    <figcaption data-generated="">
-                      Illustrative image: generated, not a photograph or a
-                      listed supplier’s tea
-                    </figcaption>
+                    <figcaption data-generated="">Concept visual</figcaption>
                   </>
                 ) : (
                   <>
@@ -343,10 +366,7 @@ export async function PilotHome() {
                       quality={70}
                       loading={i === 0 ? 'eager' : 'lazy'}
                     />
-                    <figcaption>
-                      Category photograph, not a listed supplier’s tea ·{' '}
-                      {photos[s.photo].author} · {photos[s.photo].license}
-                    </figcaption>
+                    <figcaption>Representative image</figcaption>
                   </>
                 )}
               </figure>
@@ -466,6 +486,9 @@ export async function PilotHome() {
           ))}
         </ul>
       </section>
+
+      {/* Wholesale reference prices (persisted, admin-published) */}
+      <HomeRates data={rates} />
 
       {/* 6 · How tea is made (S78 M2) */}
       <ProcessStory />
@@ -693,7 +716,9 @@ function LeadSupplier({
         <span>
           {company.productCount} {company.productCount === 1 ? 'tea' : 'teas'}
         </span>
-        <span>{company.verified ? 'Verified business' : 'Not verified'}</span>
+        <span>
+          {company.verified ? 'Business verified' : 'Business not verified'}
+        </span>
         {company.isDemo && <span>Demo listing · fictional</span>}
       </p>
     </article>

@@ -1413,6 +1413,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reference-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReferenceRateAdminController_list"];
+        put?: never;
+        post: operations["ReferenceRateAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReferenceRateAdminController_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReferenceRateAdminController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_edit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reference-rates/imports/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReferenceRateAdminController_publishImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -1633,6 +1793,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicRateController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicReferenceRateController_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2804,6 +2980,213 @@ export interface components {
             name: string;
             active: boolean;
         };
+        TermDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+        };
+        ReferenceActorDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+        };
+        ReferenceRateDto: {
+            /** Format: uuid */
+            id: string;
+            sourceName: string;
+            sourceUrl: string;
+            lotCode: string | null;
+            teaType: components["schemas"]["TermDto"] | null;
+            gradeCode: string;
+            gradeName: string | null;
+            priceInrPerKg: string;
+            quantityKg: string | null;
+            qualityNote: string | null;
+            editorialNote: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** @enum {string} */
+            state: "DRAFT" | "SCHEDULED" | "CURRENT" | "EXPIRED" | "ARCHIVED";
+            lockVersion: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            importId: string | null;
+            createdBy: components["schemas"]["ReferenceActorDto"];
+            updatedBy: components["schemas"]["ReferenceActorDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReferenceRateListDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            /** Format: date */
+            today: string;
+            items: components["schemas"]["ReferenceRateDto"][];
+        };
+        ReferenceSourceOptionDto: {
+            name: string;
+            url: string;
+        };
+        ReferenceRateOptionsDto: {
+            teaTypes: components["schemas"]["TermDto"][];
+            sources: components["schemas"]["ReferenceSourceOptionDto"][];
+        };
+        ReferenceRateEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            action: "CREATED" | "IMPORTED" | "UPDATED" | "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED" | "RESTORED";
+            actor: components["schemas"]["ReferenceActorDto"];
+            /** @description Changed fields as [before, after] */
+            changes: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReferenceRateDetailDto: {
+            /** Format: uuid */
+            id: string;
+            sourceName: string;
+            sourceUrl: string;
+            lotCode: string | null;
+            teaType: components["schemas"]["TermDto"] | null;
+            gradeCode: string;
+            gradeName: string | null;
+            priceInrPerKg: string;
+            quantityKg: string | null;
+            qualityNote: string | null;
+            editorialNote: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** @enum {string} */
+            state: "DRAFT" | "SCHEDULED" | "CURRENT" | "EXPIRED" | "ARCHIVED";
+            lockVersion: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            importId: string | null;
+            createdBy: components["schemas"]["ReferenceActorDto"];
+            updatedBy: components["schemas"]["ReferenceActorDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            history: components["schemas"]["ReferenceRateEventDto"][];
+        };
+        ReferenceRateInputDto: {
+            sourceName: string;
+            /** @description HTTP or HTTPS address */
+            sourceUrl: string;
+            lotCode?: string | null;
+            /** @description Tea type slug */
+            teaType?: string | null;
+            gradeCode: string;
+            gradeName?: string | null;
+            /** @example 245.00 */
+            priceInrPerKg: string;
+            quantityKg?: string | null;
+            qualityNote?: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            editorialNote?: string | null;
+        };
+        ReferenceRateIdDto: {
+            /** Format: uuid */
+            id: string;
+            lockVersion: number;
+        };
+        ReferenceRateEditDto: {
+            sourceName: string;
+            /** @description HTTP or HTTPS address */
+            sourceUrl: string;
+            lotCode?: string | null;
+            /** @description Tea type slug */
+            teaType?: string | null;
+            gradeCode: string;
+            gradeName?: string | null;
+            /** @example 245.00 */
+            priceInrPerKg: string;
+            quantityKg?: string | null;
+            qualityNote?: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            editorialNote?: string | null;
+            lockVersion: number;
+        };
+        ReferenceRateTransitionDto: {
+            lockVersion: number;
+        };
+        ReferenceImportDto: {
+            /** @description UTF-8 CSV with a header row */
+            csv: string;
+            /** @description Validate and preview without saving */
+            dryRun: boolean;
+        };
+        ReferenceImportIssueDto: {
+            /** @description CSV line number, 1 is the header */
+            line: number;
+            field: string | null;
+            code: string;
+            message: string;
+        };
+        ReferenceImportRowDto: {
+            line: number;
+            /** @enum {string} */
+            outcome: "new" | "duplicate";
+            lotCode: string | null;
+            gradeCode: string;
+            priceInrPerKg: string;
+            /** Format: date */
+            validUntil: string;
+        };
+        ReferenceImportResultDto: {
+            dryRun: boolean;
+            /** @description False when nothing was saved */
+            committed: boolean;
+            /** Format: uuid */
+            importId: string | null;
+            rowCount: number;
+            newCount: number;
+            duplicateCount: number;
+            errors: components["schemas"]["ReferenceImportIssueDto"][];
+            rows: components["schemas"]["ReferenceImportRowDto"][];
+        };
+        ReferenceImportPublishDto: {
+            /** @enum {boolean} */
+            confirm: true;
+        };
+        ReferenceImportPublishResultDto: {
+            published: number;
+            /** @description Drafts skipped because they already expired */
+            skippedExpired: number;
+        };
         HealthDto: {
             /**
              * @example ok
@@ -2821,12 +3204,6 @@ export interface components {
             countryCode: string;
             description: string;
             parentId: string | null;
-        };
-        TermDto: {
-            /** Format: uuid */
-            id: string;
-            slug: string;
-            name: string;
         };
         PublicMediaDto: {
             /** Format: uuid */
@@ -2990,6 +3367,72 @@ export interface components {
             total: number;
             pages: number;
             items: components["schemas"]["PublicRateDto"][];
+        };
+        PublicReferenceRateDto: {
+            /** Format: uuid */
+            id: string;
+            sourceName: string;
+            sourceUrl: string;
+            lotCode: string | null;
+            teaType: components["schemas"]["TermDto"] | null;
+            gradeCode: string;
+            gradeName: string | null;
+            /** @description Decimal string, INR per kilogram */
+            priceInrPerKg: string;
+            /** @enum {string} */
+            currency: "INR";
+            /** @description Quantity reported by the source, not stock held here */
+            quantityKg: string | null;
+            /** @description The source's own description, not a certification */
+            qualityNote: string | null;
+            editorialNote: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /** @description True only inside the validity period */
+            current: boolean;
+        };
+        ReferenceSourceDto: {
+            name: string;
+            url: string;
+            count: number;
+        };
+        ReferenceGradeDto: {
+            code: string;
+            name: string | null;
+            count: number;
+        };
+        ReferenceSummaryDto: {
+            total: number;
+            minPrice: string | null;
+            maxPrice: string | null;
+            /** Format: date */
+            latestObservedOn: string | null;
+            /** Format: date */
+            validFrom: string | null;
+            /** Format: date */
+            validUntil: string | null;
+            sources: components["schemas"]["ReferenceSourceDto"][];
+            grades: components["schemas"]["ReferenceGradeDto"][];
+            teaTypes: components["schemas"]["TermDto"][];
+        };
+        PublicReferenceRatePageDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            /** @enum {string} */
+            period: "current" | "past";
+            /**
+             * Format: date
+             * @description Calendar day used (Asia/Kolkata)
+             */
+            today: string;
+            items: components["schemas"]["PublicReferenceRateDto"][];
+            summary: components["schemas"]["ReferenceSummaryDto"];
         };
         KnowledgePublicTermDto: {
             slug: string;
@@ -5499,6 +5942,269 @@ export interface operations {
             };
         };
     };
+    ReferenceRateAdminController_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                state?: "DRAFT" | "SCHEDULED" | "CURRENT" | "EXPIRED" | "ARCHIVED";
+                grade?: string;
+                importId?: string;
+                sort?: "updated" | "price-asc" | "price-desc" | "valid-until";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateListDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateOptionsDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateDetailDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateEditDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateTransitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateTransitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateTransitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRateTransitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRateIdDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceImportResultDto"];
+                };
+            };
+        };
+    };
+    ReferenceRateAdminController_publishImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceImportPublishDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceImportPublishResultDto"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -5895,6 +6601,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicRateDto"];
+                };
+            };
+        };
+    };
+    PublicReferenceRateController_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description Grade code */
+                grade?: string;
+                /** @description Tea type slug */
+                type?: string;
+                /** @description Source name */
+                source?: string;
+                min?: number;
+                max?: number;
+                period?: "current" | "past";
+                sort?: "recent" | "price-asc" | "price-desc" | "grade";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReferenceRatePageDto"];
                 };
             };
         };

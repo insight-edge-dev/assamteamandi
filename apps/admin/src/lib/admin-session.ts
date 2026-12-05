@@ -199,6 +199,7 @@ export async function adminApplicationRequest(
     | `product-reviews${string}`
     | `rate-reviews${string}`
     | `knowledge/${string}`
+    | `reference-rates${string}`
     | `verifications${string}`,
   body?: object,
 ) {

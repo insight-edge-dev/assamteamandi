@@ -78,6 +78,8 @@ import {
   auditAdminSession,
 } from './admin-auth.service';
 import { AdminBridgeGuard } from './admin-bridge.guard';
+import { ReferenceRateAdminController } from './reference-rate.controller';
+import { ReferenceRateService } from '../rates/reference-rate.service';
 import { KnowledgeController } from './knowledge.controller';
 import { KnowledgeService } from './knowledge.service';
 import { CompanyLifecycleService } from './company-lifecycle.service';
@@ -596,7 +598,11 @@ export class AdminController {
 
 @Module({
   imports: [DatabaseModule, StudioModule],
-  controllers: [AdminController, KnowledgeController],
+  controllers: [
+    AdminController,
+    KnowledgeController,
+    ReferenceRateAdminController,
+  ],
   providers: [
     AdminBridgeGuard,
     AdminAuthService,
@@ -608,6 +614,7 @@ export class AdminController {
     RateReviewService,
     KnowledgeService,
     CompanyLifecycleService,
+    ReferenceRateService,
   ],
 })
 export class AdminModule {}

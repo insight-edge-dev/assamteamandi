@@ -294,7 +294,7 @@ export async function TeaDiscovery({ params }: { params: SearchParams }) {
         );
       },
     },
-    note: 'Images marked “Category photo” or “Illustrative image” show the kind of leaf, not the supplier’s own lot. Illustrative images are generated, not photographs.',
+    note: 'Representative images and concept visuals show the kind of leaf, not a supplier’s own lot.',
   };
   return (
     <MarketDiscovery

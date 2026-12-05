@@ -81,11 +81,6 @@ export default async function CompanyProfile({ params }: Props) {
       ['Grades listed', grades.join(', ')],
     ] as const
   ).filter(([, value]) => value);
-  const anyGenerated = company.products.some(
-    (tea) =>
-      !tea.media.some((md) => md.mimeType.startsWith('image/')) &&
-      classImageFor(tea)?.generated,
-  );
   return (
     <div className={`${m.root} ${p.page}`}>
       <header className={p.profileHead}>
@@ -228,7 +223,6 @@ export default async function CompanyProfile({ params }: Props) {
                           <LeafImage
                             image={category}
                             sizes="(min-width: 64rem) 16rem, (min-width: 40rem) 45vw, 92vw"
-                            caption=""
                           />
                         ) : (
                           <Plate
@@ -275,9 +269,8 @@ export default async function CompanyProfile({ params }: Props) {
             )}
             {company.products.length > 0 && (
               <p className={p.footnote}>
-                {anyGenerated
-                  ? '“Category photo” images are licensed photographs of the kind of leaf; “Illustrative image” pictures are generated. Neither shows this supplier’s own tea.'
-                  : 'Images show the kind of leaf, not this supplier’s own tea, unless the supplier published a photo.'}
+                Representative images show the kind of leaf, not this supplier’s
+                own tea.
               </p>
             )}
           </section>
@@ -356,7 +349,7 @@ export default async function CompanyProfile({ params }: Props) {
                 title="No photos or documents published"
               >
                 {company.isDemo
-                  ? 'Demo companies have no photographs or documents. Generated images are never shown as a supplier’s premises.'
+                  ? 'This demo company has no photographs or documents.'
                   : 'This supplier has not published photographs yet.'}
               </StateArt>
             ) : (

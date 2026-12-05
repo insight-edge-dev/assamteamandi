@@ -1,16 +1,11 @@
 import '@fontsource-variable/fraunces/opsz.css';
-import {
-  imageDetail,
-  imageLabel,
-  type ClassImage,
-} from '../../lib/tea-imagery';
+import { imageLabel, type ClassImage } from '../../lib/tea-imagery';
 import p from './detail.module.css';
 
 /**
- * A category photograph or generated concept image with its visible label.
- * The label always says which it is, so neither reads as the supplier's own
- * product. `figcaption` holds the longer explanation for screen readers and
- * sighted users alike.
+ * A representative photograph or concept visual with one discreet label, so
+ * neither reads as the supplier's own product. The alt text describes the
+ * image; an optional short caption adds context where it helps.
  */
 export function LeafImage({
   image,
@@ -18,15 +13,12 @@ export function LeafImage({
   priority = false,
   caption,
   className,
-  notThisTea = false,
 }: {
   image: ClassImage;
   sizes: string;
   priority?: boolean;
   caption?: string;
   className?: string;
-  /** Adds "not this tea" to the visible tag (tea detail hero). */
-  notThisTea?: boolean;
 }) {
   return (
     <figure className={`${p.leaf} ${className ?? ''}`}>
@@ -48,15 +40,9 @@ export function LeafImage({
           data-generated={image.generated || undefined}
         >
           {imageLabel(image)}
-          {notThisTea && ' · not a photo of this tea'}
         </span>
       </div>
-      <figcaption className={p.leafCaption} title={image.credit}>
-        {caption ??
-          (image.generated
-            ? `${imageDetail(image)}. Generated illustrative image, not a photograph of this tea.`
-            : `${imageDetail(image)}. Category photograph showing the kind of leaf, not this supplier’s lot.`)}
-      </figcaption>
+      {caption && <figcaption className={p.leafCaption}>{caption}</figcaption>}
     </figure>
   );
 }

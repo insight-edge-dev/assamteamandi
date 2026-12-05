@@ -23,14 +23,13 @@ export function FieldGuide() {
     <section className={`${m.root} ${g.guide}`} aria-labelledby="guide-title">
       <div className={m.wrap}>
         <header className={g.head}>
-          <p className={g.badge}>Platform guide · not a published article</p>
+          <p className={g.badge}>Assam Tea Mandi guide</p>
           <h2 id="guide-title" className={g.title}>
             A field guide to Assam black tea
           </h2>
           <p className={g.lede}>
-            Simplified background for reading listings. It describes common
-            practice, not any supplier. Ask suppliers to confirm the details of
-            their own tea.
+            Background for reading listings. It describes common practice, not
+            any supplier, so confirm the details of a tea with its supplier.
           </p>
           <nav aria-label="Field guide sections" className={g.toc}>
             <a href="#guide-process">How it is made</a>
@@ -71,8 +70,7 @@ export function FieldGuide() {
             ))}
           </ol>
           <p className={g.note}>
-            Editorial illustrations, simplified. Equipment and the order of
-            steps vary between factories.
+            Equipment and the order of steps vary between factories.
           </p>
         </section>
 
@@ -104,7 +102,6 @@ export function FieldGuide() {
                   <LeafImage
                     image={image}
                     sizes="(min-width: 56rem) 36rem, 92vw"
-                    caption={`${image.caption}. Generated illustrative image.`}
                   />
                   <h4>{guide.title.replace(' in general', '')}</h4>
                   <ul>
@@ -146,11 +143,10 @@ export function FieldGuide() {
                 loading="lazy"
                 decoding="async"
               />
-              <span className={g.tag}>Illustrative image</span>
+              <span className={g.tag}>Concept visual</span>
             </div>
             <figcaption>
-              From long whole leaf (left) to fine dust (right). Generated image;
-              the heaps are not labelled samples.
+              From long whole leaf (left) to fine dust (right).
             </figcaption>
           </figure>
           <dl className={g.grades}>

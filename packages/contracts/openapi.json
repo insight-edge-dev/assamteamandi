@@ -4459,6 +4459,524 @@
         ]
       }
     },
+    "/v1/admin/reference-rates": {
+      "get": {
+        "operationId": "ReferenceRateAdminController_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "SCHEDULED",
+                "CURRENT",
+                "EXPIRED",
+                "ARCHIVED"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 30,
+              "type": "string"
+            }
+          },
+          {
+            "name": "importId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "updated",
+              "type": "string",
+              "enum": [
+                "updated",
+                "price-asc",
+                "price-desc",
+                "valid-until"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      },
+      "post": {
+        "operationId": "ReferenceRateAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/options": {
+      "get": {
+        "operationId": "ReferenceRateAdminController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}": {
+      "get": {
+        "operationId": "ReferenceRateAdminController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}/edit": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateEditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}/publish": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}/unpublish": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_unpublish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}/archive": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/{id}/restore": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRateTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRateIdDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/imports": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_import",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceImportResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/reference-rates/imports/{id}/publish": {
+      "post": {
+        "operationId": "ReferenceRateAdminController_publishImport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceImportPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceImportPublishResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "getHealth",
@@ -5225,6 +5743,137 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicRateDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Wholesale rates"
+        ]
+      }
+    },
+    "/v1/reference-rates": {
+      "get": {
+        "operationId": "PublicReferenceRateController_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "required": false,
+            "in": "query",
+            "description": "Grade code",
+            "schema": {
+              "maxLength": 30,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Tea type slug",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Source name",
+            "schema": {
+              "maxLength": 160,
+              "type": "string"
+            }
+          },
+          {
+            "name": "min",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "max",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "current",
+              "type": "string",
+              "enum": [
+                "current",
+                "past"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "recent",
+              "type": "string",
+              "enum": [
+                "recent",
+                "price-asc",
+                "price-desc",
+                "grade"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReferenceRatePageDto"
                 }
               }
             }
@@ -9765,6 +10414,768 @@
           "active"
         ]
       },
+      "TermDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ]
+      },
+      "ReferenceActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
+      "ReferenceRateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "teaType": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            ]
+          },
+          "gradeCode": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceInrPerKg": {
+            "type": "string"
+          },
+          "quantityKg": {
+            "type": "string",
+            "nullable": true
+          },
+          "qualityNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "editorialNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "CURRENT",
+              "EXPIRED",
+              "ARCHIVED"
+            ]
+          },
+          "lockVersion": {
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "importId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/ReferenceActorDto"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/ReferenceActorDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sourceName",
+          "sourceUrl",
+          "lotCode",
+          "teaType",
+          "gradeCode",
+          "gradeName",
+          "priceInrPerKg",
+          "quantityKg",
+          "qualityNote",
+          "editorialNote",
+          "observedOn",
+          "validFrom",
+          "validUntil",
+          "status",
+          "state",
+          "lockVersion",
+          "publishedAt",
+          "importId",
+          "createdBy",
+          "updatedBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ReferenceRateListDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRateDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "today",
+          "items"
+        ]
+      },
+      "ReferenceSourceOptionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ]
+      },
+      "ReferenceRateOptionsDto": {
+        "type": "object",
+        "properties": {
+          "teaTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermDto"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceSourceOptionDto"
+            }
+          }
+        },
+        "required": [
+          "teaTypes",
+          "sources"
+        ]
+      },
+      "ReferenceRateEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "IMPORTED",
+              "UPDATED",
+              "PUBLISHED",
+              "UNPUBLISHED",
+              "ARCHIVED",
+              "RESTORED"
+            ]
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ReferenceActorDto"
+          },
+          "changes": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Changed fields as [before, after]"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "changes",
+          "createdAt"
+        ]
+      },
+      "ReferenceRateDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "teaType": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            ]
+          },
+          "gradeCode": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceInrPerKg": {
+            "type": "string"
+          },
+          "quantityKg": {
+            "type": "string",
+            "nullable": true
+          },
+          "qualityNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "editorialNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "CURRENT",
+              "EXPIRED",
+              "ARCHIVED"
+            ]
+          },
+          "lockVersion": {
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "importId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/ReferenceActorDto"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/ReferenceActorDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRateEventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "sourceName",
+          "sourceUrl",
+          "lotCode",
+          "teaType",
+          "gradeCode",
+          "gradeName",
+          "priceInrPerKg",
+          "quantityKg",
+          "qualityNote",
+          "editorialNote",
+          "observedOn",
+          "validFrom",
+          "validUntil",
+          "status",
+          "state",
+          "lockVersion",
+          "publishedAt",
+          "importId",
+          "createdBy",
+          "updatedBy",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ]
+      },
+      "ReferenceRateInputDto": {
+        "type": "object",
+        "properties": {
+          "sourceName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "sourceUrl": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "HTTP or HTTPS address"
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "teaType": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Tea type slug"
+          },
+          "gradeCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "gradeName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "priceInrPerKg": {
+            "type": "string",
+            "example": "245.00",
+            "pattern": "^\\d{1,3}(?:,?\\d{3})*(?:\\.\\d{1,2})?$|^\\d+(?:\\.\\d{1,2})?$"
+          },
+          "quantityKg": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{1,3}(?:,?\\d{3})*(?:\\.\\d{1,3})?$|^\\d+(?:\\.\\d{1,3})?$"
+          },
+          "qualityNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "editorialNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "sourceName",
+          "sourceUrl",
+          "gradeCode",
+          "priceInrPerKg",
+          "observedOn",
+          "validFrom",
+          "validUntil"
+        ]
+      },
+      "ReferenceRateIdDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lockVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "lockVersion"
+        ]
+      },
+      "ReferenceRateEditDto": {
+        "type": "object",
+        "properties": {
+          "sourceName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "sourceUrl": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "HTTP or HTTPS address"
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "teaType": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Tea type slug"
+          },
+          "gradeCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "gradeName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "priceInrPerKg": {
+            "type": "string",
+            "example": "245.00",
+            "pattern": "^\\d{1,3}(?:,?\\d{3})*(?:\\.\\d{1,2})?$|^\\d+(?:\\.\\d{1,2})?$"
+          },
+          "quantityKg": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{1,3}(?:,?\\d{3})*(?:\\.\\d{1,3})?$|^\\d+(?:\\.\\d{1,3})?$"
+          },
+          "qualityNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "editorialNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "lockVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sourceName",
+          "sourceUrl",
+          "gradeCode",
+          "priceInrPerKg",
+          "observedOn",
+          "validFrom",
+          "validUntil",
+          "lockVersion"
+        ]
+      },
+      "ReferenceRateTransitionDto": {
+        "type": "object",
+        "properties": {
+          "lockVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lockVersion"
+        ]
+      },
+      "ReferenceImportDto": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "maxLength": 300000,
+            "description": "UTF-8 CSV with a header row"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Validate and preview without saving"
+          }
+        },
+        "required": [
+          "csv",
+          "dryRun"
+        ]
+      },
+      "ReferenceImportIssueDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number",
+            "description": "CSV line number, 1 is the header"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "ReferenceImportRowDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "new",
+              "duplicate"
+            ]
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "gradeCode": {
+            "type": "string"
+          },
+          "priceInrPerKg": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "line",
+          "outcome",
+          "lotCode",
+          "gradeCode",
+          "priceInrPerKg",
+          "validUntil"
+        ]
+      },
+      "ReferenceImportResultDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "committed": {
+            "type": "boolean",
+            "description": "False when nothing was saved"
+          },
+          "importId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "rowCount": {
+            "type": "number"
+          },
+          "newCount": {
+            "type": "number"
+          },
+          "duplicateCount": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceImportIssueDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceImportRowDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "committed",
+          "importId",
+          "rowCount",
+          "newCount",
+          "duplicateCount",
+          "errors",
+          "rows"
+        ]
+      },
+      "ReferenceImportPublishDto": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "confirm"
+        ]
+      },
+      "ReferenceImportPublishResultDto": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "number"
+          },
+          "skippedExpired": {
+            "type": "number",
+            "description": "Drafts skipped because they already expired"
+          }
+        },
+        "required": [
+          "published",
+          "skippedExpired"
+        ]
+      },
       "HealthDto": {
         "type": "object",
         "properties": {
@@ -9818,26 +11229,6 @@
           "countryCode",
           "description",
           "parentId"
-        ]
-      },
-      "TermDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "name"
         ]
       },
       "PublicMediaDto": {
@@ -10526,6 +11917,246 @@
           "total",
           "pages",
           "items"
+        ]
+      },
+      "PublicReferenceRateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "teaType": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            ]
+          },
+          "gradeCode": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceInrPerKg": {
+            "type": "string",
+            "description": "Decimal string, INR per kilogram"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR"
+            ]
+          },
+          "quantityKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quantity reported by the source, not stock held here"
+          },
+          "qualityNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "The source's own description, not a certification"
+          },
+          "editorialNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True only inside the validity period"
+          }
+        },
+        "required": [
+          "id",
+          "sourceName",
+          "sourceUrl",
+          "lotCode",
+          "teaType",
+          "gradeCode",
+          "gradeName",
+          "priceInrPerKg",
+          "currency",
+          "quantityKg",
+          "qualityNote",
+          "editorialNote",
+          "observedOn",
+          "validFrom",
+          "validUntil",
+          "current"
+        ]
+      },
+      "ReferenceSourceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "count"
+        ]
+      },
+      "ReferenceGradeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "count"
+        ]
+      },
+      "ReferenceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "minPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "latestObservedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceSourceDto"
+            }
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceGradeDto"
+            }
+          },
+          "teaTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "minPrice",
+          "maxPrice",
+          "latestObservedOn",
+          "validFrom",
+          "validUntil",
+          "sources",
+          "grades",
+          "teaTypes"
+        ]
+      },
+      "PublicReferenceRatePageDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "current",
+              "past"
+            ]
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar day used (Asia/Kolkata)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicReferenceRateDto"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReferenceSummaryDto"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "period",
+          "today",
+          "items",
+          "summary"
         ]
       },
       "KnowledgePublicTermDto": {

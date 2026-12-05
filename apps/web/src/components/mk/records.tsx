@@ -71,7 +71,7 @@ export function Verified({ verified }: { verified: boolean }) {
       Business verified
     </span>
   ) : (
-    <span className={m.unverified}>Not verified</span>
+    <span className={m.unverified}>Business not verified</span>
   );
 }
 
@@ -200,7 +200,6 @@ export function TeaCard({ tea }: { tea: Tea }) {
             <span
               className={m.teaCaption}
               data-generated={category.generated || undefined}
-              title={category.credit}
             >
               {imageLabel(category)}
               <span className={m.teaCaptionDetail}>

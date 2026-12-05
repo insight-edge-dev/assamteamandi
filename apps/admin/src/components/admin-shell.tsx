@@ -6,6 +6,7 @@ import {
   Buildings,
   CaretDown,
   CaretRight,
+  ChartLineUp,
   ClipboardText,
   ClockCounterClockwise,
   Coins,
@@ -32,6 +33,7 @@ const sections = {
   'product-reviews': 'Product review',
   'rate-reviews': 'Rate Reviews',
   knowledge: 'Knowledge Hub',
+  'reference-rates': 'Wholesale reference rates',
   verifications: 'Business verification',
 } as const;
 type Section = keyof typeof sections;
@@ -45,6 +47,7 @@ const icons: Record<Section, ComponentType<IconProps>> = {
   'product-reviews': Leaf,
   'rate-reviews': Coins,
   knowledge: BookOpenText,
+  'reference-rates': ChartLineUp,
   verifications: SealCheck,
 };
 
@@ -61,7 +64,10 @@ const groups: { title: string; items: Section[] }[] = [
       'verifications',
     ],
   },
-  { title: 'Directory and content', items: ['companies', 'knowledge'] },
+  {
+    title: 'Directory and content',
+    items: ['companies', 'knowledge', 'reference-rates'],
+  },
 ];
 
 /** Planned modules, shown disabled so nobody mistakes them for live powers. */

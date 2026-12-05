@@ -125,7 +125,6 @@ export default async function TeaProfile({ params }: Props) {
             ) : category ? (
               <LeafImage
                 image={category}
-                notThisTea
                 priority
                 sizes="(min-width: 64rem) 46vw, 100vw"
               />
@@ -269,7 +268,7 @@ export default async function TeaProfile({ params }: Props) {
             {(shaping || liquor) && (
               <section className={p.block} aria-labelledby="method">
                 <p className={p.provenance} data-kind="guide">
-                  General guide · illustrative images
+                  General guide · concept visuals
                 </p>
                 <h2 id="method" className={p.blockTitle}>
                   How this style is made and tasted
@@ -290,9 +289,6 @@ export default async function TeaProfile({ params }: Props) {
                       />
                       <figcaption>
                         <strong>{shaping.title}.</strong> {shaping.text}
-                        <span className={p.methodNote}>
-                          Editorial illustration, simplified.
-                        </span>
                       </figcaption>
                     </figure>
                   )}
@@ -301,7 +297,7 @@ export default async function TeaProfile({ params }: Props) {
                       image={liquor}
                       className={p.methodFig}
                       sizes="(min-width: 64rem) 22rem, 92vw"
-                      caption={`${liquor.caption}, as a taster lays it out: the brewed cup beside its infused leaf. Generated illustrative image; colour and strength vary by lot, so ask the supplier for a sample.`}
+                      caption={`${liquor.caption}: the brewed cup beside its infused leaf. Colour and strength vary by lot.`}
                     />
                   )}
                 </div>

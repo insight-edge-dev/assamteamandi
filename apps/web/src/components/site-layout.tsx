@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { isProduction } from '../lib/api';
 import { photoCredits } from '../lib/photo-credits';
 import { previewEnabled } from '../lib/preview-concepts';
 import ds from './ds/ds.module.css';
@@ -17,20 +16,6 @@ export function SiteHeader() {
       >
         Skip to content
       </a>
-      {!isProduction() && (
-        <div data-marketplace-dev-notice className={styles.notice}>
-          <p className={ds.container}>
-            <span className={styles.noticeTag}>Preview</span>
-            <span className={styles.noticeShort}>
-              Local build. Demo listings are fictional.
-            </span>
-            <span className={styles.noticeLong}>
-              Local development build. Demo listings are fictional and cannot be
-              contacted; eligible suppliers use protected contact.
-            </span>
-          </p>
-        </div>
-      )}
       <Navigation allowPreviews={previewEnabled()} />
     </>
   );
@@ -135,7 +120,12 @@ export function SiteFooter() {
           or payments; trade takes place directly between buyers and suppliers.
         </p>
         <details className={styles.credits}>
-          <summary>Photography credits</summary>
+          <summary>Image credits</summary>
+          <p>
+            Images labelled “Concept visual” were created for Assam Tea Mandi
+            and do not show any listed supplier, premises or product.
+            Representative photographs are credited below.
+          </p>
           <ul>
             {Object.values(photoCredits).map((photo) => (
               <li key={photo.source}>

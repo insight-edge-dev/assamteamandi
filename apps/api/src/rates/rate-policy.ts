@@ -35,6 +35,15 @@ function rateDiscoveryEnabled(intentCreatedAt?: Date) {
   );
 }
 
+/**
+ * External reference prices follow the same environment gate as supplier
+ * rates: shown in development and test, in staging only with the explicit
+ * opt-in, and never in production until rates are approved for launch.
+ */
+export function referenceRatesEnabled() {
+  return rateDiscoveryEnabled();
+}
+
 export function publicRateWhere(
   now = new Date(),
   intentCreatedAt?: Date,

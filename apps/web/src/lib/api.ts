@@ -15,6 +15,8 @@ export type TeaPage = Schemas['TeaListDto'];
 export type PublicMedia = Schemas['PublicMediaDto'];
 export type WholesaleRate = Schemas['PublicRateDto'];
 export type WholesaleRatePage = Schemas['PublicRatePageDto'];
+export type ReferenceRatePage = Schemas['PublicReferenceRatePageDto'];
+export type ReferenceRate = ReferenceRatePage['items'][number];
 
 export function isProduction(): boolean {
   return (
@@ -87,6 +89,12 @@ export function getRates(query: URLSearchParams): Promise<WholesaleRatePage> {
   return get(`/rates?${query}`);
 }
 
+/** Published external reference prices (attributed, dated, never supplier quotes). */
+export function getReferenceRates(
+  query: URLSearchParams,
+): Promise<ReferenceRatePage> {
+  return get<ReferenceRatePage>(`/reference-rates?${query}`);
+}
 export const getRate = cache((id: string) =>
   get<WholesaleRate>(`/rates/${encodeURIComponent(id)}`),
 );

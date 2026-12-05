@@ -60,6 +60,10 @@ model AppUser {
   adminAccess         AdminAccess?
   adminGrantEvents    AdminGrantEvent[]
   selfHostedIdentity  SelfHostedUser?
+  createdReferenceRates ReferenceRate[] @relation("ReferenceRateCreator")
+  updatedReferenceRates ReferenceRate[] @relation("ReferenceRateUpdater")
+  referenceRateEvents   ReferenceRateEvent[]
+  referenceRateImports  ReferenceRateImport[]
 
   @@unique([issuer, providerSubject])
   @@unique([issuer, phoneE164])
@@ -378,6 +382,7 @@ model TeaType {
   products        TeaProduct[]
   specializations OrganizationTeaType[]
   wholesaleRates  WholesaleRate[]
+  referenceRates  ReferenceRate[]
 }
 
 model ProcessingMethod {
@@ -966,4 +971,83 @@ model OrganizationMedia {
 
   @@id([organizationId, mediaAssetId, purpose])
   @@index([mediaAssetId, organizationId])
+}
+
+// External wholesale reference prices, managed by administrators. Kept apart
+// from WholesaleRate: these are dated observations of a named third-party
+// source, never a listed supplier's quotation or Assam Tea Mandi stock.
+enum ReferenceRateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReferenceRateAction {
+  CREATED
+  IMPORTED
+  UPDATED
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+  RESTORED
+}
+
+model ReferenceRate {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importKey     String?              @unique @db.VarChar(200)
+  sourceName    String               @db.VarChar(160)
+  sourceUrl     String               @db.VarChar(1000)
+  lotCode       String?              @db.VarChar(60)
+  teaTypeId     String?              @db.Uuid
+  teaType       TeaType?             @relation(fields: [teaTypeId], references: [id], onDelete: Restrict)
+  gradeCode     String               @db.VarChar(30)
+  gradeName     String?              @db.VarChar(80)
+  priceInrPerKg Decimal              @db.Decimal(12, 2)
+  quantityKg    Decimal?             @db.Decimal(14, 3)
+  qualityNote   String?              @db.VarChar(80)
+  observedOn    DateTime             @db.Date
+  validFrom     DateTime             @db.Date
+  validUntil    DateTime             @db.Date
+  status        ReferenceRateStatus  @default(DRAFT)
+  editorialNote String?              @db.VarChar(1000)
+  lockVersion   Int                  @default(0)
+  publishedAt   DateTime?            @db.Timestamptz(3)
+  importId      String?              @db.Uuid
+  import        ReferenceRateImport? @relation(fields: [importId], references: [id], onDelete: Restrict)
+  createdById   String               @db.Uuid
+  createdBy     AppUser              @relation("ReferenceRateCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedById   String               @db.Uuid
+  updatedBy     AppUser              @relation("ReferenceRateUpdater", fields: [updatedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
+  events        ReferenceRateEvent[]
+
+  @@index([status, validUntil])
+  @@index([gradeCode])
+  @@index([importId])
+}
+
+model ReferenceRateEvent {
+  id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rateId    String              @db.Uuid
+  rate      ReferenceRate       @relation(fields: [rateId], references: [id], onDelete: Restrict)
+  action    ReferenceRateAction
+  actorId   String              @db.Uuid
+  actor     AppUser             @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  changes   Json?
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([rateId, createdAt])
+}
+
+model ReferenceRateImport {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  checksum     String          @unique @db.Char(64)
+  actorId      String          @db.Uuid
+  actor        AppUser         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  rowCount     Int
+  createdCount Int
+  skippedCount Int
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  rates        ReferenceRate[]
 }

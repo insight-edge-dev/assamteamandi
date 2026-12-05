@@ -10,7 +10,7 @@ import { photoCredits as photos } from './photo-credits';
  * 2. A licensed category photograph, when it accurately shows the class.
  *    Caption: "Category photo".
  * 3. A generated concept image (S78 owner-run pack, design/assets/s78/
- *    manifest.json). Caption: "Illustrative image". Never presented as a
+ *    manifest.json). Label: "Concept visual". Never presented as a
  *    supplier's product, premises or evidence.
  * 4. null: the caller renders a typographic grade panel.
  *
@@ -53,7 +53,7 @@ function concept(file: string, alt: string, caption: string): ClassImage {
     alt,
     caption,
     credit:
-      'Illustrative image generated for Assam Tea Mandi (S78). Not a supplier photograph.',
+      'Concept visual created for Assam Tea Mandi. Not a supplier photograph.',
     generated: true,
   };
 }
@@ -167,9 +167,13 @@ export function gradeCode(
   return grade.slug === 'whole-leaf' ? 'WL' : grade.name.toUpperCase();
 }
 
-/** Label shown on an image: licensed category photo or generated concept. */
+/**
+ * Discreet label shown on an image that is not the supplier's own: a licensed
+ * photograph of the kind of leaf, or a generated concept visual. Provenance
+ * stays in design/assets/s78/manifest.json and the footer credits.
+ */
 export function imageLabel(image: ClassImage) {
-  return image.generated ? 'Illustrative image' : 'Category photo';
+  return image.generated ? 'Concept visual' : 'Representative image';
 }
 
 /** Short description after the label, e.g. "CTC granules". */

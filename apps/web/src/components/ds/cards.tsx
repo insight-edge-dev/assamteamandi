@@ -75,9 +75,9 @@ export function Verification({
       </span>
     );
   return quiet ? (
-    <span className={styles.quietStatus}>Not verified</span>
+    <span className={styles.quietStatus}>Business not verified</span>
   ) : (
-    <span className={ds.badge}>Not verified</span>
+    <span className={ds.badge}>Business not verified</span>
   );
 }
 

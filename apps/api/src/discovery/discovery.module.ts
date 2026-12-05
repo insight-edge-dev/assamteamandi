@@ -7,6 +7,8 @@ import { MediaController } from './media.controller';
 import { StudioModule } from '../studio/studio.controller';
 import { PublicRateController } from '../rates/public-rate.controller';
 import { PublicRateService } from '../rates/public-rate.service';
+import { PublicReferenceRateController } from '../rates/public-reference-rate.controller';
+import { ReferenceRateService } from '../rates/reference-rate.service';
 import { PublicKnowledgeController } from './public-knowledge.controller';
 import { PublicKnowledgeService } from './public-knowledge.service';
 
@@ -17,9 +19,15 @@ import { PublicKnowledgeService } from './public-knowledge.service';
     TaxonomyController,
     MediaController,
     PublicRateController,
+    PublicReferenceRateController,
     PublicKnowledgeController,
   ],
-  providers: [DiscoveryService, PublicRateService, PublicKnowledgeService],
+  providers: [
+    DiscoveryService,
+    PublicRateService,
+    PublicKnowledgeService,
+    ReferenceRateService,
+  ],
   exports: [DiscoveryService],
 })
 export class DiscoveryModule {}

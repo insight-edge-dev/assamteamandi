@@ -493,18 +493,16 @@
 
 .riverStops {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin: 0;
-  padding: 0 0 0.5rem;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
 }
 
 .riverStops li {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .riverStop {
