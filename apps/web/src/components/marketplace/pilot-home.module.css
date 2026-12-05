@@ -267,10 +267,11 @@
   }
 }
 
+/* Transform only: text stays painted from the first frame, so the
+   largest text block is never held back from LCP by an opacity fade. */
 @keyframes h-rise {
   from {
-    opacity: 0;
-    transform: translateY(0.9rem);
+    transform: translateY(0.6rem);
   }
 }
 

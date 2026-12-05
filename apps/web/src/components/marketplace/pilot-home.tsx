@@ -1,5 +1,6 @@
 import '@fontsource-variable/fraunces/opsz.css';
-import Image, { getImageProps } from 'next/image';
+import Image from 'next/image';
+import { preload } from 'react-dom';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react/ssr';
 import { HeroSearch } from '../ds/hero-search';
@@ -153,23 +154,26 @@ export async function PilotHome() {
     }));
   const shelf = recent.items.slice(0, 8);
 
-  const heroCommon = {
-    alt: '',
-    sizes: '100vw',
-    quality: 72,
-    priority: true,
-  } as const;
-  const { props: heroWide } = getImageProps({
-    ...heroCommon,
-    src: photos.pluckers.src,
-    width: 1600,
-    height: 1040,
+  // S78: the hero uses pre-sized static derivatives (design/assets/s78/prep-images.cjs)
+  // instead of /_next/image, so the first request is a cached file and the
+  // phone crop is about 70 KB. The preload starts it before CSS and fonts.
+  const heroTallSet =
+    '/images/s78/hero-tall-520.webp 520w, /images/s78/hero-tall-780.webp 780w';
+  const heroWideSet =
+    '/images/s78/hero-wide-1100.webp 1100w, /images/s78/hero-wide-1600.webp 1600w';
+  preload('/images/s78/hero-tall-520.webp', {
+    as: 'image',
+    imageSrcSet: heroTallSet,
+    imageSizes: '40vw',
+    fetchPriority: 'high',
+    media: '(max-width: 47.99rem)',
   });
-  const { props: heroTall } = getImageProps({
-    ...heroCommon,
-    src: photos.pluckers.srcTall,
-    width: 780,
-    height: 900,
+  preload('/images/s78/hero-wide-1100.webp', {
+    as: 'image',
+    imageSrcSet: heroWideSet,
+    imageSizes: '100vw',
+    fetchPriority: 'high',
+    media: '(min-width: 48rem)',
   });
 
   return (
@@ -177,14 +181,26 @@ export async function PilotHome() {
       {/* 1 · Opening */}
       <section className={h.hero} aria-labelledby="home-title">
         <picture className={h.heroPhoto}>
-          {/* The tall crop is 780 px wide; a smaller sizes hint stops
-              3x phones requesting an upscaled 1200 px file. */}
+          {/* A smaller sizes hint keeps 2-3x phones on the 520 px crop; the
+              scrim and type sit over it, so the softness is not visible. */}
           <source
             media="(max-width: 47.99rem)"
-            srcSet={heroTall.srcSet}
-            sizes="66vw"
+            srcSet={heroTallSet}
+            sizes="40vw"
+            width={520}
+            height={600}
           />
-          <img {...heroWide} alt={photos.pluckers.alt} />
+          {}
+          <img
+            src="/images/s78/hero-wide-1100.webp"
+            srcSet={heroWideSet}
+            sizes="100vw"
+            width={1600}
+            height={1040}
+            alt={photos.pluckers.alt}
+            fetchPriority="high"
+            decoding="async"
+          />
         </picture>
         <div className={h.heroScrim} aria-hidden="true" />
         <div className={h.heroInner}>

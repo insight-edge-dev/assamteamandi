@@ -1,6 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { DiscoverySkeleton } from '../../components/ds/supplier-discovery';
 import { Directory } from '../../components/directory';
 import type { SearchParams } from '../../lib/api';
 
@@ -15,9 +13,9 @@ export default async function CompaniesPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  return (
-    <Suspense key={JSON.stringify(params)} fallback={<DiscoverySkeleton />}>
-      <Directory kind="companies" params={params} />
-    </Suspense>
-  );
+  // S78: no Suspense boundary here. A streamed boundary ships the results
+  // inside <div hidden> and swaps them in with JavaScript, so without
+  // JavaScript visitors saw only the skeleton. The listing is one fast API
+  // read; rendering it in the first response keeps the page complete.
+  return <Directory kind="companies" params={params} />;
 }

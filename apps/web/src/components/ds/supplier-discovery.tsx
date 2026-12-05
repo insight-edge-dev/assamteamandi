@@ -8,11 +8,43 @@ import {
   type Taxonomy,
 } from '../../lib/api';
 import { Unavailable } from '../ui';
-import { ProductCard, SupplierList, SupplierRow } from './cards';
-import { Discovery, type DiscoveryConfig } from './discovery';
-import styles from './discovery.module.css';
+import { CompareTray } from '../mk/compare';
+import {
+  MarketDiscovery,
+  type IndexEntry,
+  type MarketConfig,
+} from '../mk/market-discovery';
+import { GradeMark, SupplierRecord, TeaCard } from '../mk/records';
+import m from '../mk/market.module.css';
 
-export { DiscoverySkeleton } from './discovery';
+// S78: /companies and /teas render on the Marketplace kit (components/mk).
+// The S65 Discovery shell in ./discovery stays for learn and rates (Stage M2).
+
+/**
+ * Live counts for an index (districts, grades): one `limit=1` request per
+ * option with the other active filters kept. A failed count shows no number
+ * rather than a wrong one.
+ */
+async function countsFor(
+  options: { slug: string; name: string }[],
+  query: URLSearchParams,
+  key: string,
+  fetcher: (q: string) => Promise<{ total: number }>,
+): Promise<IndexEntry[]> {
+  return Promise.all(
+    options.map(async (option) => {
+      const q = new URLSearchParams(query);
+      for (const k of ['page', 'limit', 'sort']) q.delete(k);
+      q.set(key, option.slug);
+      q.set('limit', '1');
+      const count = await fetcher(q.toString()).then(
+        (r) => r.total,
+        () => null,
+      );
+      return { slug: option.slug, name: option.name, count };
+    }),
+  );
+}
 
 const verification = {
   title: 'Verification',
@@ -60,12 +92,13 @@ const companyKeys = [
   'limit',
 ];
 
-function companyConfig(taxonomy: Taxonomy): DiscoveryConfig {
+function companyConfig(taxonomy: Taxonomy): MarketConfig {
   return {
     path: '/companies',
     crumb: 'Companies',
+    kicker: 'Supplier directory',
     title: 'Tea suppliers',
-    lede: 'Manufacturers, estates and trade partners. Filter by what you buy, then contact suppliers directly.',
+    lede: 'Manufacturers, estates and traders across Assam. Filter by district, tea and processing, then open a profile to contact the supplier directly.',
     search: {
       id: 'company-search',
       label: 'Company name',
@@ -77,8 +110,8 @@ function companyConfig(taxonomy: Taxonomy): DiscoveryConfig {
       allLabel: 'All types',
       options: taxonomy.roles,
     },
+    // Region is the counted district index under the masthead.
     facets: [
-      { title: 'Region', name: 'region', options: taxonomy.regions },
       {
         title: 'Tea specialization',
         name: 'specialization',
@@ -119,22 +152,39 @@ export async function SupplierDiscovery({ params }: { params: SearchParams }) {
   );
   if (!result.data) return result.error;
   const [taxonomy, page] = result.data;
+  const districts = await countsFor(
+    taxonomy.regions,
+    query,
+    'region',
+    getCompanies,
+  );
+  const config: MarketConfig = {
+    ...companyConfig(taxonomy),
+    index: {
+      title: 'Browse by district',
+      name: 'region',
+      entries: districts.filter(
+        (d) => d.count !== 0 || query.get('region') === d.slug,
+      ),
+    },
+    note: 'Verification is a separate check from publication. Contact details open after you sign in.',
+  };
   return (
-    <Discovery
-      config={companyConfig(taxonomy)}
+    <MarketDiscovery
+      config={config}
       query={query}
       total={page.total}
       page={page.page}
       pages={page.pages}
     >
       {page.items.length ? (
-        <SupplierList label="Suppliers">
+        <ul className={m.records} aria-label="Suppliers">
           {page.items.map((company) => (
-            <SupplierRow key={company.id} company={company} />
+            <SupplierRecord key={company.id} company={company} />
           ))}
-        </SupplierList>
+        </ul>
       ) : null}
-    </Discovery>
+    </MarketDiscovery>
   );
 }
 
@@ -155,12 +205,13 @@ const teaKeys = [
 function teaConfig(
   taxonomy: Taxonomy,
   supplierName: string | undefined,
-): DiscoveryConfig {
+): MarketConfig {
   return {
     path: '/teas',
     crumb: 'Teas',
+    kicker: 'Tea catalog',
     title: 'Tea catalog',
-    lede: 'Compare grades, processing and origin. Every listing names the business that makes or supplies it.',
+    lede: 'Published teas from Assam suppliers. Compare grade, processing and origin side by side; every listing names the business behind it.',
     search: {
       id: 'tea-search',
       label: 'Tea or supplier name',
@@ -173,7 +224,6 @@ function teaConfig(
       options: taxonomy.teaTypes,
     },
     facets: [
-      { title: 'Grade', name: 'grade', options: taxonomy.grades },
       {
         title: 'Processing',
         name: 'processing',
@@ -212,21 +262,39 @@ export async function TeaDiscovery({ params }: { params: SearchParams }) {
     ? page.items.find((tea) => tea.supplier.slug === company)?.supplier
         .publicName
     : undefined;
+  const grades = await countsFor(taxonomy.grades, query, 'grade', getTeas);
+  const config: MarketConfig = {
+    ...teaConfig(taxonomy, supplierName),
+    index: {
+      title: 'Grade',
+      name: 'grade',
+      entries: grades,
+      mark: (slug, name) => (
+        <GradeMark
+          grade={{ slug, name }}
+          process={slug === 'whole-leaf' ? 'orthodox' : 'ctc'}
+          size="sm"
+        />
+      ),
+    },
+    note: 'Photographs marked “Category photo” show the kind of leaf, not the supplier’s own lot.',
+  };
   return (
-    <Discovery
-      config={teaConfig(taxonomy, supplierName)}
+    <MarketDiscovery
+      config={config}
       query={query}
       total={page.total}
       page={page.page}
       pages={page.pages}
+      after={<CompareTray />}
     >
       {page.items.length ? (
-        <div className={styles.productGrid}>
+        <ul className={m.teas} aria-label="Teas">
           {page.items.map((tea) => (
-            <ProductCard key={tea.id} tea={tea} heading="h2" />
+            <TeaCard key={tea.id} tea={tea} />
           ))}
-        </div>
+        </ul>
       ) : null}
-    </Discovery>
+    </MarketDiscovery>
   );
 }

@@ -1,0 +1,196 @@
+{
+  "stage": "S78 M1",
+  "script": "design/assets/s78/prep-images.cjs (sharp 0.35.5)",
+  "note": "All entries are crops of licensed photographs already credited in lib/photo-credits.ts. No generated images exist yet; see OWNER_IMAGE_PROMPTS.md.",
+  "assets": [
+    {
+      "file": "apps/web/public/images/s78/estate-dibrugarh-1200.webp",
+      "bytes": 145800,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/estate-dibrugarh-700.webp",
+      "bytes": 62320,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/estate-lakhimpur-1440.webp",
+      "bytes": 350786,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/estate-lakhimpur-800.webp",
+      "bytes": 103126,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/estate-river-1200.webp",
+      "bytes": 223424,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/estate-river-700.webp",
+      "bytes": 64726,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/hero-tall-520.webp",
+      "bytes": 70358,
+      "derivedFrom": "apps/web/public/images/marketplace/pluckers-wide/pluckers-tall.webp",
+      "creditKey": "lib/photo-credits.ts#pluckers",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Homepage hero (preloaded)"
+    },
+    {
+      "file": "apps/web/public/images/s78/hero-tall-780.webp",
+      "bytes": 179690,
+      "derivedFrom": "apps/web/public/images/marketplace/pluckers-wide/pluckers-tall.webp",
+      "creditKey": "lib/photo-credits.ts#pluckers",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Homepage hero (preloaded)"
+    },
+    {
+      "file": "apps/web/public/images/s78/hero-wide-1100.webp",
+      "bytes": 163642,
+      "derivedFrom": "apps/web/public/images/marketplace/pluckers-wide/pluckers-tall.webp",
+      "creditKey": "lib/photo-credits.ts#pluckers",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Homepage hero (preloaded)"
+    },
+    {
+      "file": "apps/web/public/images/s78/hero-wide-1600.webp",
+      "bytes": 377236,
+      "derivedFrom": "apps/web/public/images/marketplace/pluckers-wide/pluckers-tall.webp",
+      "creditKey": "lib/photo-credits.ts#pluckers",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Homepage hero (preloaded)"
+    },
+    {
+      "file": "apps/web/public/images/s78/plucker-800.webp",
+      "bytes": 52782,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Marketplace section image"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-bop-560.webp",
+      "bytes": 50470,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-bop-960.webp",
+      "bytes": 67594,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-bp-560.webp",
+      "bytes": 31082,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-bp-960.webp",
+      "bytes": 79134,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-dust-560.webp",
+      "bytes": 5366,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-ctc-dust-960.webp",
+      "bytes": 14966,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-orthodox-a-560.webp",
+      "bytes": 25310,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-orthodox-a-960.webp",
+      "bytes": 56464,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-orthodox-b-560.webp",
+      "bytes": 28542,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    },
+    {
+      "file": "apps/web/public/images/s78/tea-orthodox-b-960.webp",
+      "bytes": 68496,
+      "derivedFrom": "apps/web/public/images/marketplace/ctc-granules-macro.webp",
+      "creditKey": "lib/photo-credits.ts#granules",
+      "kind": "licensed photograph, resized/cropped",
+      "generated": false,
+      "usage": "Tea catalog card, captioned \"Category photo\" (shows the kind of leaf, not a supplier lot)"
+    }
+  ]
+}
