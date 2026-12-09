@@ -10,9 +10,36 @@ Update this file as Codex works. A phase is not Complete solely because code was
 | 03 Manufacturer Studio | S5 verified; S70 Gate 4 Studio redesign locally verified         | S5 media/domain architecture approved 27 Nov 2026     | S5 additive migration and restored backup preserve 8 demo companies/24 teas; Cloudinary live verification and admin review pending        |
 | 04 Admin + Trust       | S6 business verification locally tested; live acceptance pending | S1 through S6 authorized 28 Nov 2026                  | Verification cases, expiry and revocation tested locally. Private-evidence storage and malware-scanner staging acceptance remain pending. |
 | 05 Rates + Knowledge   | S1 through S5 locally verified. Staging acceptance blocked       | S1 through S5 authorized 28 Nov 2026                  | Authorized staging endpoints, isolated database, editorial identities, and approved staging media and content are pending.                |
-| 06 Launch QA           | Not started                                                      | Pending                                               | Not run                                                                                                                                   |
+| 06 Launch QA           | Not started; S80 audit defines prerequisites (S81–S85)           | Pending                                               | S80 baseline recorded in docs/94; production auth delivery, evidence path, hosting and legal pages block launch QA                        |
 
 ## Notes and blockers
+
+- S80, full platform recovery and audit, 9 December 2026. **Audit only; stopped for owner review. Next phase S81 (platform hardening) not started.** Development resumes on `s78/marketplace-first` (`eb65749`); the S79 Vercel presentation (`02db6a1`, worktree `../assamteamandi-s79`) stays separate, and none of its code is in S78. Plan and backlog: `docs/94_S80_FULL_PLATFORM_RECOVERY_AND_COMPLETION_PLAN.md`.
+  - **Recovered:** Docker Desktop was stopped and has been started. The local stack runs on API 4100, Marketplace 3100 (plus `/studio` and `/account`) and Admin 3101, against the existing demo database; nothing was reset or reprovisioned. Project DB `assam_tea_mandi` is on 19/20 migrations (`202612050001_reference_rates` pending, additive, not applied).
+  - **Baseline:**
+    - typecheck, contracts and builds pass;
+    - API unit 104/104;
+    - integration 86/102 in the full run, with all 16 failures being `beforeAll` 5 s timeouts; the 3 suites rerun alone pass 27/27;
+    - web browser 98/98;
+    - Admin 22 passed, 2 skipped;
+    - acceptance 2+2;
+    - repo-wide `pnpm lint` and `format:check` fail on vendored `.agents/` and `design/` files and on `packages/config/ui-theme.css`, so CI would fail; app-source lint passes.
+  - **P0 blockers:**
+    - The marketplace auth provider still defaults to Supabase.
+    - `liveDelivery()` works only in staging, so production has no email or SMS and admin and buyer sign-in fail closed.
+    - The JSK SMS contract is hardcoded `null` (DLT unverified).
+    - Private evidence, brochures and rates are staging-only, so no real supplier can be published in production.
+    - There is no production taxonomy initializer: only the demo seed creates regions and tea types, and it refuses production (Codex finding, confirmed).
+    - Hosting, domain naming (`assammandi.com` in decisions versus the live `assamteamandi.com`) and SMS provider are owner decisions.
+  - **Not implemented:**
+    - notifications;
+    - legal pages;
+    - Admin Users, Audit Logs and Settings (placeholders shown as "Later");
+    - contact analytics UI;
+    - buyer password, phone and email change and account deletion;
+    - Studio team invites;
+    - monitoring and scheduled backups.
+  - **Live domain:** `assamteamandi.com` still resolves to Vercel 216.198.79.1 and is public, noindexed, with references correctly shown as Expired. DNS was not changed.
 
 - S78 Stage M3.1, wholesale prices visible for the 7 December presentation, 6 December 2026. **Implemented and tested locally; awaiting owner review.** A typed ten-row Assam Tea Sellers snapshot (2–8 Dec 2026, ₹159–₹370/kg) is in `apps/api/src/rates/reference-rate-snapshot.ts`. The API serves it only when DEPLOYMENT_ENV and NODE_ENV are both `development` and no reference rate is published, flagged `snapshot: true`. It is never written to the database and steps aside once Admin publishes data. The homepage rate board now sits directly below the hero, and `/rates` shows all ten. Only ATS01 and ATS05 were verified independently; production reproduction rights are still unconfirmed. Rows expire after 8 December. Verified: API unit 104/104, integration 102/102, web API-mode 98/98, fixture 17 passed and 3 skipped, Admin 22 passed and 2 skipped, demo checks 111/111 at eight widths. Nothing pushed or deployed. Report: `docs/92_S78_M3_1_PRESENTATION_RATES.md`.
 - S78 Stage M3, presentation cleanup, wholesale reference board and Admin price management, 5–6 December 2026. **Implemented and tested locally; stopped for owner review. Source-row ingestion is blocked.** Development-facing text is gone from public routes. Generated images carry "Concept visual" and photographs "Representative image"; provenance stays in the manifest and footer credits. `/rates` gains an External Wholesale Reference Board, separate from the unchanged supplier quotes, with summary, filters, ₹ table, expiry and attribution. The homepage shows up to 10 persisted current references. Admin can add, edit, preview, publish, unpublish, archive and restore rates, import CSV (check, drafts, batch publish, duplicate protection) and view change history. One additive migration (decimal money, CHECK constraints, append-only audit trigger) passed an isolated check, then applied to the demo database after a `pg_dump` backup. **0 source rows imported**, because reproduction permission is not established. P6: compact phone header, unclipped district diagram, "Business (not) verified" labels, homepage demo-count note, no-JS `/rates`. Verified: API integration 101/101, unit 100/100, web API-mode 98/98, fixture 17 passed and 3 skipped, Admin 22 passed and 2 skipped, demo QA 110/110, 36 captures clean. Mobile LCP target still unmet; this machine measured slower in this run. Nothing pushed or deployed. D-11 stays Open; a scope note is in docs/11_DECISIONS.md. Report: `docs/91_S78_M3_EXECUTIVE_PRESENTATION_AND_RATES.md`.
