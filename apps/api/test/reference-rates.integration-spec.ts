@@ -172,7 +172,6 @@ describe('External wholesale reference rates', () => {
           items: [],
           total: 0,
           period: 'current',
-          snapshot: false,
           summary: { total: 0, minPrice: null, maxPrice: null },
         }),
       );
@@ -392,6 +391,48 @@ describe('External wholesale reference rates', () => {
     );
   });
 
+  it('accepts CSV imports up to exactly 300,000 characters without a body-size error', async () => {
+    const header =
+      'source_name,source_url,lot_code,tea_type,grade_code,grade_name,price_inr_per_kg,quantity_kg,quality_note,observed_on,valid_from,valid_until';
+    // Multi-byte text (Assamese) makes the JSON body far larger than the
+    // character count; the limit is characters, enforced by the DTO.
+    const sized = (chars: number) => {
+      const filler = `\n# ${'অসম চাহ '.repeat(40)}`;
+      let csv = header;
+      while (csv.length + filler.length <= chars) csv += filler;
+      return csv + 'x'.repeat(chars - csv.length);
+    };
+    for (const chars of [300_000, 299_999]) {
+      const csv = sized(chars);
+      expect(csv).toHaveLength(chars);
+      expect(Buffer.byteLength(JSON.stringify({ csv }))).toBeGreaterThan(
+        100 * 1024,
+      );
+      const response = await post('/imports', { csv, dryRun: true });
+      // Reaches the import service: a CSV verdict, never 413.
+      expect(response.status).not.toBe(413);
+      expect([200, 422]).toContain(response.status);
+      expect(response.body.error_code).not.toBe('PAYLOAD_TOO_LARGE');
+    }
+    const over = await post('/imports', {
+      csv: sized(300_001),
+      dryRun: true,
+    });
+    expect(over.status).toBe(422);
+    expect(over.body).toHaveProperty('error_code');
+    // Other routes keep the default 100 KB JSON limit.
+    const large = await post('', rate({ qualityNote: 'x'.repeat(150 * 1024) }));
+    expect(large.status).toBe(413);
+    expect(large.body.error_code).toBe('PAYLOAD_TOO_LARGE');
+    // Parser failures are structured client errors, never 500s.
+    const malformed = await api()
+      .post(root)
+      .set(auth())
+      .set('Content-Type', 'application/json')
+      .send('{"sourceName":');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error_code).toBe('BAD_REQUEST');
+  });
   it('validates CSV imports, skips duplicates and publishes a batch', async () => {
     const header =
       'source_name,source_url,lot_code,tea_type,grade_code,grade_name,price_inr_per_kg,quantity_kg,quality_note,observed_on,valid_from,valid_until';
@@ -515,53 +556,36 @@ describe('External wholesale reference rates', () => {
     await post('', rate({ lotCode: 'FX99' }), revoked).expect(403);
   });
 
-  it('serves the local presentation snapshot only in development and only until a record is published', async () => {
-    // Test environment: never the snapshot, even with nothing published.
+  it('serves only published records in every environment, with no built-in data', async () => {
     await db.referenceRate.updateMany({
       where: { status: 'PUBLISHED' },
       data: { status: 'ARCHIVED', publishedAt: null },
-    });
-    await publicList().expect(({ body }) => {
-      expect(body.snapshot).toBe(false);
-      expect(body.total).toBe(0);
     });
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
       DEPLOYMENT_ENV: process.env.DEPLOYMENT_ENV,
     };
-    process.env.NODE_ENV = 'development';
-    process.env.DEPLOYMENT_ENV = 'development';
     try {
-      const lots = async () => {
-        const [current, past] = await Promise.all([
-          publicList('?limit=100'),
-          publicList('?limit=100&period=past'),
-        ]);
-        return {
-          snapshot: current.body.snapshot as boolean,
-          lots: [...current.body.items, ...past.body.items].map(
-            (r: { lotCode: string }) => r.lotCode,
-          ),
-          sources: current.body.summary.sources.concat(
-            past.body.summary.sources,
-          ),
-        };
-      };
-      const before = await lots();
-      expect(before.snapshot).toBe(true);
-      expect(before.lots.filter((l) => l.startsWith('ATS'))).toHaveLength(10);
-      expect(before.sources[0]).toMatchObject({ name: 'Assam Tea Sellers' });
-      expect(
-        await db.referenceRate.count({ where: { status: 'PUBLISHED' } }),
-      ).toBe(0);
-
+      for (const environment of ['test', 'development'])
+        for (const period of ['', '&period=past']) {
+          process.env.NODE_ENV = environment;
+          process.env.DEPLOYMENT_ENV = environment;
+          await publicList(`?limit=100${period}`).expect(({ body }) => {
+            expect(body).not.toHaveProperty('snapshot');
+            expect(body.total).toBe(0);
+            expect(body.items).toEqual([]);
+            expect(body.summary.sources).toEqual([]);
+          });
+        }
       const { body } = await post('', rate({ lotCode: 'FX77' })).expect(201);
       await post(`/${body.id}/publish`, {
         lockVersion: await lock(body.id),
       }).expect(200);
-      const after = await lots();
-      expect(after.snapshot).toBe(false);
-      expect(after.lots).toEqual(['FX77']);
+      await publicList('?limit=100').expect(({ body: page }) => {
+        expect(page.items.map((r: { lotCode: string }) => r.lotCode)).toEqual([
+          'FX77',
+        ]);
+      });
     } finally {
       process.env.NODE_ENV = saved.NODE_ENV;
       process.env.DEPLOYMENT_ENV = saved.DEPLOYMENT_ENV;

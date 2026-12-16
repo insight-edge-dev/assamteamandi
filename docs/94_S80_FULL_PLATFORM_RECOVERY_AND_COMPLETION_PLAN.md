@@ -515,3 +515,28 @@ Claude checked the new findings against the repository:
 Not adopted: nothing was rejected outright. Codex's findings are static and unexecuted. Each must be reproduced by a failing test before it is fixed.
 
 Additional P2 task: **P2-MOB-01**, a native auth token contract (issue, renew, revoke) for Better Auth, with OpenAPI security schemes aligned (`configure-app.ts:36`).
+
+## S81 progress against this backlog (16 December 2026)
+
+Details and evidence: `docs/95_S81_CORE_PLATFORM_HARDENING.md`. "Done locally" means verified by automated tests on the disposable database and in browsers; nothing is production-verified.
+
+| Item       | Status after S81                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| P0-AUTH-01 | Done locally. Better Auth is the sole provider; Supabase code and dependencies removed; native token contract added.                      |
+| P0-AUTH-02 | Done locally (mock-verified). Production SMTP delivery, fail-closed configuration. Live delivery unverified (no credentials used).        |
+| P0-AUTH-03 | Foundation only. Production SMS stays unavailable until the provider contract, DLT IDs, template, sender ID and response codes exist.     |
+| P0-EVD-01  | Partial. Scanner readiness and verdicts hardened; production evidence still closed pending D-16 (storage vendor, Open).                   |
+| P0-OPS-01  | Partial. Domains decided and enforced; hosting and managed PostgreSQL still deferred.                                                     |
+| P0-OPS-02  | Done locally. Lint and format pass; the full integration suite passed twice consecutively in one run each (116/116).                      |
+| P0-TAX-01  | Done locally. `db:bootstrap-taxonomy` (dry run / confirmed).                                                                              |
+| P1-DB-01   | Done. Reference-rate migration applied with backup, rehearsal and fingerprints; two further additive S81 migrations applied the same way. |
+| P1-RATE-01 | Done. Snapshot removed; empty states kept.                                                                                                |
+| P1-RATE-02 | Open (D-11, D-12).                                                                                                                        |
+| P1-RATE-03 | Done locally. Route-scoped 2 MB body for CSV import; boundary tests; 413/400 instead of 500 elsewhere.                                    |
+| P1-MOD-01  | Partial. Audited quote takedown done; owner disable of a single contact channel not done.                                                 |
+| P1-MED-01  | Done locally. EXIF/GPS stripped on upload and on serve; verified independently with sharp on synthetic fixtures.                          |
+| P1-STU-06  | Done locally. Reproduced, then fixed with row lock and conditional update.                                                                |
+| P1-CON-02  | Done locally. Per-tab continuation across sign-in (API and Chromium/WebKit tests).                                                        |
+| P1-OPS-05  | Done locally. `auth:prune-expired` command; scheduling deferred with hosting.                                                             |
+| P1-CNT-02  | Done locally. Byline from the stored revision author.                                                                                     |
+| Others     | Unchanged by S81.                                                                                                                         |

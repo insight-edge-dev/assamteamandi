@@ -185,11 +185,6 @@ export class PublicReferenceRatePageDto extends PageDto {
     description: 'Calendar day used (Asia/Kolkata)',
   })
   today!: string;
-  @ApiProperty({
-    description:
-      'True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production.',
-  })
-  snapshot!: boolean;
   @ApiProperty({ type: [PublicReferenceRateDto] })
   items!: PublicReferenceRateDto[];
   @ApiProperty({ type: ReferenceSummaryDto }) summary!: ReferenceSummaryDto;
@@ -327,14 +322,23 @@ export class ReferenceRateTransitionDto {
   @ApiProperty() @IsInt() @Min(0) lockVersion!: number;
 }
 
+/** Reference CSV import limit, in characters (UTF-16 code units). */
+export const referenceCsvMaxChars = 300_000;
+/**
+ * JSON body limit for the import route. JSON escaping and multi-byte UTF-8
+ * can enlarge a 300,000-character CSV; this bound still lets the DTO, not the
+ * body parser, decide, so the client sees a validation error, never a 413.
+ */
+export const referenceImportBodyLimit = '2mb';
+
 export class ReferenceImportDto {
   @ApiProperty({
-    maxLength: 300000,
-    description: 'UTF-8 CSV with a header row',
+    maxLength: referenceCsvMaxChars,
+    description: 'UTF-8 CSV with a header row; at most 300,000 characters',
   })
   @IsString()
   @MinLength(1)
-  @MaxLength(300000)
+  @MaxLength(referenceCsvMaxChars)
   csv!: string;
 
   @ApiProperty({ description: 'Validate and preview without saving' })

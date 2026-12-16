@@ -18,10 +18,6 @@ import {
   rateCalendarDay,
   referenceRatesEnabled,
 } from './rate-policy';
-import {
-  referenceSnapshotEnabled,
-  snapshotPage,
-} from './reference-rate-snapshot';
 
 /*
  * External wholesale reference prices. Administrators record dated,
@@ -466,7 +462,6 @@ export class ReferenceRateService {
       pages: 0,
       period: query.period,
       today,
-      snapshot: false,
       items: [],
       summary: {
         total: 0,
@@ -481,15 +476,6 @@ export class ReferenceRateService {
       },
     };
     if (!referenceRatesEnabled()) return empty;
-    // Local development only: until any record has been published, serve the
-    // presentation snapshot through the same filters (see the module notes).
-    if (
-      referenceSnapshotEnabled() &&
-      (await this.db.referenceRate.count({
-        where: { status: 'PUBLISHED' },
-      })) === 0
-    )
-      return snapshotPage(query, today);
     const period: Prisma.ReferenceRateWhereInput =
       query.period === 'past'
         ? { status: 'PUBLISHED', validUntil: { lt: day } }
@@ -589,7 +575,6 @@ export class ReferenceRateService {
       pages: Math.ceil(total / query.limit),
       period: query.period,
       today,
-      snapshot: false,
       items: rows.map((row) => this.publicItem(row, today)),
       summary: {
         total: aggregate._count._all,

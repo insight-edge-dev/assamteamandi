@@ -972,6 +972,12 @@
     min-width: 17rem;
   }
 
+  /* The empty notice sits in the auto column; cap it so its text wraps
+     instead of squeezing the heading column. */
+  .homeEmpty {
+    max-width: 32rem;
+  }
+
   .homeList,
   .homeFoot {
     grid-column: 1 / -1;

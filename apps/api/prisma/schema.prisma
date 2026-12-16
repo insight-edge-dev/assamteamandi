@@ -50,6 +50,7 @@ model AppUser {
   reviewedProducts        ProductReview[] @relation("ProductReviewReviewer")
   submittedRateReviews    RateReview[]    @relation("RateReviewSubmitter")
   reviewedRates           RateReview[]    @relation("RateReviewReviewer")
+  rateTakedowns           WholesaleRateTakedown[] @relation("RateTakedownActor")
   authoredKnowledge       KnowledgeRevision[] @relation("KnowledgeAuthor")
   submittedKnowledge      KnowledgeRevision[] @relation("KnowledgeSubmitter")
   reviewedKnowledge       KnowledgeRevision[] @relation("KnowledgeReviewer")
@@ -150,6 +151,17 @@ model SelfHostedPhoneQuota {
   sends         Int
 
   @@index([sentAt])
+}
+
+// Failed sign-in attempts per account (HMAC of the email), shared by web login
+// and native token issuance. Holds no address, password or token.
+model AuthAttemptQuota {
+  bucket      String   @id @db.VarChar(64)
+  windowStart DateTime @db.Timestamptz(3)
+  failures    Int
+  updatedAt   DateTime @db.Timestamptz(3)
+
+  @@index([updatedAt])
 }
 
 // Granted only through a trusted operator action; never inferred from signup or organization membership.
@@ -734,11 +746,27 @@ model WholesaleRate {
   updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
   contactIntents   ContactIntent[]
   reviews          RateReview[]
+  takedowns        WholesaleRateTakedown[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt, id])
   @@index([productId, organizationId])
   @@index([status, validUntil])
+}
+
+// Admin removal of a published supplier quote (S81). Append-only audit record.
+model WholesaleRateTakedown {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @db.Uuid
+  rateId         String        @db.Uuid
+  rate           WholesaleRate @relation(fields: [rateId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  actorId        String        @db.Uuid
+  actor          AppUser       @relation("RateTakedownActor", fields: [actorId], references: [id], onDelete: Restrict)
+  reason         String        @db.VarChar(2000)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([rateId, createdAt])
+  @@index([organizationId, createdAt])
 }
 
 model RateReview {

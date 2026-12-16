@@ -8,6 +8,22 @@ export const emailSchema = z
   .max(254)
   .transform((value) => value.trim().toLowerCase());
 export const phoneSchema = z.string().regex(/^\+[1-9]\d{1,14}$/);
+/**
+ * Normalizes typed phone input to E.164 before validation. Indian forms are
+ * accepted without the country code: 98765 43210, 098765-43210, 91 98765 43210,
+ * 0091 98765 43210 and +91 0 98765 43210 all become +919876543210. Other
+ * countries must already include their leading + and country code.
+ */
+export function normalizePhoneInput(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const compact = value.trim().replace(/[\s().-]/g, '');
+  const indian = /^(?:\+91|0091|91)?0?([6-9]\d{9})$/.exec(compact);
+  if (indian && (compact.startsWith('+91') || !compact.startsWith('+')))
+    return `+91${indian[1]}`;
+  return compact;
+}
+/** E.164 phone; a +91 number must be a valid Indian mobile. */
+export const phoneInputPattern = /^(?:\+91[6-9]\d{9}|\+(?!91)[1-9]\d{1,14})$/;
 export function normalizedProviderPhone(value: string): string {
   return phoneSchema.parse(value.startsWith('+') ? value : `+${value}`);
 }
@@ -45,13 +61,4 @@ export function requireVerifiedIdentity(user: ProviderUser) {
     emailVerifiedAt: new Date(user.email_confirmed_at!),
     phoneVerifiedAt: new Date(user.phone_confirmed_at!),
   };
-}
-
-/** Local reservations cannot prove uniqueness in Supabase's pending phone_change column. */
-export function requireSafeProviderPhoneChange(): never {
-  throw new ApiProblem(
-    'PHONE_VERIFICATION_SAFETY_REQUIRED',
-    'Phone verification is not connected yet. Your account has not been marked verified.',
-    503,
-  );
 }

@@ -16,8 +16,15 @@ import {
   publicProductWhere,
 } from './public-policy';
 import { MediaStorageRouter } from '../studio/media.storage';
+import { servablePublicImage } from '../studio/image-metadata';
 import { brochureRelease } from '../studio/brochure-policy';
 import { PrivateEvidenceStore } from '../studio/private-evidence.store';
+
+function publicImage(id: string, mimeType: string, bytes: Buffer): Buffer {
+  const servable = servablePublicImage(id, mimeType, bytes);
+  if (!servable) throw new NotFoundException();
+  return servable;
+}
 
 @ApiTags('Public media')
 @Controller('media')
@@ -80,10 +87,14 @@ export class MediaController {
       const bytes =
         asset.mimeType === 'application/pdf'
           ? (await this.storage.readVerified(asset)).bytes
-          : await this.storage.read(
-              asset.provider,
-              asset.storageKey,
+          : publicImage(
+              asset.id,
               asset.mimeType,
+              await this.storage.read(
+                asset.provider,
+                asset.storageKey,
+                asset.mimeType,
+              ),
             );
       if (
         asset.mimeType === 'application/pdf' &&

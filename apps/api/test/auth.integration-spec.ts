@@ -5,16 +5,17 @@ import { resolve } from 'node:path';
 import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
+import { resetRouteThrottles } from './support/route-throttles';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
+import { MarketplaceAuth } from '../src/auth/self-hosted/marketplace-auth';
+import { createSelfHostedAuth } from '../src/auth/self-hosted/self-hosted-auth';
 import {
-  AuthProvider,
-  type ProviderTokens,
-  type ProviderUser,
-} from '../src/auth/provider';
-import { JwtVerifier, verifyUserJwt } from '../src/auth/jwt-verifier';
+  createMarketplaceIdentity,
+  installMarketplaceDelivery,
+  type CapturedDelivery,
+} from './support/marketplace-identity';
 import { DatabaseService } from '../src/database/database.module';
-import { ApiProblem } from '../src/common/api-problem';
 import { AuthSessions } from '../src/auth/auth-sessions';
 import { TokenVault } from '../src/auth/token-vault';
 import { seedDemo } from '../prisma/demo';
@@ -32,24 +33,19 @@ class AuthTestModule {}
 describe('identity/session HTTP security (isolated provider fixtures)', () => {
   let app: INestApplication;
   let db: DatabaseService;
-  let provider: AuthProvider;
-  const issuer = 'https://auth-fixture.example.invalid/auth/v1';
-  const subjectA = randomUUID();
-  const subjectB = randomUUID();
-  const user = (id: string, second = false): ProviderUser => ({
-    id,
-    email: second ? 'user-b@example.invalid' : 'user-a@example.invalid',
-    phone: second ? '12025550111' : '12025550110',
-    email_confirmed_at: '2026-01-01T00:00:00Z',
-    phone_confirmed_at: '2026-01-01T00:00:00Z',
-    user_metadata: { full_name: 'Synthetic Account User' },
-  });
-  const tokens = (subject: string): ProviderTokens => ({
-    subject,
-    accessToken: `fixture.${subject}.access`,
-    refreshToken: `private-refresh-${subject}`,
-    expiresAt: Math.floor(Date.now() / 1000) + 600,
-  });
+  let delivery: CapturedDelivery;
+  // Real Better Auth identities (S81): no provider mocks remain.
+  const issuer = 'urn:assam-tea-mandi:marketplace';
+  // Every marketplace identity shares this issuer, including those created
+  // by other suites in the same disposable database. Suites run in band, so
+  // cleanup is limited to users created after this suite started.
+  const suiteStartedAt = new Date(0);
+  const ours = { issuer, createdAt: { gte: suiteStartedAt } };
+  const fixturePassword = 'synthetic-test-password';
+  let subjectA = '';
+  let subjectB = '';
+  const bearer = new Map<string, string>();
+  const tokens = (subject: string) => ({ accessToken: bearer.get(subject)! });
   const saved = { ...process.env };
   let companySlug: string;
   let companyId: string;
@@ -63,44 +59,29 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       throw new Error('Isolated database required');
     process.env.AUTH_SESSION_SECRET = randomBytes(32).toString('hex');
     process.env.AUTH_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
-    process.env.SUPABASE_URL = 'https://auth-fixture.example.invalid';
-    process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_fixture';
     process.env.WEB_BASE_URL = 'http://localhost:3000';
     app = await NestFactory.create(AuthTestModule, { logger: false });
     configureApp(app, 'http://localhost:3000');
-    provider = app.get(AuthProvider);
-    jest
-      .spyOn(provider, 'signIn')
-      .mockImplementation(async (email) =>
-        tokens(email.startsWith('user-b') ? subjectB : subjectA),
-      );
-    jest.spyOn(provider, 'getUser').mockImplementation(async (token) => {
-      if (token === tokens(subjectA).accessToken) return user(subjectA);
-      if (token === tokens(subjectB).accessToken) return user(subjectB, true);
-      throw new ApiProblem('AUTH_REQUIRED', 'Sign in again.', 401);
-    });
-    jest.spyOn(provider, 'signOut').mockResolvedValue();
-    jest
-      .spyOn(provider, 'refresh')
-      .mockImplementation(async (refresh) =>
-        tokens(refresh.endsWith(subjectB) ? subjectB : subjectA),
-      );
-    jest
-      .spyOn(app.get(JwtVerifier), 'verify')
-      .mockImplementation(async (token) => {
-        if (
-          ![
-            tokens(subjectA).accessToken,
-            tokens(subjectB).accessToken,
-          ].includes(token)
-        )
-          throw new ApiProblem('AUTH_REQUIRED', 'Sign in again.', 401);
-        return {
-          subject: token.includes(subjectA) ? subjectA : subjectB,
-          issuer,
-        };
-      });
     await app.init();
+    delivery = installMarketplaceDelivery(app).delivery;
+    // Take the cutoff from the database clock, which stamps createdAt.
+    const [clock] = await app.get(DatabaseService).client.$queryRaw<
+      { now: Date }[]
+    >`SELECT now() AS now`;
+    suiteStartedAt.setTime(clock!.now.getTime());
+    for (const [index, email] of [
+      'user-a@example.invalid',
+      'user-b@example.invalid',
+    ].entries()) {
+      const identity = await createMarketplaceIdentity(app, delivery, {
+        email,
+        phone: index ? '+12025550111' : '+12025550110',
+        password: fixturePassword,
+      });
+      if (index) subjectB = identity.identityId;
+      else subjectA = identity.identityId;
+      bearer.set(identity.identityId, identity.token);
+    }
     db = app.get(DatabaseService);
     await seedDemo(db.client);
     const demo = await db.client.organization.findFirstOrThrow({
@@ -155,9 +136,13 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       },
     });
   });
+  // Route throttles are per-minute windows; without a reset, whether a test
+  // sees 429 would depend on how many requests earlier tests made. The
+  // per-account sign-in quota is stored in the database and is unaffected.
+  beforeEach(() => resetRouteThrottles(app));
   afterAll(async () => {
     const owned = await db.client.organizationMembership.findMany({
-      where: { user: { issuer } },
+      where: { user: ours },
       select: { organizationId: true },
     });
     const ownedIds = owned.map((item) => item.organizationId);
@@ -231,6 +216,9 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     await db.client.organization.deleteMany({
       where: { id: { in: ownedIds } },
     });
+    // Contact rows are cleared wholesale: suites run in band, so anything
+    // else here is a finished suite's leftover, and ContactChannel has no
+    // timestamp to scope by without breaking intent foreign keys.
     await db.client.cTAEvent.deleteMany();
     await db.client.contactIntent.deleteMany();
     await db.client.contactChannel.deleteMany();
@@ -244,8 +232,32 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       where: { organizationId: companyId },
     });
     await db.client.organization.deleteMany({ where: { id: companyId } });
-    await db.client.adminAccess.deleteMany({ where: { user: { issuer } } });
-    await db.client.appUser.deleteMany({ where: { issuer } });
+    await db.client.adminAccess.deleteMany({ where: { user: ours } });
+    // Only identities this suite created (other suites use the same domain).
+    const identities = await db.client.selfHostedUser.findMany({
+      where: {
+        email: { endsWith: '@example.invalid' },
+        createdAt: { gte: suiteStartedAt },
+      },
+      select: { id: true, appUserId: true },
+    });
+    const identityIds = identities.map((item) => item.id);
+    await db.client.authCredential.deleteMany({
+      where: { providerSubject: { in: identityIds } },
+    });
+    await db.client.selfHostedSession.deleteMany({
+      where: { userId: { in: identityIds } },
+    });
+    await db.client.selfHostedAccount.deleteMany({
+      where: { userId: { in: identityIds } },
+    });
+    await db.client.selfHostedPhoneChallenge.deleteMany({
+      where: { userId: { in: identityIds } },
+    });
+    await db.client.selfHostedUser.deleteMany({
+      where: { id: { in: identityIds } },
+    });
+    await db.client.appUser.deleteMany({ where: ours });
     await app.close();
     jest.restoreAllMocks();
     for (const key of Object.keys(process.env))
@@ -264,7 +276,7 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       .post('/v1/auth/login')
       .set('Origin', 'http://localhost:3000')
       .set('x-csrf-token', csrfToken)
-      .send({ email, password: 'synthetic-test-password' });
+      .send({ email, password: fixturePassword });
     if (response.status !== 200)
       throw new Error(
         `Fixture login failed: ${response.status} ${JSON.stringify(response.body)}`,
@@ -660,6 +672,77 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     ).toBe(false);
   });
 
+  it('never lets a classification save undo a submission that commits first', async () => {
+    const server = app.getHttpServer();
+    const authorization = `Bearer ${tokens(subjectA).accessToken}`;
+    const region = await db.client.region.findFirstOrThrow({
+      where: { isActive: true, countryCode: 'IN' },
+    });
+    const account = await db.client.appUser.findFirstOrThrow({
+      where: { issuer, providerSubject: subjectA },
+    });
+    await db.client.professionalProfile.upsert({
+      where: { userId: account.id },
+      create: { userId: account.id, purpose: 'SOURCING' },
+      update: {},
+    });
+    const created = await request(server)
+      .post('/v1/studio/organizations')
+      .set('Authorization', authorization)
+      .send({
+        publicName: 'Synthetic Race Business',
+        legalName: 'Synthetic Race Legal Name',
+        city: 'Jorhat',
+        regionId: region.id,
+        countryCode: 'IN',
+      });
+    expect(created.body).toMatchObject({ status: 'DRAFT' });
+    const id = created.body.id as string;
+    const [role, method, tea] = await Promise.all([
+      db.client.businessRole.findFirstOrThrow({ where: { isActive: true } }),
+      db.client.processingMethod.findFirstOrThrow({
+        where: { isActive: true },
+      }),
+      db.client.teaType.findFirstOrThrow({ where: { isActive: true } }),
+    ]);
+    // A concurrent submission: its status change is written but not committed.
+    const { Client } = await import('pg');
+    const submission = new Client({
+      connectionString: process.env.TEST_DATABASE_URL,
+    });
+    await submission.connect();
+    try {
+      await submission.query('BEGIN');
+      await submission.query(
+        `UPDATE "Organization" SET status = 'IN_REVIEW' WHERE id = $1`,
+        [id],
+      );
+      const save = request(server)
+        .put(`/v1/studio/organizations/${id}/classifications`)
+        .set('Authorization', authorization)
+        .send({
+          roleIds: [role.id],
+          teaTypeIds: [tea.id],
+          processingMethodIds: [method.id],
+        })
+        .then((response) => response);
+      // Let the save reach the database and wait on the row.
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      await submission.query('COMMIT');
+      const response = await save;
+      expect(response.status).toBe(409);
+      expect(response.body.error_code).toBe('PUBLICATION_LOCKED');
+    } finally {
+      await submission.end();
+    }
+    const after = await db.client.organization.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(after.status).toBe('IN_REVIEW');
+    expect(
+      await db.client.organizationRole.count({ where: { organizationId: id } }),
+    ).toBe(0);
+  });
   it('stores owner evidence privately and submits an isolated business without publishing it', async () => {
     const region = await db.client.region.findFirstOrThrow({
       where: { isActive: true, countryCode: 'IN' },
@@ -1251,7 +1334,7 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     ).toBe(200);
   });
   it('requires same-origin CSRF before credentials reach the provider', async () => {
-    const before = jest.mocked(provider.signIn).mock.calls.length;
+    const signIn = jest.spyOn(app.get(MarketplaceAuth), 'signIn');
     expect(
       (
         await request(app.getHttpServer()).post('/v1/auth/login').send({
@@ -1274,7 +1357,8 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
           })
       ).status,
     ).toBe(403);
-    expect(jest.mocked(provider.signIn).mock.calls.length).toBe(before);
+    expect(signIn).not.toHaveBeenCalled();
+    signIn.mockRestore();
     expect(
       (
         await request(app.getHttpServer())
@@ -1287,7 +1371,7 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       ).status,
     ).toBe(403);
   });
-  it('rotates the opaque cookie, encrypts refresh tokens and never returns provider credentials', async () => {
+  it('rotates the opaque cookie, encrypts the relay token and never returns provider credentials', async () => {
     const agent = request.agent(app.getHttpServer());
     const first = await agent.get('/v1/auth/csrf');
     const result = await login(agent);
@@ -1297,7 +1381,8 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     );
     expect(result.headers['set-cookie']![0]).toContain('HttpOnly');
     expect(result.headers['set-cookie']![0]).toContain('SameSite=Lax');
-    expect(JSON.stringify(result.body)).not.toContain('private-refresh');
+    const body = JSON.stringify(result.body);
+    expect(body).not.toMatch(/accessToken|token"/i);
     expect(result.headers['cache-control']).toBe('no-store');
     const stored = await db.client.authCredential.findMany({
       where: { providerSubject: subjectA },
@@ -1307,7 +1392,7 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       stored.every(
         (row) =>
           row.encryptedTokens.startsWith('v1.') &&
-          !row.encryptedTokens.includes('private-refresh'),
+          !row.encryptedTokens.includes('better-auth'),
       ),
     ).toBe(true);
     const me = await agent.get('/v1/me');
@@ -1380,14 +1465,9 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     });
     expect((await agent.get('/v1/me')).status).toBe(401);
   });
-  it('serializes refresh for simultaneous requests without overwriting rotating credentials', async () => {
+  it('fails closed when the sealed relay token is near expiry instead of refreshing', async () => {
     const agent = request.agent(app.getHttpServer());
     await login(agent);
-    await db.client.authCredential.updateMany({
-      where: { providerSubject: subjectA },
-      data: { accessExpiresAt: new Date(0) },
-    });
-    // Expiration scheduling is derived from the encrypted provider expiresAt value.
     const credentials = await db.client.authCredential.findFirstOrThrow({
       where: { providerSubject: subjectA },
       orderBy: { authenticatedAt: 'desc' },
@@ -1395,56 +1475,29 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     const vault = new TokenVault(
       Buffer.from(process.env.AUTH_TOKEN_ENCRYPTION_KEY!, 'base64'),
     );
+    const sealed = JSON.parse(
+      vault.open(credentials.encryptedTokens, credentials.sessionId),
+    ) as Record<string, unknown>;
     await db.client.authCredential.update({
       where: { sessionId: credentials.sessionId },
       data: {
         encryptedTokens: vault.seal(
-          JSON.stringify({ ...tokens(subjectA), expiresAt: 0 }),
+          JSON.stringify({ ...sealed, expiresAt: 0 }),
           credentials.sessionId,
         ),
       },
     });
-    const before = jest.mocked(provider.refresh).mock.calls.length;
     const responses = await Promise.all([
       agent.get('/v1/me'),
       agent.get('/v1/me'),
     ]);
-    expect(responses.map((response) => response.status)).toEqual([200, 200]);
-    expect(jest.mocked(provider.refresh).mock.calls.length - before).toBe(1);
-  });
-  it('blocks duplicate-pending-phone verification before reaching Supabase mutation APIs', async () => {
-    const agent = request.agent(app.getHttpServer());
-    await login(agent);
-    const unsafe = jest
-      .spyOn(provider as unknown as { client: () => unknown }, 'client')
-      .mockImplementation(() => {
-        throw new Error('Unsafe provider-side mutation reached');
-      });
-    try {
-      for (const path of ['request', 'verify']) {
-        const result = await agent
-          .post(`/v1/auth/phone/${path}`)
-          .set('Origin', 'http://localhost:3000')
-          .set('x-csrf-token', await csrf(agent))
-          .send({
-            phone: '+12025550112',
-            ...(path === 'verify' ? { code: '000000' } : {}),
-          });
-        expect(result.status).toBe(503);
-        expect(result.body.error_code).toBe(
-          'PHONE_VERIFICATION_SAFETY_REQUIRED',
-        );
-      }
-      expect(unsafe).not.toHaveBeenCalled();
-    } finally {
-      unsafe.mockRestore();
-    }
+    expect(responses.map((response) => response.status)).toEqual([401, 401]);
   });
   it('destroys the local session even when provider signout is unavailable', async () => {
     const agent = request.agent(app.getHttpServer());
     await login(agent);
-    jest
-      .mocked(provider.signOut)
+    const signOut = jest
+      .spyOn(app.get(MarketplaceAuth), 'signOut')
       .mockRejectedValueOnce(new Error('Provider outage'));
     const result = await agent
       .post('/v1/auth/logout')
@@ -1452,6 +1505,8 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       .set('x-csrf-token', await csrf(agent))
       .send({});
     expect(result.status).toBe(200);
+    expect(signOut).toHaveBeenCalledTimes(1);
+    signOut.mockRestore();
     expect((await agent.get('/v1/me')).status).toBe(401);
   });
   it('rejects bearer credentials combined with an ambient web cookie', async () => {
@@ -1505,6 +1560,41 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       .set('x-csrf-token', token)
       .send({});
   };
+  it('keeps every tab selection in one browser and binds them all at sign-in', async () => {
+    const agent = request.agent(app.getHttpServer());
+    // Two tabs share the browser session; each picks its own selection.
+    const first = await createIntent(agent);
+    const second = await createIntent(agent, { productId: undefined });
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const ids = [first.body.id as string, second.body.id as string];
+    expect((await agent.get('/v1/auth/context')).body).toMatchObject({
+      intentId: ids[1],
+      intentIds: ids,
+    });
+    await login(agent);
+    const context = (await agent.get('/v1/auth/context')).body;
+    expect(context.intentIds).toEqual(ids);
+    for (const id of ids) {
+      expect(
+        (await db.client.contactIntent.findUniqueOrThrow({ where: { id } }))
+          .ownerSubject,
+      ).toBe(subjectA);
+      // Each tab can continue its own selection after sign-in.
+      expect((await agent.get(`/v1/contact/intents/${id}`)).status).toBe(200);
+    }
+    // Cancelling one removes only that selection.
+    expect((await intentAction(agent, ids[0]!, 'cancel')).status).toBe(200);
+    expect((await agent.get('/v1/auth/context')).body.intentIds).toEqual([
+      ids[1],
+    ]);
+    // Another browser never sees these selections.
+    const stranger = request.agent(app.getHttpServer());
+    expect((await stranger.get('/v1/auth/context')).body.intentIds).toEqual([]);
+    expect((await stranger.get(`/v1/contact/intents/${ids[1]}`)).status).toBe(
+      404,
+    );
+  });
   it('preserves exact private contact context through rotation; gates purpose and resolves one idempotent click', async () => {
     const options = await request(app.getHttpServer()).get(
       `/v1/companies/${companySlug}/contact-options`,
@@ -1664,12 +1754,26 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     await login(agent);
     const created = await createIntent(agent);
     await intentAction(agent, created.body.id, 'claim');
-    jest.mocked(provider.getUser).mockResolvedValueOnce({
-      ...user(subjectA),
-      phone_confirmed_at: undefined,
-      user_metadata: { phone_verified: true },
+    // The authoritative identity loses phone verification after the claim.
+    const verifiedAt = (
+      await db.client.selfHostedUser.findUniqueOrThrow({
+        where: { id: subjectA },
+      })
+    ).phoneVerifiedAt;
+    await db.client.selfHostedUser.update({
+      where: { id: subjectA },
+      data: { phoneVerifiedAt: null },
     });
-    const response = await intentAction(agent, created.body.id, 'resolve');
+    const response = await intentAction(
+      agent,
+      created.body.id,
+      'resolve',
+    ).finally(() =>
+      db.client.selfHostedUser.update({
+        where: { id: subjectA },
+        data: { phoneVerifiedAt: verifiedAt },
+      }),
+    );
     expect(response.status).toBe(403);
     expect(response.body.error_code).toBe('PHONE_VERIFICATION_REQUIRED');
     expect(response.body.destination).toBeUndefined();
@@ -1677,19 +1781,395 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       await db.client.cTAEvent.count({ where: { intentId: created.body.id } }),
     ).toBe(0);
   });
-  it('binds recovery to this browser and revokes all local sessions after provider-confirmed reset', async () => {
+  it('issues native bearer tokens only to cookie-less clients and revokes them per device', async () => {
+    const server = app.getHttpServer();
+    const credentials = {
+      email: 'user-a@example.invalid',
+      password: fixturePassword,
+    };
+    expect(
+      (
+        await request(server)
+          .post('/v1/auth/token')
+          .send({ ...credentials, password: 'not the fixture password' })
+      ).status,
+    ).toBeGreaterThanOrEqual(400);
+    // A browser with the web session cookie cannot mint a bearer token.
+    const browser = request.agent(server);
+    const csrfToken = await csrf(browser);
+    const withCookie = await browser
+      .post('/v1/auth/token')
+      .set('Origin', 'http://localhost:3000')
+      .set('x-csrf-token', csrfToken)
+      .send(credentials);
+    expect(withCookie.status).toBe(400);
+    expect(withCookie.body.accessToken).toBeUndefined();
+    const issued = await request(server)
+      .post('/v1/auth/token')
+      .send(credentials)
+      .expect(200);
+    expect(issued.headers['cache-control']).toBe('no-store');
+    expect(issued.headers['set-cookie']).toBeUndefined();
+    expect(issued.body.tokenType).toBe('Bearer');
+    expect(Date.parse(issued.body.expiresAt)).toBeGreaterThan(Date.now());
+    const authorization = `Bearer ${issued.body.accessToken as string}`;
+    const me = await request(server)
+      .get('/v1/me')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(me.body.phoneVerified).toBe(true);
+    // The native session is separate from other devices of the same account.
+    const second = await request(server)
+      .post('/v1/auth/token')
+      .send(credentials)
+      .expect(200);
+    // Bearer-only mutations need no CSRF token (no ambient cookie exists).
+    await request(server)
+      .post('/v1/contact/mobile-intents')
+      .set('Authorization', authorization)
+      .send({ companySlug, channel: 'WHATSAPP', productId })
+      .expect(200);
+    expect(
+      (await request(server).post('/v1/auth/token/revoke').send({})).status,
+    ).toBe(401);
+    await request(server)
+      .post('/v1/auth/token/revoke')
+      .set('Authorization', authorization)
+      .send({})
+      .expect(200);
+    await request(server)
+      .get('/v1/me')
+      .set('Authorization', authorization)
+      .expect(401);
+    await request(server)
+      .get('/v1/me')
+      .set('Authorization', `Bearer ${second.body.accessToken as string}`)
+      .expect(200);
+    await request(server)
+      .post('/v1/auth/token/revoke')
+      .set('Authorization', `Bearer ${second.body.accessToken as string}`)
+      .send({})
+      .expect(200);
+  });
+  it('refuses admin-audience sessions presented as marketplace bearers', async () => {
+    const admin = await createSelfHostedAuth(db.client, delivery.email, {
+      baseURL: delivery.baseURL,
+      secret: delivery.secret,
+      admin: true,
+    });
+    const reply = await admin.api.signInEmail({
+      body: { email: 'user-b@example.invalid', password: fixturePassword },
+      returnHeaders: true,
+    });
+    const token = reply.headers.get('set-auth-token')!;
+    expect(
+      (
+        await db.client.selfHostedSession.findFirstOrThrow({
+          where: { userId: subjectB },
+          orderBy: { createdAt: 'desc' },
+        })
+      ).id,
+    ).toMatch(/^admin_/);
+    await request(app.getHttpServer())
+      .get('/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/v1/auth/token/revoke')
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(401);
+    await admin.api.signOut({
+      headers: new Headers({ authorization: `Bearer ${token}` }),
+    });
+  });
+  it('refuses native tokens before email verification', async () => {
+    const marketplace = app.get(MarketplaceAuth);
+    const email = 'native-unverified@example.invalid';
+    await marketplace.signUp({
+      fullName: 'Synthetic Unverified User',
+      email,
+      password: fixturePassword,
+      phone: '+12025550119',
+    });
+    const response = await request(app.getHttpServer())
+      .post('/v1/auth/token')
+      .send({ email, password: fixturePassword });
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBeLessThan(500);
+    expect(response.body.accessToken).toBeUndefined();
+    const identity = await db.client.selfHostedUser.findUniqueOrThrow({
+      where: { email },
+    });
+    expect(
+      await db.client.selfHostedSession.count({
+        where: { userId: identity.id },
+      }),
+    ).toBe(0);
+  });
+  it('never lets concurrent wrong passwords exceed the per-account limit', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'lockout-burst@example.invalid',
+      phone: '+12025550190',
+      password: fixturePassword,
+    });
+    const marketplace = app.get(MarketplaceAuth);
+    const outcomes = await Promise.allSettled(
+      Array.from({ length: 30 }, () =>
+        marketplace.signIn(identity.email, 'wrong fixture password', 'native'),
+      ),
+    );
+    const codes = outcomes.map((outcome) =>
+      outcome.status === 'rejected'
+        ? (outcome.reason as { code?: string }).code
+        : 'SIGNED_IN',
+    );
+    // Exactly the allowance reaches password verification; the rest are refused.
+    expect(codes.filter((code) => code === 'AUTH_REJECTED')).toHaveLength(10);
+    expect(codes.filter((code) => code === 'AUTH_RATE_LIMITED')).toHaveLength(
+      20,
+    );
+  });
+  it('returns the reserved attempt when sign-in fails for a reason other than the password', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'lockout-refund@example.invalid',
+      phone: '+12025550191',
+      password: fixturePassword,
+    });
+    const marketplace = app.get(MarketplaceAuth);
+    const runtime = await (
+      marketplace as unknown as {
+        client: () => Promise<{
+          nativeAuth: {
+            api: { getSession: (...args: unknown[]) => Promise<unknown> };
+          };
+        }>;
+      }
+    ).client();
+    // The password is right, but the session lookup afterwards fails.
+    const spy = jest
+      .spyOn(runtime.nativeAuth.api, 'getSession')
+      .mockRejectedValue(new Error('synthetic storage outage'));
+    for (let attempt = 0; attempt < 12; attempt += 1)
+      await expect(
+        marketplace.signIn(identity.email, fixturePassword, 'native'),
+      ).rejects.toBeDefined();
+    spy.mockRestore();
+    // None of those failures used the wrong-password allowance.
+    await expect(
+      marketplace.signIn(identity.email, fixturePassword, 'native'),
+    ).resolves.toMatchObject({ subject: identity.identityId });
+  });
+  it('limits failed sign-ins per account across web and native channels', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'lockout@example.invalid',
+      phone: '+12025550113',
+      password: fixturePassword,
+    });
+    const marketplace = app.get(MarketplaceAuth);
+    for (let attempt = 0; attempt < 10; attempt += 1)
+      await expect(
+        marketplace.signIn(
+          identity.email,
+          'wrong fixture password',
+          attempt % 2 ? 'web' : 'native',
+        ),
+      ).rejects.toMatchObject({ code: 'AUTH_REJECTED' });
+    // The correct password is refused while the account is locked.
+    const locked = await request(app.getHttpServer())
+      .post('/v1/auth/token')
+      .send({ email: identity.email, password: fixturePassword });
+    expect(locked.status).toBe(429);
+    expect(locked.body.error_code).toBe('AUTH_RATE_LIMITED');
+    // Unknown addresses are counted the same way, revealing nothing.
+    for (let attempt = 0; attempt < 10; attempt += 1)
+      await expect(
+        marketplace.signIn('ghost@example.invalid', 'wrong fixture password'),
+      ).rejects.toMatchObject({ code: 'AUTH_REJECTED' });
+    await expect(
+      marketplace.signIn('ghost@example.invalid', 'wrong fixture password'),
+    ).rejects.toMatchObject({ code: 'AUTH_RATE_LIMITED' });
+    expect(
+      JSON.stringify(await db.client.authAttemptQuota.findMany()),
+    ).not.toMatch(/lockout|ghost|example/);
+    // A completed reset restores the budget.
+    await marketplace.requestRecovery(identity.email);
+    const link = delivery.links.get(identity.email)!.at(-1)!;
+    await marketplace.resetPassword(
+      new URL(link).pathname.split('/').at(-1)!,
+      'synthetic-recovered-password',
+    );
+    await expect(
+      marketplace.signIn(
+        identity.email,
+        'synthetic-recovered-password',
+        'native',
+      ),
+    ).resolves.toMatchObject({ subject: identity.identityId });
+  });
+  it('refuses a session when a password reset commits during sign-in', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'reset-race@example.invalid',
+      phone: '+12025550114',
+      password: fixturePassword,
+    });
+    const marketplace = app.get(MarketplaceAuth);
+    const runtime = await (
+      marketplace as unknown as {
+        client: () => Promise<{
+          nativeAuth: {
+            api: { signInEmail: (...args: unknown[]) => Promise<unknown> };
+          };
+        }>;
+      }
+    ).client();
+    const original = runtime.nativeAuth.api.signInEmail.bind(
+      runtime.nativeAuth.api,
+    );
+    const spy = jest
+      .spyOn(runtime.nativeAuth.api, 'signInEmail')
+      .mockImplementationOnce(async (...args: unknown[]) => {
+        const reply = await original(...args);
+        // Simulates the reset transaction committing after the password check.
+        await db.client.selfHostedAccount.updateMany({
+          where: { userId: identity.identityId, providerId: 'credential' },
+          data: { updatedAt: new Date(Date.now() + 1000) },
+        });
+        return reply;
+      });
+    const sessions = await db.client.selfHostedSession.count({
+      where: { userId: identity.identityId },
+    });
+    await expect(
+      marketplace.signIn(identity.email, fixturePassword, 'native'),
+    ).rejects.toMatchObject({ code: 'AUTH_REQUIRED' });
+    spy.mockRestore();
+    expect(
+      await db.client.selfHostedSession.count({
+        where: { userId: identity.identityId },
+      }),
+    ).toBe(sessions);
+  });
+  it('consumes every outstanding reset link when one is used', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'reset-links@example.invalid',
+      phone: '+12025550115',
+      password: fixturePassword,
+    });
+    const marketplace = app.get(MarketplaceAuth);
+    const token = () =>
+      new URL(delivery.links.get(identity.email)!.at(-1)!).pathname
+        .split('/')
+        .at(-1)!;
+    await marketplace.requestRecovery(identity.email);
+    const older = token();
+    await marketplace.requestRecovery(identity.email);
+    const newer = token();
+    expect(newer).not.toBe(older);
+    await marketplace.resetPassword(newer, 'synthetic-owner-password');
+    await expect(
+      marketplace.resetPassword(older, 'synthetic-attacker-password'),
+    ).rejects.toMatchObject({ code: 'AUTH_REJECTED' });
+    await expect(
+      marketplace.signIn(identity.email, 'synthetic-owner-password', 'native'),
+    ).resolves.toMatchObject({ subject: identity.identityId });
+  });
+  it('lets the inbox owner, not the first registrant, choose a pending account password', async () => {
+    const marketplace = app.get(MarketplaceAuth);
+    const email = 'pre-registered@example.invalid';
+    await marketplace.signUp({
+      fullName: 'Synthetic First Registrant',
+      email,
+      password: 'synthetic-first-password',
+      phone: '+12025550116',
+    });
+    const sent = delivery.links.get(email)!.length;
+    // The second sign-up gets the same generic answer; the inbox gets a reset link.
+    await marketplace.signUp({
+      fullName: 'Synthetic Inbox Owner',
+      email,
+      password: 'synthetic-owner-password',
+      phone: '+12025550117',
+    });
+    const links = delivery.links.get(email)!;
+    expect(links.length).toBe(sent + 1);
+    const reset = new URL(links.at(-1)!);
+    expect(reset.pathname).toMatch(/^\/v1\/auth\/reset-password\//);
+    expect(await db.client.selfHostedUser.count({ where: { email } })).toBe(1);
+    await marketplace.resetPassword(
+      reset.pathname.split('/').at(-1)!,
+      'synthetic-owner-password',
+    );
+    await marketplace.confirmEmail(
+      new URL(links[0]!).searchParams.get('token')!,
+    );
+    await expect(
+      marketplace.signIn(email, 'synthetic-first-password'),
+    ).rejects.toMatchObject({ code: 'AUTH_REJECTED' });
+    await expect(
+      marketplace.signIn(email, 'synthetic-owner-password'),
+    ).resolves.toBeDefined();
+  });
+  it('lets a restricted account revoke its own native device session', async () => {
+    const identity = await createMarketplaceIdentity(app, delivery, {
+      email: 'restricted-device@example.invalid',
+      phone: '+12025550118',
+      password: fixturePassword,
+    });
+    const authorization = `Bearer ${identity.token}`;
+    await db.client.appUser.update({
+      where: { id: identity.appUserId! },
+      data: { status: 'SUSPENDED' },
+    });
+    await request(app.getHttpServer())
+      .get('/v1/me')
+      .set('Authorization', authorization)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/v1/auth/token/revoke')
+      .set('Authorization', authorization)
+      .send({})
+      .expect(200);
+    await db.client.appUser.update({
+      where: { id: identity.appUserId! },
+      data: { status: 'ACTIVE' },
+    });
+    await request(app.getHttpServer())
+      .get('/v1/me')
+      .set('Authorization', authorization)
+      .expect(401);
+    // A web relay token cannot be revoked through the native endpoint.
     const agent = request.agent(app.getHttpServer());
     await login(agent);
+    const relay = await db.client.authCredential.findFirstOrThrow({
+      where: { providerSubject: subjectA },
+      orderBy: { authenticatedAt: 'desc' },
+    });
+    const sealed = JSON.parse(
+      new TokenVault(
+        Buffer.from(process.env.AUTH_TOKEN_ENCRYPTION_KEY!, 'base64'),
+      ).open(relay.encryptedTokens, relay.sessionId),
+    ) as { accessToken: string };
+    await request(app.getHttpServer())
+      .post('/v1/auth/token/revoke')
+      .set('Authorization', `Bearer ${sealed.accessToken}`)
+      .send({})
+      .expect(401);
+    await agent.get('/v1/me').expect(200);
+    // Whitespace before = still counts as the session cookie.
+    await request(app.getHttpServer())
+      .get('/v1/me')
+      .set('Cookie', 'atm_sid =forged')
+      .set('Authorization', `Bearer ${tokens(subjectA).accessToken}`)
+      .expect(400);
+  });
+  it('revokes all local sessions after an emailed-link reset and keeps the selected contact', async () => {
+    const agent = request.agent(app.getHttpServer());
+    await login(agent);
+    const other = request.agent(app.getHttpServer());
+    await login(other);
     const selected = await createIntent(agent);
     expect(selected.status).toBe(200);
-    jest.spyOn(provider, 'requestRecovery').mockResolvedValue();
-    const reset = jest
-      .spyOn(provider, 'resetPassword')
-      .mockImplementation(async (email, code) => {
-        if (email !== 'user-a@example.invalid' || code !== '123456')
-          throw new ApiProblem('AUTH_REJECTED', 'Invalid code.', 401);
-        return subjectA;
-      });
     const post = async (path: string, body: unknown) => {
       const token = await csrf(agent);
       return agent
@@ -1698,27 +2178,58 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
         .set('x-csrf-token', token)
         .send(body as object);
     };
-    const fields = {
-      email: 'user-a@example.invalid',
-      code: '123456',
-      password: 'synthetic-new-password',
-    };
-    expect((await post('confirm', fields)).status).toBe(403);
-    expect(reset).not.toHaveBeenCalled();
-    expect((await post('request', { email: fields.email })).status).toBe(200);
-    expect((await post('confirm', { ...fields, code: '000000' })).status).toBe(
-      401,
-    );
-    expect((await post('confirm', fields)).status).toBe(200);
+    const email = 'user-a@example.invalid';
+    const newPassword = 'synthetic-new-password';
+    const sent = delivery.links.get(email)?.length ?? 0;
+    expect((await post('request', { email })).status).toBe(200);
+    // Unknown addresses get the same generic answer and no link.
+    expect(
+      (await post('request', { email: 'nobody@example.invalid' })).status,
+    ).toBe(200);
+    expect(delivery.links.get('nobody@example.invalid')).toBeUndefined();
+    const links = delivery.links.get(email)!;
+    expect(links.length).toBe(sent + 1);
+    const token = new URL(links.at(-1)!).pathname.split('/').at(-1)!;
+    expect(
+      (
+        await post('confirm-link', {
+          token: 'forged-reset-token-0000000000',
+          password: newPassword,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await post('confirm-link', { token, password: newPassword })).status,
+    ).toBe(200);
     expect(
       await db.client.authCredential.count({
         where: { providerSubject: subjectA },
       }),
     ).toBe(0);
+    expect(
+      await db.client.selfHostedSession.count({ where: { userId: subjectA } }),
+    ).toBe(0);
     expect((await agent.get('/v1/me')).status).toBe(401);
+    expect((await other.get('/v1/me')).status).toBe(401);
     expect((await agent.get('/v1/auth/context')).body).toEqual({
       intentId: selected.body.id,
+      intentIds: [selected.body.id],
     });
+    const csrfToken = await csrf(agent);
+    const relogin = await agent
+      .post('/v1/auth/login')
+      .set('Origin', 'http://localhost:3000')
+      .set('x-csrf-token', csrfToken)
+      .send({ email, password: newPassword });
+    expect(relogin.status).toBe(200);
+    expect((await agent.get('/v1/auth/context')).body.intentId).toBe(
+      selected.body.id,
+    );
+    expect((await intentAction(agent, selected.body.id, 'claim')).status).toBe(
+      200,
+    );
+    // The intent is bound to the account at the next sign-in, not by the
+    // unauthenticated reset link.
     expect(
       (
         await db.client.contactIntent.findUniqueOrThrow({
@@ -1726,56 +2237,5 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
         })
       ).ownerSubject,
     ).toBe(subjectA);
-    await login(agent);
-    expect((await agent.get('/v1/auth/context')).body.intentId).toBe(
-      selected.body.id,
-    );
-    expect((await intentAction(agent, selected.body.id, 'claim')).status).toBe(
-      200,
-    );
-  });
-});
-
-describe('real JWT cryptographic verification, no provider mocks', () => {
-  it('accepts only signed non-anonymous user tokens for the configured project/audience', async () => {
-    const { generateKeyPair, exportJWK, createLocalJWKSet, SignJWT } =
-      await import('jose');
-    const { privateKey, publicKey } = await generateKeyPair('ES256');
-    const jwk = {
-      ...(await exportJWK(publicKey)),
-      kid: 'fixture-key',
-      alg: 'ES256',
-    };
-    const key = createLocalJWKSet({ keys: [jwk] });
-    const issuer = 'https://jwt-fixture.example.invalid/auth/v1';
-    const mint = (
-      overrides: Record<string, unknown> = {},
-      audience = 'authenticated',
-      selectedIssuer = issuer,
-      expires = '5m',
-    ) =>
-      new SignJWT({ role: 'authenticated', is_anonymous: false, ...overrides })
-        .setProtectedHeader({ alg: 'ES256', kid: 'fixture-key' })
-        .setSubject('6481a5c1-3d37-4a56-9f6a-bee08c554965')
-        .setIssuer(selectedIssuer)
-        .setAudience(audience)
-        .setExpirationTime(expires)
-        .sign(privateKey);
-    expect((await verifyUserJwt(await mint(), issuer, key)).issuer).toBe(
-      issuer,
-    );
-    for (const bad of [
-      await mint({}, 'different'),
-      await mint({}, 'authenticated', 'https://other.invalid'),
-      await mint({ role: 'service_role' }),
-      await mint({ is_anonymous: true }),
-      await mint({ nbf: Math.floor(Date.now() / 1000) + 3600 }),
-      await mint({}, 'authenticated', issuer, '-1h'),
-    ])
-      await expect(verifyUserJwt(bad, issuer, key)).rejects.toThrow();
-    const good = await mint();
-    await expect(
-      verifyUserJwt(`${good.slice(0, -12)}AAAAAAAAAAAA`, issuer, key),
-    ).rejects.toThrow();
   });
 });

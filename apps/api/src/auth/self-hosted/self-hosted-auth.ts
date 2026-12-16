@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { AuthEmailDelivery } from './delivery';
 
 export const adminSessionPrefix = 'admin_';
+/** Sessions issued to native clients (POST /v1/auth/token) for bearer use. */
+export const nativeSessionPrefix = 'native_';
 
 export async function createSelfHostedAuth(
   database: PrismaClient,
@@ -11,7 +13,19 @@ export async function createSelfHostedAuth(
     baseURL,
     secret,
     admin = false,
-  }: { baseURL: string; secret: string; admin?: boolean },
+    native = false,
+    onPasswordReset,
+    onExistingUnverifiedSignUp,
+  }: {
+    baseURL: string;
+    secret: string;
+    admin?: boolean;
+    native?: boolean;
+    /** Runs after a successful reset, to revoke credentials kept outside Better Auth. */
+    onPasswordReset?: (userId: string) => Promise<void>;
+    /** A second sign-up for an email whose owner never verified it. */
+    onExistingUnverifiedSignUp?: (email: string) => Promise<void>;
+  },
 ) {
   const [{ betterAuth }, { prismaAdapter }, { bearer }] = await Promise.all([
     import('better-auth'),
@@ -46,9 +60,13 @@ export async function createSelfHostedAuth(
       cookiePrefix: admin ? 'atm_self_hosted_admin' : 'atm_self_hosted',
       database: {
         generateId: ({ model }) =>
-          admin && model === 'session'
-            ? `${adminSessionPrefix}${randomUUID()}`
-            : randomUUID(),
+          model !== 'session'
+            ? randomUUID()
+            : admin
+              ? `${adminSessionPrefix}${randomUUID()}`
+              : native
+                ? `${nativeSessionPrefix}${randomUUID()}`
+                : randomUUID(),
       },
     },
     plugins: [bearer({ requireSignature: true })],
@@ -60,6 +78,15 @@ export async function createSelfHostedAuth(
       requireEmailVerification: true,
       resetPasswordTokenExpiresIn: 15 * 60,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: onPasswordReset
+        ? ({ user }) => onPasswordReset(user.id)
+        : undefined,
+      onExistingUserSignUp: onExistingUnverifiedSignUp
+        ? async ({ user }) => {
+            if (!user.emailVerified)
+              await onExistingUnverifiedSignUp(user.email);
+          }
+        : undefined,
       sendResetPassword: async ({ user, url }) =>
         email.sendLink({
           to: user.email,

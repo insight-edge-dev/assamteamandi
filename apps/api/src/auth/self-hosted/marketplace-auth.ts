@@ -2,18 +2,23 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.module';
 import { ApiProblem } from '../../common/api-problem';
 import { Prisma } from '../../generated/prisma/client';
-import { authConfig, authUnavailable } from '../auth.config';
+import { authUnavailable } from '../auth.config';
 import type { Principal } from '../auth.guards';
 import type { RegisterDto } from '../auth.dto';
 import { liveDelivery, type SelfHostedDelivery } from './live-delivery';
-import { adminSessionPrefix, createSelfHostedAuth } from './self-hosted-auth';
+import {
+  adminSessionPrefix,
+  createSelfHostedAuth,
+  type SelfHostedAuth,
+  nativeSessionPrefix,
+} from './self-hosted-auth';
 import { SelfHostedIdentity } from './self-hosted-identity';
+import { createHmac } from 'node:crypto';
 
 export const SELF_HOSTED_DELIVERY = Symbol('SELF_HOSTED_DELIVERY');
 export const marketplaceDelivery = {
   provide: SELF_HOSTED_DELIVERY,
-  useFactory: () =>
-    authConfig().selfHostedMarketplace ? liveDelivery('marketplace') : null,
+  useFactory: () => liveDelivery('marketplace'),
 };
 
 const issuer = 'urn:assam-tea-mandi:marketplace';
@@ -25,11 +30,31 @@ const unavailableIdentity = () =>
   );
 const invalidCredentials = () =>
   new ApiProblem('AUTH_REQUIRED', 'Please sign in to continue.', 401);
+// Failed sign-ins per account, across web login and native token issuance.
+const attemptWindowMs = 15 * 60_000;
+const maxFailedSignIns = 10;
+const attemptBucket = (delivery: SelfHostedDelivery, email: string) =>
+  createHmac('sha256', delivery.otpKey)
+    .update(JSON.stringify(['sign-in', email.toLowerCase()]))
+    .digest('hex');
+const tooManyAttempts = () =>
+  new ApiProblem(
+    'AUTH_RATE_LIMITED',
+    'Too many sign-in attempts. Wait a few minutes or reset your password.',
+    429,
+  );
 const tokenHeaders = (token: string) =>
   new Headers({ authorization: `Bearer ${token}` });
 const userInclude = {
   appUser: { include: { professionalProfile: true } },
 } as const;
+
+/**
+ * `web`: the opaque browser session relays a server-held token.
+ * `native`: a bearer token issued to a native client.
+ * A token from one channel is never accepted on the other.
+ */
+export type SessionChannel = 'web' | 'native';
 
 export type SelfHostedTokens = {
   kind: 'better-auth';
@@ -49,7 +74,7 @@ export class MarketplaceAuth {
   ) {}
 
   get ready() {
-    return authConfig().selfHostedMarketplace && this.delivery !== null;
+    return this.delivery !== null;
   }
 
   get phoneReady() {
@@ -58,9 +83,55 @@ export class MarketplaceAuth {
 
   private async initialize(delivery: SelfHostedDelivery) {
     const db = this.db.client;
-    const auth = await createSelfHostedAuth(db, delivery.email, delivery);
+    // Runs after Better Auth commits the new password.
+    const onPasswordReset = async (userId: string) => {
+      const user = await db.selfHostedUser.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      await db.$transaction([
+        // The opaque web sessions relaying this user's tokens (and their
+        // sealed AuthCredential rows, by cascade).
+        db.$executeRaw`DELETE FROM "WebSession" WHERE sid IN (SELECT "sessionId" FROM "AuthCredential" WHERE "providerSubject" = ${userId})`,
+        // Sessions a sign-in raced into existence during the reset.
+        db.selfHostedSession.deleteMany({ where: { userId } }),
+        // Every other outstanding reset link for this user (their value is the user id).
+        db.selfHostedVerification.deleteMany({ where: { value: userId } }),
+        // A recovered account starts with a clean sign-in budget.
+        db.authAttemptQuota.deleteMany({
+          where: { bucket: attemptBucket(delivery, user?.email ?? '') },
+        }),
+      ]);
+    };
+    // A pending, never-verified registration keeps the first registrant's
+    // password. A later sign-up for that email sends the inbox owner a reset
+    // link instead, so whoever controls the inbox decides the password.
+    const onExistingUnverifiedSignUp = async (email: string) => {
+      // Runs only on later requests, after `auth` below is initialised.
+      await auth.api
+        .requestPasswordReset({ body: { email } })
+        .catch(() => undefined);
+    };
+    const auth: SelfHostedAuth = await createSelfHostedAuth(
+      db,
+      delivery.email,
+      {
+        ...delivery,
+        onPasswordReset,
+        onExistingUnverifiedSignUp,
+      },
+    );
+    // Same users, passwords and verification rules; only native session ids
+    // differ, so bearer access can be limited to sessions issued for it.
+    const nativeAuth = await createSelfHostedAuth(db, delivery.email, {
+      ...delivery,
+      native: true,
+      onPasswordReset,
+      onExistingUnverifiedSignUp,
+    });
     return {
       auth,
+      nativeAuth,
       identity: delivery.sms
         ? new SelfHostedIdentity(db, auth, delivery.sms, delivery.otpKey)
         : null,
@@ -119,35 +190,113 @@ export class MarketplaceAuth {
     );
   }
 
-  async signIn(email: string, password: string): Promise<SelfHostedTokens> {
-    const { auth } = await this.client();
+  async signIn(
+    email: string,
+    password: string,
+    channel: SessionChannel = 'web',
+  ): Promise<SelfHostedTokens> {
+    const runtime = await this.client();
+    const auth = channel === 'native' ? runtime.nativeAuth : runtime.auth;
     if (
       this.delivery?.emailOnlyRecipient &&
       email !== this.delivery.emailOnlyRecipient
     )
       throw invalidCredentials();
-    const reply = await this.authAction(() =>
-      auth.api.signInEmail({ body: { email, password }, returnHeaders: true }),
-    );
-    const token = reply.headers.get('set-auth-token');
-    if (!token) throw invalidCredentials();
-    const session = await auth.api.getSession({ headers: tokenHeaders(token) });
-    if (
-      !session ||
-      session.session.id.startsWith(adminSessionPrefix) ||
-      session.user.id !== reply.response.user.id
-    )
-      throw invalidCredentials();
-    return {
-      kind: 'better-auth',
-      accessToken: token,
-      subject: session.user.id,
-      expiresAt: Math.floor(session.session.expiresAt.getTime() / 1000),
-    };
+    const db = this.db.client;
+    const bucket = attemptBucket(this.delivery!, email);
+    // Reserve one attempt atomically before checking the password, so
+    // concurrent attempts can never exceed the allowance. Counted for unknown
+    // addresses too, so the limit reveals nothing. Success clears the bucket;
+    // a provider failure (not a wrong password) returns the reservation.
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - attemptWindowMs);
+    const reserved = await db.$executeRaw`
+      INSERT INTO "AuthAttemptQuota" ("bucket", "windowStart", "failures", "updatedAt")
+      VALUES (${bucket}, ${now}, 1, ${now})
+      ON CONFLICT ("bucket") DO UPDATE
+      SET "failures" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
+                            THEN 1 ELSE "AuthAttemptQuota"."failures" + 1 END,
+          "windowStart" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
+                               THEN ${now} ELSE "AuthAttemptQuota"."windowStart" END,
+          "updatedAt" = ${now}
+      WHERE "AuthAttemptQuota"."windowStart" <= ${windowStart}
+         OR "AuthAttemptQuota"."failures" < ${maxFailedSignIns}
+    `;
+    if (reserved !== 1) throw tooManyAttempts();
+    // Only a wrong-password verdict keeps the reserved attempt; any other
+    // failure after the reservation (storage, session lookup) gives it back.
+    let passwordRejected = false;
+    try {
+      const credential = () =>
+        db.selfHostedAccount.findFirst({
+          where: {
+            providerId: 'credential',
+            user: { email: email.toLowerCase() },
+          },
+          select: { updatedAt: true },
+        });
+      const before = await credential();
+      const reply = await this.authAction(() =>
+        auth.api.signInEmail({
+          body: { email, password },
+          returnHeaders: true,
+        }),
+      ).catch((error: unknown) => {
+        if (error instanceof ApiProblem && error.code === 'AUTH_REJECTED')
+          passwordRejected = true;
+        throw error;
+      });
+      const token = reply.headers.get('set-auth-token');
+      if (!token) throw invalidCredentials();
+      const session = await auth.api.getSession({
+        headers: tokenHeaders(token),
+      });
+      if (
+        !session ||
+        session.session.id.startsWith(adminSessionPrefix) ||
+        session.user.id !== reply.response.user.id
+      )
+        throw invalidCredentials();
+      // A password reset that committed while this sign-in was checking the old
+      // password must not leave this new session alive.
+      const after = await credential();
+      if (before?.updatedAt.getTime() !== after?.updatedAt.getTime()) {
+        await db.selfHostedSession.deleteMany({
+          where: { id: session.session.id },
+        });
+        throw invalidCredentials();
+      }
+      await db.authAttemptQuota.deleteMany({ where: { bucket } });
+      return {
+        kind: 'better-auth',
+        accessToken: token,
+        subject: session.user.id,
+        expiresAt: Math.floor(session.session.expiresAt.getTime() / 1000),
+      };
+    } catch (error) {
+      if (!passwordRejected)
+        await db.$executeRaw`
+          UPDATE "AuthAttemptQuota"
+          SET "failures" = GREATEST("failures" - 1, 0)
+          WHERE "bucket" = ${bucket} AND "windowStart" <= ${now}
+        `.catch(() => undefined);
+      throw error;
+    }
   }
 
   async signOut(token: string) {
     const { auth } = await this.client();
+    await this.authAction(() =>
+      auth.api.signOut({ headers: tokenHeaders(token) }),
+    );
+  }
+
+  /** Revokes a native device session, whatever the account's status. */
+  async revokeNative(token: string) {
+    const { auth } = await this.client();
+    const session = await auth.api.getSession({ headers: tokenHeaders(token) });
+    if (!session?.session.id.startsWith(nativeSessionPrefix))
+      throw invalidCredentials();
     await this.authAction(() =>
       auth.api.signOut({ headers: tokenHeaders(token) }),
     );
@@ -212,16 +361,25 @@ export class MarketplaceAuth {
     return this.principal(token, undefined, true);
   }
 
+  /**
+   * Resolves a Better Auth session to a request principal. Pass `channel` for
+   * credentials presented by a client; internal re-checks of an already
+   * authenticated principal's own token omit it.
+   */
   async principal(
     token: string,
     expectedSubject?: string,
     provision = false,
+    channel?: SessionChannel,
   ): Promise<Principal> {
     const { auth } = await this.client();
     const session = await auth.api.getSession({ headers: tokenHeaders(token) });
+    const native = session?.session.id.startsWith(nativeSessionPrefix);
     if (
       !session ||
       session.session.id.startsWith(adminSessionPrefix) ||
+      (channel === 'native' && !native) ||
+      (channel === 'web' && native) ||
       (expectedSubject && session.user.id !== expectedSubject)
     )
       throw invalidCredentials();

@@ -28,4 +28,57 @@ describe('environment validation', () => {
       validateEnvironment({ ...valid, DATABASE_URL: 'secret-value' }),
     ).toThrow('Invalid environment variables: DATABASE_URL');
   });
+  it('requires an explicit deployment stage for a production build', () => {
+    // Without it, production-only checks (such as SMTP delivery) never run.
+    expect(() =>
+      validateEnvironment({ ...valid, NODE_ENV: 'production' }),
+    ).toThrow('Invalid environment variables: DEPLOYMENT_ENV');
+    expect(() =>
+      validateEnvironment({
+        ...valid,
+        NODE_ENV: 'production',
+        DEPLOYMENT_ENV: 'test',
+      }),
+    ).not.toThrow();
+  });
+  describe('production origins', () => {
+    const production = {
+      ...valid,
+      DEPLOYMENT_ENV: 'production',
+      WEB_BASE_URL: 'https://assamteamandi.com',
+      API_BASE_URL: 'https://api.assamteamandi.com',
+      ADMIN_BASE_URL: 'https://admin.assamteamandi.com',
+    };
+    it('accepts the official marketplace, admin and API origins', () => {
+      expect(validateEnvironment(production).WEB_BASE_URL).toBe(
+        'https://assamteamandi.com',
+      );
+    });
+    it.each([
+      ['WEB_BASE_URL', 'https://assammandi.com'],
+      ['WEB_BASE_URL', 'http://assamteamandi.com'],
+      ['WEB_BASE_URL', 'https://www.assamteamandi.com'],
+      ['API_BASE_URL', 'https://assamteamandi.com'],
+      ['API_BASE_URL', 'http://localhost:4000'],
+      ['ADMIN_BASE_URL', 'https://admin.assammandi.com'],
+      ['ADMIN_BASE_URL', undefined],
+    ])(
+      'rejects %s=%s in production, naming only the variable',
+      (name, value) => {
+        expect(() =>
+          validateEnvironment({ ...production, [name]: value }),
+        ).toThrow(`Invalid environment variables: ${name}`);
+      },
+    );
+    it('leaves staging and local hosts configurable', () => {
+      expect(() =>
+        validateEnvironment({
+          ...production,
+          DEPLOYMENT_ENV: 'staging',
+          WEB_BASE_URL: 'https://staging.example.invalid',
+          ADMIN_BASE_URL: undefined,
+        }),
+      ).not.toThrow();
+    });
+  });
 });

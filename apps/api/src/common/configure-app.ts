@@ -4,7 +4,9 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
+import { referenceImportBodyLimit } from '../rates/reference-rate.dto';
 import { HttpExceptionFilter } from './http-exception.filter';
 import { requestContext } from './request-context.middleware';
 import { ErrorDto } from './error.dto';
@@ -16,6 +18,21 @@ export function configureApp(app: INestApplication, webOrigin: string): void {
   configureTrustedIngress(app);
   app.use(helmet());
   app.use(requestContext);
+  // Only the Admin reference CSV import accepts a large JSON body; every other
+  // route keeps the default 100 KB limit applied by Nest during init. The
+  // wrapper must not be named `jsonParser`: Nest skips its global JSON parser
+  // when a middleware with that name is already registered.
+  const importParser = json({ limit: referenceImportBodyLimit });
+  app.use(
+    '/v1/admin/reference-rates/imports',
+    function referenceImportBodyParser(
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ) {
+      importParser(req, res, next);
+    },
+  );
   app.get(SessionInfrastructure).configure(app);
   app.enableCors({
     origin: new URL(webOrigin).origin,

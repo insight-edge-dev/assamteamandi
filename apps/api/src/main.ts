@@ -9,6 +9,8 @@ async function bootstrap(): Promise<void> {
   const environment = validateEnvironment(process.env);
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn'],
+    // Rethrow startup failures to the handler below instead of aborting.
+    abortOnError: false,
   });
   configureApp(app, environment.WEB_BASE_URL);
   if (environment.NODE_ENV !== 'production') {
@@ -22,9 +24,14 @@ async function bootstrap(): Promise<void> {
   );
 }
 
-void bootstrap().catch(() => {
+void bootstrap().catch((error: unknown) => {
+  // Configuration errors list variable names only, never their values.
+  const detail =
+    error instanceof Error && error.name === 'ConfigurationError'
+      ? ` ${error.message}`
+      : '';
   process.stderr.write(
-    'API startup failed. Check environment configuration and port availability.\n',
+    `API startup failed. Check environment configuration and port availability.${detail}\n`,
   );
   process.exitCode = 1;
 });

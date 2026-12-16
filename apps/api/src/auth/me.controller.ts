@@ -15,7 +15,6 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { AuthIdentityService } from './auth-identity.service';
 import { DatabaseService } from '../database/database.module';
 import { verificationState, requireVerifiedIdentity } from './identity-policy';
 import type { AuthRequest } from './auth.guards';
@@ -35,7 +34,7 @@ export function accountView(req: AuthRequest): MeDto {
     email: user.email ?? '',
     phone:
       user.phone ??
-      (req.principal!.selfHosted && req.session?.flow?.email === user.email
+      (req.session?.flow?.email === user.email
         ? (req.session?.flow?.phone ?? '')
         : ''),
     ...state,
@@ -63,10 +62,7 @@ export function accountView(req: AuthRequest): MeDto {
 @ApiBearerAuth()
 @Controller('me')
 export class MeController {
-  constructor(
-    private readonly identities: AuthIdentityService,
-    private readonly database: DatabaseService,
-  ) {}
+  constructor(private readonly database: DatabaseService) {}
   @Get()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: MeDto })
@@ -75,8 +71,7 @@ export class MeController {
   }
 
   private async applicationAccount(req: AuthRequest, fullName?: string) {
-    const { user, account, selfHosted } = req.principal!;
-    if (!selfHosted) return this.identities.bootstrap(user, fullName);
+    const { user, account } = req.principal!;
     requireVerifiedIdentity(user);
     if (!account)
       throw new ApiProblem(

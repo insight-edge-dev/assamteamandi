@@ -13,6 +13,7 @@ import {
   accountRequest,
   restoredAccountPage,
   type AccountContext,
+  resumableIntent,
   type AuthStatus,
   type Me,
 } from '../lib/account-api';
@@ -156,12 +157,6 @@ function describe(
                 }
               : { href: '/account/verify-email', label: 'Request a new link' },
         };
-      if (mode === 'verify-email' || mode === 'reset-password')
-        return {
-          tone: 'error',
-          title: 'That code could not be confirmed',
-          body: 'Check the code, or request a new one if it has expired.',
-        };
       break;
   }
   return {
@@ -220,6 +215,9 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
         'token',
       );
       if (!token || !/^[A-Za-z0-9_.-]{20,2048}$/.test(token)) return;
+      // A fresh link (also one pasted into this tab) replaces any earlier
+      // "link invalid" outcome.
+      setProblem(null);
       setLinkToken(token);
       window.history.replaceState(
         window.history.state,
@@ -229,17 +227,15 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
     }
     accountRequest<AccountContext>('/auth/context')
       .then((value) => {
-        if (active) setContext(value);
+        // Resume this tab's own selection (see resumableIntent).
+        if (active) setContext({ ...value, intentId: resumableIntent(value) });
       })
       .catch(() => {});
     accountRequest<AuthStatus>('/auth/status')
       .then((value) => {
         if (!active) return;
         setStatus(value);
-        if (
-          value.emailLinks &&
-          (mode === 'verify-email' || mode === 'reset-password')
-        ) {
+        if (mode === 'verify-email' || mode === 'reset-password') {
           window.addEventListener('hashchange', consumeEmailLink);
           consumeEmailLink();
         }
@@ -274,9 +270,8 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
 
   const available = status?.authenticationAvailable === true;
   const phoneAvailable = status?.phoneVerificationAvailable === true;
-  const emailLinks = status?.emailLinks === true;
-  const linkPage =
-    emailLinks && (mode === 'verify-email' || mode === 'reset-password');
+  // Email verification and password recovery use one-time links (Better Auth).
+  const linkPage = mode === 'verify-email' || mode === 'reset-password';
   const linkFlow = linkPage && Boolean(linkToken);
   // A refused link cannot be retried; only a new link helps.
   const linkDead = linkFlow && Boolean(problem?.retry);
@@ -292,41 +287,29 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
       if (mode === 'register') {
         await accountRequest('/auth/register', 'POST', values);
         router.push('/account/verify-email');
-      } else if (mode === 'verify-email' && emailLinks) {
+      } else if (mode === 'verify-email') {
         await accountRequest('/auth/email/confirm-link', 'POST', {
           token: linkToken,
         });
         leaveNotice('email-confirmed');
         router.push('/login');
-      } else if (mode === 'login' || mode === 'verify-email') {
-        const actor = await accountRequest<Me>(
-          mode === 'login' ? '/auth/login' : '/auth/email/confirm',
-          'POST',
-          values,
-        );
+      } else if (mode === 'login') {
+        const actor = await accountRequest<Me>('/auth/login', 'POST', values);
         router.push(await restoredAccountPage(actor));
         router.refresh();
       } else if (mode === 'recovery') {
         await accountRequest('/auth/recovery/request', 'POST', values);
-        if (emailLinks) {
-          setMessage(
-            'If an account matches, check your email for a recovery link.',
-          );
-          setCooldown(60);
-        } else router.push('/account/reset-password');
+        setMessage(
+          'If an account matches, check your email for a recovery link.',
+        );
+        setCooldown(60);
       } else if (mode === 'reset-password') {
-        if (emailLinks) {
-          await accountRequest('/auth/recovery/confirm-link', 'POST', {
-            token: linkToken,
-            password: values.password,
-          });
-          leaveNotice('password-updated');
-          router.push('/login');
-        } else {
-          await accountRequest('/auth/recovery/confirm', 'POST', values);
-          form.current?.reset();
-          setMessage('Password updated. Sign in with your new password.');
-        }
+        await accountRequest('/auth/recovery/confirm-link', 'POST', {
+          token: linkToken,
+          password: values.password,
+        });
+        leaveNotice('password-updated');
+        router.push('/login');
       } else if (mode === 'verify-phone') {
         const actor = await accountRequest<Me>(
           '/auth/phone/verify',
@@ -346,7 +329,6 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
     } catch (reason) {
       if (
         mode === 'login' &&
-        emailLinks &&
         reason instanceof AccountError &&
         reason.code === 'EMAIL_VERIFICATION_REQUIRED'
       )
@@ -375,7 +357,7 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
       );
       setCooldown(60);
       setMessage(
-        !phone && emailLinks
+        !phone
           ? 'If verification is pending, check your email for a link.'
           : 'If confirmation can proceed, a new code has been requested.',
       );
@@ -416,7 +398,7 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
     <Field
       label="Phone number"
       name="phone"
-      hint="Include your country code. For India, start with +91."
+      hint="Indian mobile numbers work with or without +91. For other countries, start with + and the country code."
     >
       <TextInput
         id="phone"
@@ -426,8 +408,9 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
         autoComplete="tel"
         inputMode="tel"
         required
-        pattern="\+[1-9][0-9]{1,14}"
-        maxLength={16}
+        // The API normalizes Indian forms (98765 43210, 098765-43210) to +91.
+        pattern="\+?[0-9][0-9 \(\)\.\-]{6,22}"
+        maxLength={24}
         placeholder="+91"
         aria-describedby="phone-hint"
         defaultValue={
@@ -449,15 +432,13 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
       className={`${ds.btn} ${ds.secondary} ${styles.submit}`}
     >
       {cooldown > 0 ? (
-        `Request another ${mode === 'verify-email' && emailLinks ? 'link' : 'code'} in ${cooldown}s`
+        `Request another ${mode === 'verify-email' ? 'link' : 'code'} in ${cooldown}s`
       ) : (
         <>
           <ArrowClockwise size={16} aria-hidden="true" />
           {mode === 'verify-phone'
             ? 'Request phone code'
-            : emailLinks
-              ? 'Request another email link'
-              : 'Request another email code'}
+            : 'Request another email link'}
         </>
       )}
     </button>
@@ -600,12 +581,11 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
             </Field>
           )}
           {['register', 'login', 'recovery'].includes(mode) ||
-          (mode === 'verify-email' && !linkToken) ||
-          (mode === 'reset-password' && !emailLinks)
+          (mode === 'verify-email' && !linkToken)
             ? emailField
             : null}
           {(['register', 'login'].includes(mode) ||
-            (mode === 'reset-password' && (!emailLinks || linkToken))) && (
+            (mode === 'reset-password' && linkToken)) && (
             <PasswordField newPassword={mode !== 'login'} />
           )}
           {mode === 'register' && phoneField}
@@ -616,16 +596,8 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
               <div className={styles.divider}>Then enter the code</div>
             </>
           )}
-          {(mode === 'verify-phone' ||
-            (!emailLinks &&
-              ['verify-email', 'reset-password'].includes(mode))) && (
-            <CodeField
-              hint={
-                mode === 'verify-phone'
-                  ? 'Sent by SMS to the number above. Use the most recent code.'
-                  : 'Use the most recent code. If it has expired, request a new one.'
-              }
-            />
+          {mode === 'verify-phone' && (
+            <CodeField hint="Sent by SMS to the number above. Use the most recent code." />
           )}
           {mode === 'professional-profile' && (
             <>
@@ -704,9 +676,7 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
                 ? busyLabel
                 : cooldown > 0
                   ? `Request again in ${cooldown}s`
-                  : emailLinks
-                    ? 'Request recovery link'
-                    : 'Request recovery code'}
+                  : 'Request recovery link'}
             </button>
           )}
           {mode === 'verify-email' && !linkToken && resendButton}

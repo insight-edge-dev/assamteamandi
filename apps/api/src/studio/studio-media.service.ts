@@ -207,14 +207,15 @@ export class StudioMediaService {
         );
     }
     if (release === 'staging')
-      await this.scanner.requireSafeBrochure(file!.buffer);
+      await this.scanner.requireSafeBrochure(inspected.bytes);
     const id = randomUUID();
     const stored = await this.storage.put({
       organizationId,
       assetId: id,
       category,
       ...(product ? { productId: product.id } : {}),
-      bytes: file!.buffer,
+      // Metadata-stripped image bytes (brochures are unchanged).
+      bytes: inspected.bytes,
       mimeType: inspected.mimeType,
       ...(release === 'staging' && { stagingBrochureDigest: inspected.sha256 }),
     });

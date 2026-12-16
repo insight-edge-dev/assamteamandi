@@ -176,20 +176,51 @@
         ]
       }
     },
-    "/v1/auth/email/resend": {
+    "/v1/auth/token": {
       "post": {
-        "operationId": "AuthController_resendEmail",
+        "operationId": "AuthController_nativeToken",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EmailDto"
+                "$ref": "#/components/schemas/LoginDto"
               }
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeTokenDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication or safe phone verification is not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/v1/auth/token/revoke": {
+      "post": {
+        "operationId": "AuthController_revokeNativeToken",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
@@ -217,16 +248,16 @@
         ]
       }
     },
-    "/v1/auth/email/confirm": {
+    "/v1/auth/email/resend": {
       "post": {
-        "operationId": "AuthController_confirmEmail",
+        "operationId": "AuthController_resendEmail",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EmailCodeDto"
+                "$ref": "#/components/schemas/EmailDto"
               }
             }
           }
@@ -237,7 +268,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MeDto"
+                  "$ref": "#/components/schemas/ActionResultDto"
                 }
               }
             }
@@ -432,47 +463,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ActionResultDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authentication or safe phone verification is not configured.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/v1/auth/recovery/confirm": {
-      "post": {
-        "operationId": "AuthController_reset",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordDto"
               }
             }
           }
@@ -3934,6 +3924,45 @@
         ]
       }
     },
+    "/v1/admin/rate-reviews/rates/{id}/takedown": {
+      "post": {
+        "operationId": "AdminController_takedownRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateTakedownDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Published supplier quote removed from public view (archived) with an audited reason."
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
     "/v1/admin/knowledge/articles": {
       "get": {
         "operationId": "KnowledgeController_list",
@@ -6165,6 +6194,13 @@
           "intentId": {
             "type": "string",
             "format": "uuid"
+          },
+          "intentIds": {
+            "description": "Contact selections made in this browser session, oldest first (at most 10). A tab resumes its own selection only if it is listed here.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -6188,7 +6224,7 @@
           },
           "phone": {
             "type": "string",
-            "description": "E.164 phone with leading +."
+            "description": "E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles."
           }
         },
         "required": [
@@ -6311,6 +6347,30 @@
           "professionalProfile"
         ]
       },
+      "NativeTokenDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Better Auth session token for the Authorization: Bearer header. Store it in the platform secure store; it is never refreshed and expires at expiresAt."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresAt"
+        ]
+      },
       "EmailDto": {
         "type": "object",
         "properties": {
@@ -6320,24 +6380,6 @@
           }
         },
         "required": [
-          "email"
-        ]
-      },
-      "EmailCodeDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "writeOnly": true,
-            "pattern": "^[0-9]{6}$"
-          },
-          "email": {
-            "type": "string",
-            "format": "email"
-          }
-        },
-        "required": [
-          "code",
           "email"
         ]
       },
@@ -6358,7 +6400,8 @@
         "type": "object",
         "properties": {
           "phone": {
-            "type": "string"
+            "type": "string",
+            "description": "E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles."
           }
         },
         "required": [
@@ -6369,7 +6412,8 @@
         "type": "object",
         "properties": {
           "phone": {
-            "type": "string"
+            "type": "string",
+            "description": "E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles."
           },
           "code": {
             "type": "string",
@@ -6379,31 +6423,6 @@
         "required": [
           "phone",
           "code"
-        ]
-      },
-      "ResetPasswordDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "writeOnly": true,
-            "pattern": "^[0-9]{6}$"
-          },
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 12,
-            "maxLength": 128,
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "code",
-          "email",
-          "password"
         ]
       },
       "ResetPasswordLinkDto": {
@@ -9810,6 +9829,24 @@
           "approvalAvailable"
         ]
       },
+      "RateTakedownDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000,
+            "description": "Why the published quote is being removed. Kept in the audit record."
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason",
+          "confirmed"
+        ]
+      },
       "KnowledgeTermDto": {
         "type": "object",
         "properties": {
@@ -11024,7 +11061,7 @@
           "csv": {
             "type": "string",
             "maxLength": 300000,
-            "description": "UTF-8 CSV with a header row"
+            "description": "UTF-8 CSV with a header row; at most 300,000 characters"
           },
           "dryRun": {
             "type": "boolean",
@@ -12138,10 +12175,6 @@
             "format": "date",
             "description": "Calendar day used (Asia/Kolkata)"
           },
-          "snapshot": {
-            "type": "boolean",
-            "description": "True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production."
-          },
           "items": {
             "type": "array",
             "items": {
@@ -12159,7 +12192,6 @@
           "pages",
           "period",
           "today",
-          "snapshot",
           "items",
           "summary"
         ]
@@ -12285,6 +12317,27 @@
           "tags"
         ]
       },
+      "PublicKnowledgeAuthorDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Public byline. Platform-authored articles show the editorial team; no account data is exposed.",
+            "example": "Assam Tea Mandi Editorial Team"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EDITORIAL_TEAM"
+            ],
+            "description": "Kind of byline. Only the editorial team exists today; named authors may be added later."
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ]
+      },
       "PublicKnowledgeBlockDto": {
         "type": "object",
         "properties": {
@@ -12352,6 +12405,9 @@
               }
             ]
           },
+          "author": {
+            "$ref": "#/components/schemas/PublicKnowledgeAuthorDto"
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -12385,6 +12441,7 @@
           "publishedAt",
           "category",
           "cover",
+          "author",
           "tags",
           "blocks",
           "sources",

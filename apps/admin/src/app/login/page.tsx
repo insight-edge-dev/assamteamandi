@@ -1,6 +1,7 @@
 import { AuthFrame } from '../../components/auth-frame';
 import { login } from './actions';
 import { adminLoginReady } from '../../lib/admin-session';
+import { productionOrigins } from '@assam/config/domains.cjs';
 
 export default async function Login({
   searchParams,
@@ -76,7 +77,7 @@ export default async function Login({
       <p className="mt-7 text-sm text-forest/75">
         Need account recovery? Contact your platform operator.{' '}
         <a
-          href="https://assamteamandi.com"
+          href={productionOrigins.web}
           className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-forest"
         >
           Go to marketplace

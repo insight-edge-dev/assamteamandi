@@ -6,13 +6,60 @@ export type AccountContext = {
   email?: string;
   phone?: string;
   intentId?: string;
+  intentIds?: string[];
 };
+
+/*
+ * Per-tab contact continuation (S81). Each tab remembers the selection it
+ * started in sessionStorage, which browsers keep per tab. After sign-in a tab
+ * resumes its own selection, but only if the API lists it for this session
+ * and it is a UUID; the path is built here, never taken from input, so this
+ * cannot become an open redirect. Otherwise the latest selection is used.
+ */
+const tabIntentKey = 'atm.contact.intent';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function rememberTabIntent(id: string) {
+  try {
+    if (uuid.test(id)) window.sessionStorage.setItem(tabIntentKey, id);
+  } catch {
+    /* Storage can be unavailable (privacy modes); fall back to the latest. */
+  }
+}
+
+export function forgetTabIntent(id: string) {
+  try {
+    if (window.sessionStorage.getItem(tabIntentKey) === id)
+      window.sessionStorage.removeItem(tabIntentKey);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function resumableIntent(context: AccountContext): string | undefined {
+  const listed = context.intentIds?.length
+    ? context.intentIds
+    : context.intentId
+      ? [context.intentId]
+      : [];
+  let own: string | null = null;
+  try {
+    own = window.sessionStorage.getItem(tabIntentKey);
+  } catch {
+    own = null;
+  }
+  const chosen = own && listed.includes(own) ? own : context.intentId;
+  return chosen && uuid.test(chosen) && listed.includes(chosen)
+    ? chosen
+    : undefined;
+}
 
 export async function restoredAccountPage(me: Me): Promise<string> {
   const next = nextAccountPage(me);
   if (me.nextStep !== 'ready') return next;
   const context = await accountRequest<AccountContext>('/auth/context');
-  return context.intentId ? `/contact/continue/${context.intentId}` : next;
+  const intent = resumableIntent(context);
+  return intent ? `/contact/continue/${intent}` : next;
 }
 type Csrf = components['schemas']['CsrfDto'];
 

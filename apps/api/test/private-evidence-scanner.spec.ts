@@ -6,6 +6,7 @@ import {
   stagingEvidencePrefix,
 } from '../src/studio/cloudinary-media.storage';
 import {
+  eicarTestSample,
   evidenceScanVerdict,
   maxEvidenceBytes,
   PrivateEvidenceStore,
@@ -189,5 +190,65 @@ describe('private evidence scanner boundaries', () => {
     ).rejects.toMatchObject({ code: 'EVIDENCE_STORAGE_UNAVAILABLE' });
     expect(put).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('never treats a scanner that cannot detect the EICAR test sample as ready', async () => {
+    Object.assign(process.env, {
+      DEPLOYMENT_ENV: 'staging',
+      PRIVATE_EVIDENCE_STAGING_ENABLED: 'true',
+      PRIVATE_EVIDENCE_STORAGE_PROVIDER: 'cloudinary',
+      AUTH_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 10).toString('base64'),
+      PRIVATE_EVIDENCE_ENCRYPTION_KEY: Buffer.alloc(32, 20).toString('base64'),
+      PRIVATE_EVIDENCE_CLAMSCAN_PATH: process.execPath,
+      PRIVATE_EVIDENCE_CLAMAV_DATABASE_DIR: dirname(process.execPath),
+    });
+    const sample = eicarTestSample.toString('latin1');
+    expect(sample).toHaveLength(68);
+    expect(sample.startsWith('X5O!P%@AP[4')).toBe(true);
+    expect(sample.endsWith('EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')).toBe(
+      true,
+    );
+    const ready = async (verdict: (bytes: Buffer) => string) => {
+      const cloud = new CloudinaryMediaStorage();
+      jest.spyOn(cloud, 'configured').mockReturnValue(true);
+      const store = new PrivateEvidenceStore(cloud);
+      const scans: Buffer[] = [];
+      jest
+        .spyOn(
+          store as unknown as { runScan: () => Promise<string> },
+          'runScan',
+        )
+        .mockImplementation(async (...args: unknown[]) => {
+          const bytes = args[1] as Buffer;
+          scans.push(bytes);
+          return verdict(bytes);
+        });
+      return {
+        available: await store.reviewAvailable('evidence'),
+        // An upload's verdict, from the same scanner.
+        upload: await store.scan(Buffer.from('synthetic upload'), 'evidence'),
+        scans,
+      };
+    };
+    // A stub that answers "OK" to everything.
+    const stub = await ready(() => 'ACCEPTED');
+    expect(stub.available).toBe(false);
+    // Its "clean" verdict on an upload is not trusted: the file stays pending.
+    expect(stub.upload).toBe('PENDING');
+    expect(stub.scans).toContainEqual(eicarTestSample);
+    // A broken engine that reports everything.
+    expect((await ready(() => 'REJECTED')).available).toBe(false);
+    // A real engine: benign accepted, EICAR reported.
+    expect(
+      (
+        await ready((bytes) =>
+          bytes.equals(eicarTestSample) ? 'REJECTED' : 'ACCEPTED',
+        )
+      ).available,
+    ).toBe(true);
+    const real = await ready((bytes) =>
+      bytes.equals(eicarTestSample) ? 'REJECTED' : 'ACCEPTED',
+    );
+    expect(real.upload).toBe('ACCEPTED');
   });
 });

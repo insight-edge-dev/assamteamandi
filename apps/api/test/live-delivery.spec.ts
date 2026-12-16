@@ -4,7 +4,10 @@ import {
   jskSmsDelivery,
   type JskSubmissionContract,
 } from '../src/auth/self-hosted/jsk-sms';
-import { liveDelivery } from '../src/auth/self-hosted/live-delivery';
+import {
+  DeliveryConfigurationError,
+  liveDelivery,
+} from '../src/auth/self-hosted/live-delivery';
 
 describe('Resend SMTP delivery', () => {
   const api = new URL('https://api.staging.example.invalid');
@@ -64,7 +67,10 @@ describe('Resend SMTP delivery', () => {
       expect(liveDelivery('marketplace')).toBeNull();
       process.env.SELF_HOSTED_LIVE_DELIVERY = '';
       process.env.DEPLOYMENT_ENV = 'production';
-      expect(liveDelivery('marketplace')).toBeNull();
+      // Staging-only switches stop production startup instead of being ignored.
+      expect(() => liveDelivery('marketplace')).toThrow(
+        DeliveryConfigurationError,
+      );
     } finally {
       process.env = previous;
     }
@@ -318,7 +324,7 @@ describe('JSK submission boundary', () => {
       };
       expect(liveDelivery()).toBeNull();
       process.env.DEPLOYMENT_ENV = 'production';
-      expect(liveDelivery()).toBeNull();
+      expect(() => liveDelivery()).toThrow(DeliveryConfigurationError);
     } finally {
       process.env = previous;
     }

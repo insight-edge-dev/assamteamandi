@@ -306,9 +306,20 @@ test('with no current references both surfaces show an honest empty state', asyn
     name: 'Assam Tea Wholesale Rates',
   });
   await expect(
-    section.getByText(/No reference prices are valid today/),
+    section.getByText(/No market reference prices are current today/),
   ).toBeVisible();
   await expect(section.getByRole('listitem')).toHaveCount(0);
+  // The notice must not squeeze the heading column (S81 visual regression:
+  // at 1440px the title wrapped one word per line).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const titleLines = await page
+    .locator('#home-rates-title')
+    .evaluate(
+      (title) =>
+        title.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(title).lineHeight),
+    );
+  expect(titleLines).toBeLessThanOrEqual(2.2);
   await page.goto('/rates');
   await expect(
     page.getByRole('heading', { name: 'No reference prices are valid today' }),

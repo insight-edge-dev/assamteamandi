@@ -1,5 +1,19 @@
 # Decision Log and Scope Control
 
+## S81 core platform decisions - 16 December 2026
+
+Approver: project owner, S81 "Core Platform Hardening & Production Foundations" instruction. These records supersede the domain, identity-provider and SMS-mechanism parts of the earlier entries below; everything else in those entries stands.
+
+- **Official domains.** Marketplace `https://assamteamandi.com` (Studio at `/studio`, account at `/account`), admin `https://admin.assamteamandi.com`, API `https://api.assamteamandi.com`. `assammandi.com`, named in the 26 November entry below, is not an official domain. The origins live in `packages/config/domains.cjs`; with `DEPLOYMENT_ENV=production` the API, web and admin refuse to start unless their public origins match, and errors name the variable only. Staging and local hosts stay configurable. No DNS was changed, and the S79 Vercel presentation is untouched.
+- **Better Auth is the sole marketplace identity provider.** The Supabase provider, its JWT verifier and dependencies were removed. `MARKETPLACE_AUTH_PROVIDER` may be empty or `better-auth`; any other value stops the API. Existing application users, company ownership and admin grants were preserved unchanged; an account created under the removed provider is attached to its Better Auth identity only through the explicit, confirmed `auth:link-existing` command, never automatically. Email verification cannot be bypassed and admin access is never granted automatically.
+- **Native (Flutter) contract.** `POST /v1/auth/token` returns a short-lived bearer `{accessToken, tokenType, expiresAt}` for a verified account; `POST /v1/auth/token/revoke` ends that device session. Native tokens are only accepted as bearer credentials; web keeps the HttpOnly cookie session. Requests carrying both are refused.
+- **PostgreSQL** remains the database; local development uses the project Docker container on host port 5433.
+- **Media.** Cloudinary for approved public media (EXIF/GPS stripped on upload). Private evidence requires genuinely private storage: see D-16.
+- **Email and SMS.** Account email uses SMTP; production requires `AUTH_EMAIL_DELIVERY=smtp` with complete TLS settings and fails closed otherwise. The SMS/DLT provider is configured later: production phone verification stays unavailable until a reviewed provider contract exists (no endpoints, DLT IDs, templates, sender IDs or response codes were invented).
+- **Hosting** remains deferred; nothing was deployed.
+- **Rates.** External reference prices (admin-published, source-attributed) and supplier quotes are separate records. The development-only reference snapshot was removed; no third-party prices were imported. Administrators can take down a published supplier quote with a recorded reason. D-11 and D-12 remain Open.
+- **Knowledge Hub byline (owner decision, 16 December 2026).** Platform-authored educational articles show the public byline "Assam Tea Mandi Editorial Team" (JSON-LD `Organization`). The actual revision author, reviewer and audit history stay recorded internally, unchanged, and are not published. Today every article is written by platform editors in Admin, so no independently authored content exists to misattribute. A later phase adds configurable public author names, author profiles, guest contributors and genuine expert reviewers in Admin.
+
 ## Phase 3 S5 architecture and media decisions - 26 November 2026
 
 Approver: project owner, attached Phase 3 S5 implementation instruction. The production main website is `assammandi.com` (`apps/web`); the separate internal admin website will be `admin.assammandi.com` (`apps/admin`, created in Phase 4). Both use the independent NestJS API and PostgreSQL. Admin identities require explicit provisioning, host-only sessions and API-enforced RBAC; public signup and manufacturer membership never confer admin authority. Cloudinary replaces the earlier proposed S3-compatible media vendor for production assets. Pending originals and derivatives require authenticated delivery; only explicitly approved media may become public. S4 private evidence continues to fail closed outside local development until malware scanning, authorized reviewer retrieval and retention controls exist. No domain or Cloudinary credentials are configured now. D-06 commercial product/media quotas remain open; S5 safety upload bounds do not set those quotas. Acceptance: additive migration and isolated tests, no pending public URLs, preserved approved media and database fingerprints, API contracts, and browser Studio checks.
@@ -35,9 +49,9 @@ Date of starter pack: 17 November 2026.
 | ID   | Question                                    | Recommended default                                                                                                                   |
 | ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | D-01 | Launch geography                            | Assam/India-first                                                                                                                     |
-| D-02 | Final public brand/domain                   | Assam Tea Mandi as working name                                                                                                       |
-| D-03 | Phone OTP at quick signup                   | Approved 18 Nov 2026: mandatory Supabase SMS phone confirmation on the same email user                                                |
-| D-04 | Identity provider                           | Approved 18 Nov 2026: Supabase Auth, email/password; production Supabase PostgreSQL preferred                                         |
+| D-02 | Final public brand/domain                   | Approved 16 Dec 2026 (S81): Assam Tea Mandi at assamteamandi.com, admin.assamteamandi.com and api.assamteamandi.com                   |
+| D-03 | Phone OTP at quick signup                   | 18 Nov 2026, mechanism superseded 16 Dec 2026 (S81): same-user phone OTP via Better Auth; SMS provider configured later               |
+| D-04 | Identity provider                           | Superseded 16 Dec 2026 (S81): Better Auth (self-hosted) is the sole provider; email/password; PostgreSQL                              |
 | D-05 | Required business evidence                  | Approved 26 Nov 2026: private business identity and representative authority evidence for publication; stronger separate badge review |
 | D-06 | Free product/media quotas                   | Fair small-supplier allocation; exact limits TBD                                                                                      |
 | D-07 | Public website links gated?                 | Preserve original PDF gate until explicitly changed                                                                                   |
@@ -49,6 +63,7 @@ Date of starter pack: 17 November 2026.
 | D-13 | Premium subscriptions and sponsored results | After product validation, visibly labeled                                                                                             |
 | D-14 | Launch manufacturers/buyer pilot            | Curated launch cohort before broad publicity                                                                                          |
 | D-15 | Legal, privacy and marketplace disclaimers  | Specialist review before production                                                                                                   |
+| D-16 | Private evidence storage vendor             | **Open.** Recommended: an S3-compatible private bucket in an India region, server-side encryption, signed short-lived reviewer URLs   |
 
 ## Decision update protocol
 

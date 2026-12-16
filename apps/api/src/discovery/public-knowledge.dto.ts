@@ -61,7 +61,24 @@ class PublicKnowledgeSourceDto {
   @ApiProperty({ format: 'uri' }) url!: string;
 }
 
+class PublicKnowledgeAuthorDto {
+  @ApiProperty({
+    description:
+      'Public byline. Platform-authored articles show the editorial team; no account data is exposed.',
+    example: 'Assam Tea Mandi Editorial Team',
+  })
+  name!: string;
+  @ApiProperty({
+    enum: ['EDITORIAL_TEAM'],
+    description:
+      'Kind of byline. Only the editorial team exists today; named authors may be added later.',
+  })
+  kind!: 'EDITORIAL_TEAM';
+}
+
 export class PublicKnowledgeArticleDto extends PublicKnowledgeCardDto {
+  @ApiProperty({ type: PublicKnowledgeAuthorDto })
+  author!: PublicKnowledgeAuthorDto;
   @ApiProperty({ type: [KnowledgePublicTermDto] })
   tags!: KnowledgePublicTermDto[];
   @ApiProperty({ type: [PublicKnowledgeBlockDto] })

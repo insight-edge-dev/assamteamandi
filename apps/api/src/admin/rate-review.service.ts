@@ -271,4 +271,78 @@ export class RateReviewService {
       });
     });
   }
+
+  /**
+   * Removes a published supplier quote from public view (S81). Narrow: only an
+   * APPROVED quote moves to ARCHIVED; nothing is deleted, the business keeps
+   * its record and can submit a new quote, and a pending revision is
+   * withdrawn. Each takedown is stored with the administrator and reason.
+   */
+  takedown(rateId: string, actor: string, reason: string) {
+    return rateTransaction(this.db.client, async (tx) => {
+      const grants = await tx.$queryRaw<{ userId: string }[]>`
+        SELECT a."userId" FROM "AdminAccess" a JOIN "AppUser" u ON u.id = a."userId"
+        WHERE a."userId" = ${actor}::uuid AND a."revokedAt" IS NULL AND u.status = 'ACTIVE'
+        FOR SHARE OF a, u
+      `;
+      if (!grants.length)
+        throw new ApiProblem(
+          'ADMIN_ACCESS_DENIED',
+          'Administrator access is required.',
+          403,
+        );
+      const rate = await tx.wholesaleRate.findFirst({
+        where: { id: rateId, organization: genuine },
+        select: {
+          id: true,
+          organizationId: true,
+          status: true,
+          updatedAt: true,
+        },
+      });
+      if (!rate)
+        throw new ApiProblem('RATE_NOT_FOUND', 'Rate was not found.', 404);
+      if (rate.status !== 'APPROVED')
+        throw new ApiProblem(
+          'RATE_NOT_PUBLISHED',
+          'Only a published quote can be taken down.',
+          409,
+        );
+      await lockPublicationCompany(tx, rate.organizationId);
+      const moved = await tx.wholesaleRate.updateMany({
+        where: {
+          id: rate.id,
+          organizationId: rate.organizationId,
+          status: 'APPROVED',
+          updatedAt: rate.updatedAt,
+        },
+        data: {
+          status: 'ARCHIVED',
+          updatedAt: new Date(
+            Math.max(Date.now(), rate.updatedAt.getTime() + 1),
+          ),
+        },
+      });
+      if (moved.count !== 1) throw rateConflict();
+      // A correction awaiting review is closed with the quote, exactly as the
+      // supplier's own unpublish does; the takedown row records the reason.
+      await tx.rateReview.updateMany({
+        where: {
+          rateId: rate.id,
+          organizationId: rate.organizationId,
+          status: { in: ['DRAFT', 'IN_REVIEW'] },
+        },
+        data: { status: 'WITHDRAWN' },
+      });
+      await tx.wholesaleRateTakedown.create({
+        data: {
+          rateId: rate.id,
+          organizationId: rate.organizationId,
+          actorId: actor,
+          reason,
+        },
+      });
+      return { organizationId: rate.organizationId };
+    });
+  }
 }

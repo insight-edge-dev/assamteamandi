@@ -1,11 +1,13 @@
 import 'reflect-metadata';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, rename, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { syntheticPng } from './support/synthetic-png';
+import { resetRouteThrottles } from './support/route-throttles';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
 import { DatabaseService } from '../src/database/database.module';
@@ -20,6 +22,7 @@ import { PrivateEvidenceStore } from '../src/studio/private-evidence.store';
 import type { AuthRequest, Principal } from '../src/auth/auth.guards';
 import { ContactService } from '../src/contact/contact.service';
 import { StudioMediaService } from '../src/studio/studio-media.service';
+import { LocalMediaStorage } from '../src/studio/media.storage';
 import {
   CloudinaryMediaStorage,
   cloudinaryMediaKey,
@@ -116,6 +119,9 @@ describe('isolated Better Auth admin API', () => {
     await app?.close();
     process.env = env;
   });
+  // The suite makes ~50 review decisions; a fast run can cross the per-minute
+  // route limit across tests. Each test starts with fresh throttle windows.
+  beforeEach(() => resetRouteThrottles(app));
 
   const api = () => request(app.getHttpServer());
   const bridgeHeaders = { origin, 'x-admin-api-key': bridge };
@@ -218,10 +224,12 @@ describe('isolated Better Auth admin API', () => {
         headers: new Headers({ authorization: `Bearer ${token}` }),
       }),
     ).toBeNull();
+    // Marketplace delivery is not configured in this suite, so every bearer is
+    // refused as unavailable; when configured, admin_ sessions get 401 (S81).
     await api()
       .get('/v1/me')
       .set('authorization', `Bearer ${token}`)
-      .expect(401);
+      .expect(503);
     await api()
       .get('/v1/admin/me')
       .set({
@@ -1328,11 +1336,7 @@ describe('isolated Better Auth admin API', () => {
       });
       const first = await queued(original.title);
       await api().get(publicPath).expect(404);
-      const png = Buffer.alloc(28);
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png);
-      png.write('IHDR', 12);
-      png.writeUInt32BE(128, 16);
-      png.writeUInt32BE(128, 20);
+      const png = syntheticPng();
       const image = await client
         .post(`/v1/studio/organizations/${company.id}/media`)
         .set('origin', studioOrigin)
@@ -1410,6 +1414,37 @@ describe('isolated Better Auth admin API', () => {
       await api().get(`/v1/media/${image.body.id}`).expect(404);
       await mediaDecision(mediaDetail.body.version).expect(204);
       await api().get(`/v1/media/${image.body.id}`).expect(200);
+      // An image stored before upload-time stripping (legacy bytes with GPS
+      // EXIF) is cleaned when served; the stored file is left as it is.
+      const stored = await db.mediaAsset.findUniqueOrThrow({
+        where: { id: image.body.id },
+        select: { storageKey: true, organizationId: true },
+      });
+      const local = app.get(LocalMediaStorage);
+      const legacy = await readFile(
+        join(__dirname, 'fixtures/media/gps-exif.png'),
+      );
+      await local.remove(stored.storageKey);
+      await local.put({
+        organizationId: stored.organizationId,
+        assetId: image.body.id,
+        category: 'PRODUCT',
+        bytes: legacy,
+        mimeType: 'image/png',
+      });
+      const served = await api()
+        .get(`/v1/media/${image.body.id}`)
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const body = served.body as Buffer;
+      expect(body.subarray(0, 8)).toEqual(legacy.subarray(0, 8));
+      expect(body.includes('eXIf')).toBe(false);
+      expect(body.length).toBeLessThan(legacy.length);
 
       const revised = {
         ...original,
@@ -1619,11 +1654,6 @@ describe('isolated Better Auth admin API', () => {
     const scanReady = jest
       .spyOn(scanner, 'reviewAvailable')
       .mockResolvedValue(false);
-    const png = Buffer.alloc(28);
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png);
-    png.write('IHDR', 12);
-    png.writeUInt32BE(128, 16);
-    png.writeUInt32BE(128, 20);
     let counter = 0;
     const upload = (
       category: string,
@@ -1632,7 +1662,7 @@ describe('isolated Better Auth admin API', () => {
     ) => {
       const bytes =
         data === undefined
-          ? Buffer.concat([png, Buffer.from(String(++counter))])
+          ? syntheticPng(128, 128, ++counter)
           : Buffer.from(data);
       return media.upload(
         principal,

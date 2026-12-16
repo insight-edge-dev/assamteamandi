@@ -13,6 +13,7 @@ test('Knowledge Hub supports public discovery and drops archived articles, metad
     cover: { alt: 'Synthetic tea cover', width: 128, height: 128 },
     publishedAt: '2026-11-20T10:30:00.000Z',
     lastReviewedAt: '2026-11-28T11:30:00.000Z',
+    author: { name: 'Assam Tea Mandi Editorial Team', kind: 'EDITORIAL_TEAM' },
     tags: [{ slug: 'fixture-tag', name: 'Fixture tag' }],
     blocks: [
       { kind: 'heading', text: 'Fixture section' },
@@ -185,7 +186,14 @@ test('Knowledge Hub supports public discovery and drops archived articles, metad
     expect(JSON.parse(jsonLd ?? '')).toMatchObject({
       '@type': 'Article',
       datePublished: revision.publishedAt,
+      author: { '@type': 'Organization', name: revision.author.name },
     });
+    // Platform articles carry the editorial team byline (owner decision, S81).
+    await expect(
+      page
+        .locator('article header')
+        .getByText('By Assam Tea Mandi Editorial Team'),
+    ).toBeVisible();
     await expect(
       page.getByRole('img', { name: revision.cover.alt }),
     ).toBeVisible();

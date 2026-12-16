@@ -15,6 +15,12 @@ export default tseslint.config(
       'tmp/**',
       '**/generated/**',
       '**/next-env.d.ts',
+      // Vendored third-party agent skills (licences in .agents/licenses); not
+      // application source, maintained upstream.
+      '.agents/**',
+      // Design references, owner artwork manifests and one-off asset
+      // preparation scripts; not shipped and not application source.
+      'design/**',
     ],
   },
   js.configs.recommended,

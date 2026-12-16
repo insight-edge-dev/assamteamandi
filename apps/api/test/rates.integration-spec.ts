@@ -3,12 +3,14 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
+import { resetRouteThrottles } from './support/route-throttles';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
 import { DatabaseService } from '../src/database/database.module';
-import { AuthProvider } from '../src/auth/provider';
-import { JwtVerifier } from '../src/auth/jwt-verifier';
-import { ApiProblem } from '../src/common/api-problem';
+import {
+  createMarketplaceIdentity,
+  installMarketplaceDelivery,
+} from './support/marketplace-identity';
 import { TokenVault } from '../src/auth/token-vault';
 import { publicRateWhere } from '../src/rates/rate-policy';
 import type { Prisma } from '../src/generated/prisma/client';
@@ -21,8 +23,8 @@ describe('Studio wholesale rates', () => {
   let db: DatabaseService['client'];
   const environment = { ...process.env };
   const issuer = 'https://rates-fixture.example.invalid/auth/v1';
-  const ownerSubject = randomUUID();
-  const otherSubject = randomUUID();
+  const fixturePassword = 'Synthetic fixture credential';
+  const tokens: Record<string, string> = {};
   let companyId: string;
   let otherId: string;
   let draftCompanyId: string;
@@ -35,7 +37,7 @@ describe('Studio wholesale rates', () => {
   let regionId: string;
   const origin = 'http://localhost:3000';
   const base = (id: string) => `/v1/studio/organizations/${id}/rates`;
-  const auth = (identity = 'owner') => `Bearer fixture.${identity}`;
+  const auth = (identity = 'owner') => `Bearer ${tokens[identity]}`;
   const api = () => request(app.getHttpServer());
   const quote = () => ({
     teaTypeId: typeId,
@@ -60,88 +62,42 @@ describe('Studio wholesale rates', () => {
       !/^\/assam_tea_mandi_test_[a-f0-9]{12}$/.test(url.pathname)
     )
       throw new Error('Isolated database required.');
-    process.env.MARKETPLACE_AUTH_PROVIDER = 'supabase';
-    process.env.SUPABASE_URL = issuer.replace('/auth/v1', '');
-    process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fixture';
     process.env.AUTH_SESSION_SECRET = randomBytes(32).toString('hex');
     process.env.AUTH_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
     process.env.WEB_BASE_URL = origin;
     app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app, origin);
-    const identities = new Map([
-      [
-        'fixture.owner',
-        {
-          id: ownerSubject,
-          email: 'rate-owner@example.invalid',
-          phone: '+12025550126',
-        },
-      ],
-      [
-        'fixture.other',
-        {
-          id: otherSubject,
-          email: 'rate-other@example.invalid',
-          phone: '+12025550127',
-        },
-      ],
-      [
-        'fixture.unverified',
-        {
-          id: ownerSubject,
-          email: 'rate-owner@example.invalid',
-          phone: '+12025550126',
-        },
-      ],
-    ]);
-    jest
-      .spyOn(app.get(JwtVerifier), 'verify')
-      .mockImplementation(async (token) => {
-        const identity = identities.get(token);
-        if (!identity)
-          throw new ApiProblem('AUTH_REQUIRED', 'Sign in again.', 401);
-        return { issuer, subject: identity.id };
-      });
-    jest
-      .spyOn(app.get(AuthProvider), 'getUser')
-      .mockImplementation(async (token) => ({
-        ...identities.get(token)!,
-        email_confirmed_at: '2025-01-01T00:00:00Z',
-        ...(token !== 'fixture.unverified' && {
-          phone_confirmed_at: '2025-01-01T00:00:00Z',
-        }),
-      }));
-    jest
-      .spyOn(app.get(AuthProvider), 'signIn')
-      .mockImplementation(async (email) => {
-        const token = email.startsWith('rate-other')
-          ? 'fixture.other'
-          : 'fixture.owner';
-        return {
-          subject: identities.get(token)!.id,
-          accessToken: token,
-          refreshToken: 'isolated-rate-fixture',
-          expiresAt: Math.floor(Date.now() / 1000) + 600,
-        };
-      });
     await app.init();
     db = app.get(DatabaseService).client;
-    const [owner, other] = await Promise.all(
-      ['fixture.owner', 'fixture.other'].map((token) => {
-        const identity = identities.get(token)!;
-        return db.appUser.create({
-          data: {
-            issuer,
-            providerSubject: identity.id,
-            fullName: 'Rates test fixture',
-            emailNormalized: identity.email,
-            phoneE164: identity.phone,
-            emailVerifiedAt: new Date(),
-            phoneVerifiedAt: new Date(),
-          },
-        });
-      }),
+    // Real Better Auth identities with captured email/SMS delivery.
+    const { delivery } = installMarketplaceDelivery(app);
+    const identity = (email: string, phone: string, verifyPhone = true) =>
+      createMarketplaceIdentity(app, delivery, {
+        email,
+        phone,
+        password: fixturePassword,
+        fullName: 'Rates test fixture',
+        verifyPhone,
+      });
+    const ownerIdentity = await identity(
+      'rate-owner@example.invalid',
+      '+12025550126',
     );
+    const otherIdentity = await identity(
+      'rate-other@example.invalid',
+      '+12025550127',
+    );
+    // A separate account whose phone is not verified yet.
+    const unverifiedIdentity = await identity(
+      'rate-unverified@example.invalid',
+      '+12025550125',
+      false,
+    );
+    tokens.owner = ownerIdentity.token;
+    tokens.other = otherIdentity.token;
+    tokens.unverified = unverifiedIdentity.token;
+    const owner = { id: ownerIdentity.appUserId! };
+    const other = { id: otherIdentity.appUserId! };
     const [region, tea, otherType, grade] = await Promise.all([
       db.region.create({
         data: { slug: 'rate-fixture', name: 'Rate fixture', countryCode: 'IN' },
@@ -960,24 +916,30 @@ describe('Studio wholesale rates', () => {
         },
       });
       for (const account of [supplier, independent]) {
-        const signed = await identity.api.signUpEmail({
-          body: {
-            name: account.fullName,
-            email: account.emailNormalized,
-            password,
-          },
-        });
-        await identity.api.verifyEmail({
-          query: { token: new URL(confirmation).searchParams.get('token')! },
-        });
-        await db.selfHostedUser.update({
-          where: { id: signed.user.id },
-          data: {
-            appUserId: account.id,
-            phoneE164: account.phoneE164,
-            phoneVerifiedAt: new Date(),
-          },
-        });
+        // The supplier already signed up through the marketplace; only the
+        // independent reviewer needs a new Better Auth identity here.
+        if (account.id === independent.id) {
+          const signed = await identity.api.signUpEmail({
+            body: {
+              name: account.fullName,
+              email: account.emailNormalized,
+              password,
+            },
+          });
+          await identity.api.verifyEmail({
+            query: {
+              token: new URL(confirmation).searchParams.get('token')!,
+            },
+          });
+          await db.selfHostedUser.update({
+            where: { id: signed.user.id },
+            data: {
+              appUserId: account.id,
+              phoneE164: account.phoneE164,
+              phoneVerifiedAt: new Date(),
+            },
+          });
+        }
         await db.adminAccess.create({
           data: {
             userId: account.id,
@@ -988,7 +950,11 @@ describe('Studio wholesale rates', () => {
         const login = await api()
           .post('/v1/admin/auth/login')
           .set(bridgeHeaders)
-          .send({ email: account.emailNormalized, password })
+          .send({
+            email: account.emailNormalized,
+            password:
+              account.id === independent.id ? password : fixturePassword,
+          })
           .expect(200);
         if (account.id === independent.id) {
           reviewer = login.body.accessToken;
@@ -1106,6 +1072,87 @@ describe('Studio wholesale rates', () => {
           expect(body.destination).toBe('tel:+12025550128'),
         );
       await post(`${path}/unpublish`).expect(200);
+    });
+
+    it('lets an administrator take down a published quote with an audited reason', async () => {
+      // The suite's earlier approvals use up the decision route's per-minute
+      // allowance; start this test with a clean in-memory throttle window.
+      resetRouteThrottles(app);
+      const { id, path, review } = await submitNew();
+      await decide(review, 'APPROVED').expect(204);
+      await publicRate(id).expect(200);
+      const takedown = (body: object, token = reviewer) =>
+        api()
+          .post(`${queue}/rates/${id}/takedown`)
+          .set(admin(token))
+          .send(body);
+      // Authorization: no admin session, a marketplace bearer or no bridge key.
+      await api()
+        .post(`${queue}/rates/${id}/takedown`)
+        .set(bridgeHeaders)
+        .send({ reason: 'Misleading price', confirmed: true })
+        .expect(401);
+      await api()
+        .post(`${queue}/rates/${id}/takedown`)
+        .set('Authorization', auth())
+        .send({ reason: 'Misleading price', confirmed: true })
+        .expect((response) => expect([401, 403]).toContain(response.status));
+      // A reason and explicit confirmation are required.
+      for (const body of [
+        { confirmed: true },
+        { reason: '  ', confirmed: true },
+        { reason: 'Misleading price' },
+        { reason: 'Misleading price', confirmed: true, status: 'DRAFT' },
+      ])
+        await takedown(body).expect(422);
+      await publicRate(id).expect(200);
+      // A correction awaiting review must not linger in the queue afterwards.
+      await api()
+        .patch(path)
+        .set('Authorization', auth())
+        .send({ ...quote(), priceInrPerKg: '91.5000' })
+        .expect(200);
+      await post(`${path}/submit`).expect(200);
+      const pending = await findReview(id);
+      await takedown({
+        reason: '  Price does not match the supplier catalogue.  ',
+        confirmed: true,
+      }).expect(204);
+      expect(
+        (await db.rateReview.findUniqueOrThrow({ where: { id: pending.id } }))
+          .status,
+      ).toBe('WITHDRAWN');
+      await decide(pending, 'APPROVED').expect(409);
+      await publicRate(id).expect(404);
+      const stored = await db.wholesaleRate.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(stored.status).toBe('ARCHIVED');
+      expect(stored.priceInrPerKg).not.toBeNull();
+      const audit = await db.wholesaleRateTakedown.findMany({
+        where: { rateId: id },
+      });
+      expect(audit).toEqual([
+        expect.objectContaining({
+          actorId: reviewerId,
+          organizationId: companyId,
+          reason: 'Price does not match the supplier catalogue.',
+        }),
+      ]);
+      // Only a published quote can be taken down; repeats change nothing.
+      await takedown({ reason: 'Again', confirmed: true })
+        .expect(409)
+        .expect(({ body }) =>
+          expect(body.error_code).toBe('RATE_NOT_PUBLISHED'),
+        );
+      await api()
+        .post(`${queue}/rates/${randomUUID()}/takedown`)
+        .set(admin())
+        .send({ reason: 'Unknown rate', confirmed: true })
+        .expect(404);
+      expect(
+        await db.wholesaleRateTakedown.count({ where: { rateId: id } }),
+      ).toBe(1);
     });
 
     it('keeps rejected offers private and reports reasons in Studio with a new submission version', async () => {

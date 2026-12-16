@@ -5,10 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
-import { ApiProblem } from '../src/common/api-problem';
 import { DatabaseService } from '../src/database/database.module';
-import { JwtVerifier } from '../src/auth/jwt-verifier';
-import { AuthProvider } from '../src/auth/provider';
 import { TokenVault } from '../src/auth/token-vault';
 import { MarketplaceAuth } from '../src/auth/self-hosted/marketplace-auth';
 import type { SelfHostedDelivery } from '../src/auth/self-hosted/live-delivery';
@@ -18,7 +15,8 @@ const origin = 'http://localhost:3000';
 const issuer = 'https://legacy-fixture.example/auth/v1';
 const legacySubject = randomUUID();
 const password = 'Only a synthetic fixture password';
-const legacyBearer = 'Bearer synthetic.legacy.jwt';
+// A former provider JWT is not a Better Auth native session and must be refused.
+const legacyBearer = 'Bearer synthetic.legacy.provider.jwt';
 
 describe('Better Auth marketplace cutover through NestJS', () => {
   let app: INestApplication;
@@ -60,27 +58,11 @@ describe('Better Auth marketplace cutover through NestJS', () => {
       MARKETPLACE_AUTH_PROVIDER: 'better-auth',
       AUTH_SESSION_SECRET: randomBytes(32).toString('hex'),
       AUTH_TOKEN_ENCRYPTION_KEY: encryptionKey.toString('base64'),
-      SUPABASE_URL: 'https://legacy-fixture.example',
-      SUPABASE_PUBLISHABLE_KEY: 'synthetic-publishable-fixture',
       WEB_BASE_URL: origin,
     });
     app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app, origin);
     db = app.get(DatabaseService).client;
-    jest
-      .spyOn(app.get(JwtVerifier), 'verify')
-      .mockImplementation(async (token) => {
-        if (token !== legacyBearer.slice(7))
-          throw new ApiProblem('AUTH_REQUIRED', 'Please sign in.', 401);
-        return { issuer, subject: legacySubject };
-      });
-    jest.spyOn(app.get(AuthProvider), 'getUser').mockResolvedValue({
-      id: legacySubject,
-      email: 'existing-s2@fixture.example',
-      phone: '+919876000002',
-      email_confirmed_at: new Date().toISOString(),
-      phone_confirmed_at: new Date().toISOString(),
-    });
     await app.init();
   });
   afterAll(async () => {
@@ -304,13 +286,6 @@ describe('Better Auth marketplace cutover through NestJS', () => {
     await first.agent.get('/v1/me').expect(401);
     await second.agent.get('/v1/me').expect(401);
     expect((await login(first, email, newPassword)).body.id).toBe(actor);
-
-    process.env.MARKETPLACE_AUTH_PROVIDER = 'supabase';
-    try {
-      await first.agent.get('/v1/me').expect(401);
-    } finally {
-      process.env.MARKETPLACE_AUTH_PROVIDER = 'better-auth';
-    }
   }, 20_000);
 
   it('links an explicitly mapped account, preserves manufacturer ownership and exact contact intent', async () => {

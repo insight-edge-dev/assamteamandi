@@ -34,6 +34,7 @@ import { ChangeReviewService } from './change-review.service';
 import { MediaReviewService } from './media-review.service';
 import { ProductReviewService } from './product-review.service';
 import { RateReviewService } from './rate-review.service';
+import { RateTakedownDto } from './rate-review.dto';
 import {
   RateReviewDetailDto,
   RateReviewQueryDto,
@@ -592,6 +593,31 @@ export class AdminController {
     await this.rates.decide(id, actor.id, input);
     process.stdout.write(
       `${JSON.stringify({ event: 'admin_rate_review_decision', account_id: actor.id, review_id: id, version: input.version, status: input.decision, request_id: request.res?.getHeader('x-request-id') })}\n`,
+    );
+  }
+
+  @Post('rate-reviews/rates/:id/takedown')
+  @HttpCode(204)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @ApiSecurity({ 'admin-bridge': [], 'admin-session': [] })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiNoContentResponse({
+    description:
+      'Published supplier quote removed from public view (archived) with an audited reason.',
+  })
+  async takedownRate(
+    @Req() request: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: RateTakedownDto,
+  ) {
+    const actor = await this.auth.me(adminToken(request));
+    const { organizationId } = await this.rates.takedown(
+      id,
+      actor.id,
+      input.reason,
+    );
+    process.stdout.write(
+      `${JSON.stringify({ event: 'admin_rate_takedown', account_id: actor.id, rate_id: id, organization_id: organizationId, request_id: request.res?.getHeader('x-request-id') })}\n`,
     );
   }
 }

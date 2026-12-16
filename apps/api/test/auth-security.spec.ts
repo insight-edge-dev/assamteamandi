@@ -1,31 +1,28 @@
 import { randomBytes } from 'node:crypto';
 import { TokenVault } from '../src/auth/token-vault';
 import { authConfig } from '../src/auth/auth.config';
-import {
-  requireVerifiedIdentity,
-  requireSafeProviderPhoneChange,
-} from '../src/auth/identity-policy';
+import { requireVerifiedIdentity } from '../src/auth/identity-policy';
 
 describe('identity security boundaries', () => {
-  it('pins provider origins and requires secure cookies in production', () => {
+  it('accepts only Better Auth and requires secure cookies in production', () => {
     const saved = { ...process.env };
     try {
       process.env.DEPLOYMENT_ENV = 'test';
-      for (const value of [
-        'file://localhost',
-        'http://remote.example.invalid',
-        'https://user:secret@example.invalid',
-        'https://example.invalid/unapproved-path',
-      ]) {
-        process.env.SUPABASE_URL = value;
-        expect(() => authConfig()).toThrow();
-      }
-      process.env.SUPABASE_URL = 'http://127.0.0.1:54321';
+      delete process.env.MARKETPLACE_AUTH_PROVIDER;
       expect(authConfig().production).toBe(false);
+      expect(authConfig().cookieName).toBe('atm_sid');
+      process.env.MARKETPLACE_AUTH_PROVIDER = 'better-auth';
+      expect(() => authConfig()).not.toThrow();
+      // The removed Supabase relay, or any typo, must fail loudly at startup.
+      for (const value of ['supabase', 'Better-Auth', 'none']) {
+        process.env.MARKETPLACE_AUTH_PROVIDER = value;
+        expect(() => authConfig()).toThrow(/better-auth/);
+      }
+      delete process.env.MARKETPLACE_AUTH_PROVIDER;
       process.env.DEPLOYMENT_ENV = 'production';
-      expect(() => authConfig()).toThrow();
-      process.env.SUPABASE_URL = 'https://fixture.example.invalid';
       expect(authConfig().cookieName).toBe('__Host-atm_sid');
+      process.env.AUTH_SESSION_SECRET = 'too-short';
+      expect(() => authConfig()).toThrow();
     } finally {
       for (const key of Object.keys(process.env))
         if (!(key in saved)) delete process.env[key];
@@ -74,16 +71,5 @@ describe('identity security boundaries', () => {
         phone_confirmed_at: '2026-01-01T00:00:00Z',
       }),
     ).toThrow();
-  });
-  it('blocks unsafe provider verification before any provider-side mutation', () => {
-    // Supabase documents ambiguous lookup when two users have the same pending phone.
-    // A local reservation or a post-verification UUID check cannot undo that mutation.
-    const mutateProvider = jest.fn();
-    const attempt = () => {
-      requireSafeProviderPhoneChange();
-      mutateProvider();
-    };
-    expect(attempt).toThrow('Phone verification is not connected');
-    expect(mutateProvider).not.toHaveBeenCalled();
   });
 });

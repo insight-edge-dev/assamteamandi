@@ -9,9 +9,13 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { normalizePhoneInput, phoneInputPattern } from './identity-policy';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+const phone = ({ value }: { value: unknown }) => normalizePhoneInput(value);
+const phoneDescription =
+  'E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles.';
 export const purposes = [
   'SOURCING',
   'TRADING',
@@ -40,9 +44,10 @@ export class RegisterDto extends LoginDto {
   @IsString()
   @Length(12, 128)
   declare password: string;
-  @ApiProperty({ type: String, description: 'E.164 phone with leading +.' })
+  @ApiProperty({ type: String, description: phoneDescription })
+  @Transform(phone)
   @IsString()
-  @Matches(/^\+[1-9]\d{1,14}$/)
+  @Matches(phoneInputPattern)
   phone!: string;
 }
 export class EmailDto {
@@ -58,19 +63,6 @@ export class CodeDto {
   @Matches(/^\d{6}$/)
   code!: string;
 }
-export class EmailCodeDto extends CodeDto {
-  @ApiProperty({ type: String, format: 'email' })
-  @Transform(trim)
-  @IsEmail()
-  @MaxLength(254)
-  email!: string;
-}
-export class ResetPasswordDto extends EmailCodeDto {
-  @ApiProperty({ type: String, minLength: 12, maxLength: 128, writeOnly: true })
-  @IsString()
-  @Length(12, 128)
-  password!: string;
-}
 export class EmailLinkDto {
   @ApiProperty({ type: String, writeOnly: true, maxLength: 2048 })
   @IsString()
@@ -84,9 +76,10 @@ export class ResetPasswordLinkDto extends EmailLinkDto {
   password!: string;
 }
 export class PhoneDto {
-  @ApiProperty({ type: String })
+  @ApiProperty({ type: String, description: phoneDescription })
+  @Transform(phone)
   @IsString()
-  @Matches(/^\+[1-9]\d{1,14}$/)
+  @Matches(phoneInputPattern)
   phone!: string;
 }
 export class PhoneCodeDto extends PhoneDto {
@@ -127,6 +120,16 @@ export class AuthStatusDto {
 }
 export class CsrfDto extends AuthStatusDto {
   @ApiProperty({ type: String }) csrfToken!: string;
+}
+export class NativeTokenDto {
+  @ApiProperty({
+    type: String,
+    description:
+      'Better Auth session token for the Authorization: Bearer header. Store it in the platform secure store; it is never refreshed and expires at expiresAt.',
+  })
+  accessToken!: string;
+  @ApiProperty({ type: String, enum: ['Bearer'] }) tokenType!: 'Bearer';
+  @ApiProperty({ type: String, format: 'date-time' }) expiresAt!: string;
 }
 export class ActionResultDto {
   @ApiProperty({ type: Boolean }) ok!: boolean;

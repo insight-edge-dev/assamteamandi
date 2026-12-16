@@ -15,7 +15,10 @@ export type ImportState = {
 
 const root = '/reference-rates';
 const uuid = /^[0-9a-f-]{36}$/i;
+// Same limit as the API (characters). A file is read only if its byte size
+// could fit: UTF-8 uses at most 4 bytes per character.
 const MAX_CSV = 300_000;
+const MAX_CSV_BYTES = MAX_CSV * 4;
 const value = (form: FormData, key: string) =>
   String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => value(form, key) || null;
@@ -95,7 +98,7 @@ export async function runImport(
   let csv = String(form.get('csv') ?? '');
   const file = form.get('file');
   if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_CSV)
+    if (file.size > MAX_CSV_BYTES)
       return { csv: '', result: null, error: 'REFERENCE_IMPORT_TOO_LARGE' };
     csv = await file.text();
   }

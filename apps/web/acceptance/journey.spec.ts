@@ -870,3 +870,144 @@ test('gate 3: wrong password, recovery and expired links, profile edits, contact
     }
   }
 });
+
+// S81 journey steps 13-15. Runs after the journeys above, in the same
+// disposable database: the independently granted reviewer publishes synthetic
+// reference rates in Admin; the homepage and /rates must show the stored row,
+// and archiving or expiry must take each off the current board.
+test('reference rates: admin publishes, both public surfaces agree, archive and expiry remove', async ({
+  browser,
+}, info) => {
+  test.setTimeout(240_000);
+  if (!/^\/assam_tea_mandi_test_[a-f0-9]{12}$/.test(new URL(dbUrl).pathname))
+    throw new Error('Acceptance requires the runner disposable database.');
+  const db = createDatabaseClient(dbUrl);
+  const desktop = info.project.name === 'chromium';
+  const reviewerIdentity = identity(
+    'reviewer',
+    info.project.name,
+    `${desktop ? '+1202555011' : '+1202555012'}3`,
+  );
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const editorContext = await browser.newContext(info.project.use);
+  const guestContext = await browser.newContext(info.project.use);
+  const editor = await editorContext.newPage();
+  const guest = await guestContext.newPage();
+  const home = () =>
+    guest
+      .getByRole('region', { name: 'Assam Tea Wholesale Rates' })
+      .getByRole('list', { name: 'Reference prices' });
+  const publish = async (lot: string, price: string) => {
+    await editor.goto(`${admin}/reference-rates`);
+    await editor.getByRole('link', { name: 'Add a rate' }).click();
+    await editor
+      .getByLabel('Source name')
+      .fill('Synthetic Acceptance Bulletin');
+    await editor
+      .getByLabel('Source address')
+      .fill('https://prices.example.test/s81-journey');
+    await editor.getByLabel('Lot or SKU at the source (optional)').fill(lot);
+    await editor.getByLabel('Grade code').fill('bop');
+    await editor.getByLabel('Valid from').fill(day(0));
+    await editor.getByLabel('Valid until').fill(day(5));
+    await editor.getByLabel('Price, ₹ per kg').fill(price);
+    await editor.getByRole('button', { name: 'Save as draft' }).click();
+    await expect(editor.getByText('Not visible to the public.')).toBeVisible();
+    // A draft is not public.
+    await guest.goto(`${web}/rates`);
+    await expect(guest.locator('#reference').getByText(lot)).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Publish', exact: true }).click();
+    await editor
+      .getByLabel('I checked the price, grade and dates against the source')
+      .check();
+    await editor.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(
+      editor.getByText('Published. The public board now shows this rate.'),
+    ).toBeVisible();
+    return db.referenceRate.findFirstOrThrow({ where: { lotCode: lot } });
+  };
+  const shownOnBoth = async (lot: string, price: string) => {
+    await guest.goto(`${web}/rates`);
+    const row = guest.locator('#reference tbody tr').filter({ hasText: lot });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(`₹${price}`);
+    await guest.goto(`${web}/`);
+    await expect(
+      home()
+        .getByRole('listitem')
+        .filter({ hasText: `₹${price}` }),
+    ).toHaveCount(1);
+  };
+  const goneFromBoth = async (lot: string, price: string) => {
+    await guest.goto(`${web}/rates`);
+    await expect(guest.locator('#reference').getByText(lot)).toHaveCount(0);
+    await guest.goto(`${web}/`);
+    await expect(
+      guest
+        .getByRole('region', { name: 'Assam Tea Wholesale Rates' })
+        .getByText(`₹${price}`),
+    ).toHaveCount(0);
+  };
+  const lots = desktop ? ['S81JD1', 'S81JD2'] : ['S81JM1', 'S81JM2'];
+  const prices = desktop ? ['277.25', '281.75'] : ['293.25', '297.75'];
+  try {
+    await test.step('administrator creates and publishes a controlled reference rate', async () => {
+      // Fresh admin sign-in throttle window after the earlier journeys.
+      await authWindow();
+      await signInAdmin(editor, reviewerIdentity);
+      await expect(editor).toHaveURL(`${admin}/dashboard`);
+      const stored = await publish(lots[0]!, prices[0]!);
+      expect(stored).toMatchObject({
+        status: 'PUBLISHED',
+        gradeCode: 'BOP',
+        sourceUrl: 'https://prices.example.test/s81-journey',
+      });
+      expect(stored.priceInrPerKg.toFixed(2)).toBe(prices[0]);
+    });
+    await test.step('homepage and /rates reflect the same stored rate', async () => {
+      await shownOnBoth(lots[0]!, prices[0]!);
+    });
+    await test.step('archiving takes the rate off both current boards', async () => {
+      await editor.getByLabel('Hide this rate everywhere').check();
+      await editor.getByRole('button', { name: 'Archive' }).click();
+      await expect(
+        editor.getByText('Archived. The rate is hidden everywhere.'),
+      ).toBeVisible();
+      expect(
+        (
+          await db.referenceRate.findFirstOrThrow({
+            where: { lotCode: lots[0] },
+          })
+        ).status,
+      ).toBe('ARCHIVED');
+      await goneFromBoth(lots[0]!, prices[0]!);
+    });
+    await test.step('expiry takes a published rate off both current boards', async () => {
+      const stored = await publish(lots[1]!, prices[1]!);
+      await shownOnBoth(lots[1]!, prices[1]!);
+      // Time passing: move the validity window into the past.
+      await db.referenceRate.update({
+        where: { id: stored.id },
+        data: {
+          observedOn: new Date(day(-10)),
+          validFrom: new Date(day(-10)),
+          validUntil: new Date(day(-3)),
+        },
+      });
+      await goneFromBoth(lots[1]!, prices[1]!);
+      await guest.goto(`${web}/rates`);
+      await guest.getByRole('link', { name: 'See expired references' }).click();
+      const expired = guest
+        .locator('#reference tbody tr')
+        .filter({ hasText: lots[1]! });
+      await expect(expired.getByText('Expired', { exact: true })).toBeVisible();
+    });
+  } finally {
+    try {
+      await Promise.all([editorContext.close(), guestContext.close()]);
+    } finally {
+      await db.$disconnect();
+    }
+  }
+});

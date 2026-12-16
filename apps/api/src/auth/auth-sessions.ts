@@ -3,30 +3,21 @@ import { randomBytes } from 'node:crypto';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { SessionInfrastructure } from './session-infrastructure';
-import { AuthProvider, type ProviderTokens } from './provider';
 import { TokenVault } from './token-vault';
 import { authConfig, authUnavailable } from './auth.config';
 import { ApiProblem } from '../common/api-problem';
 import type { SelfHostedTokens } from './self-hosted/marketplace-auth';
 
-const legacyTokenSchema = z.object({
+// Only Better Auth session references are valid. Rows sealed by the removed
+// Supabase relay no longer parse, so those sessions end and the user signs in
+// again; no provider credential is migrated or reused.
+const tokenSchema = z.object({
+  kind: z.literal('better-auth'),
   accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
   expiresAt: z.number(),
   subject: z.uuid(),
 });
-const tokenSchema = z.union([
-  z.object({
-    kind: z.literal('better-auth'),
-    accessToken: z.string().min(1),
-    expiresAt: z.number(),
-    subject: z.uuid(),
-  }),
-  legacyTokenSchema,
-]);
-export type MarketplaceTokens = ProviderTokens | SelfHostedTokens;
-const matchesProvider = (tokens: MarketplaceTokens) =>
-  'kind' in tokens === authConfig().selfHostedMarketplace;
+export type MarketplaceTokens = SelfHostedTokens;
 const expired = () =>
   new ApiProblem(
     'SESSION_EXPIRED',
@@ -36,10 +27,7 @@ const expired = () =>
 
 @Injectable()
 export class AuthSessions {
-  constructor(
-    private readonly infrastructure: SessionInfrastructure,
-    private readonly provider: AuthProvider,
-  ) {}
+  constructor(private readonly infrastructure: SessionInfrastructure) {}
   private vault() {
     const config = authConfig();
     if (!config.sessionReady) authUnavailable();
@@ -82,25 +70,15 @@ export class AuthSessions {
       );
       const row = result.rows[0];
       if (!row || row.expiresAt.getTime() <= Date.now()) throw expired();
-      let tokens = tokenSchema.parse(
+      const tokens = tokenSchema.parse(
         JSON.parse(this.vault().open(row.encryptedTokens, req.sessionID)),
       );
-      if (tokens.subject !== row.providerSubject || !matchesProvider(tokens))
+      // Better Auth sessions are not refreshed (disableSessionRefresh).
+      if (
+        tokens.subject !== row.providerSubject ||
+        tokens.expiresAt * 1000 <= Date.now() + 30000
+      )
         throw expired();
-      if (tokens.expiresAt * 1000 <= Date.now() + 30000) {
-        if ('kind' in tokens) throw expired();
-        const refreshed = await this.provider.refresh(tokens.refreshToken);
-        if (refreshed.subject !== row.providerSubject) throw expired();
-        tokens = refreshed;
-        await db.query(
-          'UPDATE "AuthCredential" SET "encryptedTokens"=$2, "accessExpiresAt"=$3 WHERE "sessionId"=$1',
-          [
-            req.sessionID,
-            this.vault().seal(JSON.stringify(tokens), req.sessionID),
-            new Date(tokens.expiresAt * 1000),
-          ],
-        );
-      }
       await db.query('COMMIT');
       return tokens;
     } catch (error) {
@@ -125,12 +103,12 @@ export class AuthSessions {
   }
   async restartAnonymous(req: Request) {
     if (!req.session) authUnavailable();
-    const { contactProof, intentId } = req.session.flow ?? {};
+    const { contactProof, intentId, intentIds } = req.session.flow ?? {};
     await new Promise<void>((resolve, reject) =>
       req.session.regenerate((error) => (error ? reject(error) : resolve())),
     );
     // Retain selected public context/proof, never provider credentials or recovery data.
-    req.session.flow = { contactProof, intentId };
+    req.session.flow = { contactProof, intentId, intentIds };
     req.session.csrf = randomBytes(32).toString('base64url');
     await new Promise<void>((resolve, reject) =>
       req.session.save((error) => (error ? reject(error) : resolve())),
@@ -146,10 +124,9 @@ export class AuthSessions {
     const row = result.rows[0];
     if (!row) return undefined;
     try {
-      const tokens = tokenSchema.parse(
+      return tokenSchema.parse(
         JSON.parse(this.vault().open(row.encryptedTokens, req.sessionID)),
       );
-      return matchesProvider(tokens) ? tokens : undefined;
     } catch {
       return undefined;
     }

@@ -47,11 +47,15 @@ export class ContactService {
   constructor(private readonly db: DatabaseService) {}
   async bindAuthenticated(req: AuthRequest, subject: string, issuer: string) {
     const flow = req.session?.flow;
-    if (!flow?.contactProof || !flow.intentId) return;
-    // One atomic conditional update; a later account in this browser cannot take it.
-    const { count } = await this.db.client.contactIntent.updateMany({
+    const ids = [
+      ...new Set([...(flow?.intentIds ?? []), flow?.intentId ?? '']),
+    ].filter(Boolean);
+    if (!flow?.contactProof || !ids.length) return;
+    // One atomic conditional update binds every selection made in this
+    // browser (one per tab); a later account in this browser cannot take them.
+    await this.db.client.contactIntent.updateMany({
       where: {
-        id: flow.intentId,
+        id: { in: ids },
         ownerProofHash: hash(flow.contactProof),
         cancelledAt: null,
         expiresAt: { gt: new Date() },
@@ -62,7 +66,13 @@ export class ContactService {
       },
       data: { ownerIssuer: issuer, ownerSubject: subject },
     });
-    if (count === 0) delete flow.intentId;
+    const kept = await this.db.client.contactIntent.findMany({
+      where: { id: { in: ids }, ownerSubject: subject, ownerIssuer: issuer },
+      select: { id: true },
+    });
+    const owned = new Set(kept.map((item) => item.id));
+    flow.intentIds = ids.filter((id) => owned.has(id));
+    if (!flow.intentId || !owned.has(flow.intentId)) delete flow.intentId;
   }
   async options(slug: string) {
     const org = await this.db.client.organization.findUnique({
@@ -149,6 +159,12 @@ export class ContactService {
         ...req.session.flow,
         contactProof: proof,
         intentId: intent.id,
+        intentIds: [
+          ...(req.session.flow?.intentIds ?? []).filter(
+            (id) => id !== intent.id,
+          ),
+          intent.id,
+        ].slice(-10),
       };
     return this.summary(intent);
   }
@@ -241,19 +257,20 @@ export class ContactService {
       where: { id },
       data: { cancelledAt: new Date() },
     });
-    if (req.session?.flow?.intentId === id) delete req.session.flow.intentId;
+    const flow = req.session?.flow;
+    if (flow?.intentId === id) delete flow.intentId;
+    if (flow?.intentIds)
+      flow.intentIds = flow.intentIds.filter((item) => item !== id);
     return { ok: true, message: 'Contact selection cancelled.' };
   }
   async claim(id: string, req: AuthRequest) {
-    if (req.principal?.selfHosted) {
-      requireVerifiedIdentity(req.principal.user);
-      if (!req.principal.account)
-        throw new ApiProblem(
-          'IDENTITY_RECONCILIATION_REQUIRED',
-          'This account needs a secure identity review.',
-          409,
-        );
-    }
+    requireVerifiedIdentity(req.principal!.user);
+    if (!req.principal!.account)
+      throw new ApiProblem(
+        'IDENTITY_RECONCILIATION_REQUIRED',
+        'This account needs a secure identity review.',
+        409,
+      );
     return this.db.client.$transaction(async (tx) => {
       await this.lockIntentCompany(tx, id);
       await tx.$queryRaw`SELECT id FROM "ContactIntent" WHERE id=${id}::uuid FOR UPDATE`;

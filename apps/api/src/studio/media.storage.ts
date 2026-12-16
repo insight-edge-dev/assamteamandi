@@ -239,6 +239,7 @@ export class MediaStorageRouter {
         originalname: 'review-file',
       },
       category,
+      { sanitize: false },
     );
     if (normalized.sha256 !== asset.sha256) throw unavailable();
     return { bytes, mimeType: normalized.mimeType };

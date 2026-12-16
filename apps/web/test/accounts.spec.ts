@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const id = '1b36e319-51fb-422c-bc01-666a16f10621';
+const validEmailLinkToken = 'synthetic-email-link-token-fixture';
 const routes = [
   ['register', '/register', 'Create your tea-trade account.'],
   ['login', '/login', 'Welcome back.'],
@@ -585,7 +586,8 @@ test('unconfigured account forms are truthful, password controls and keyboard fo
   ).toBeDisabled();
 });
 
-async function fixture(page: Page, ready = false) {
+const otherTabIntent = '2c47f42a-62fc-433d-8d12-777b27f21732';
+async function fixture(page: Page, ready = false, twoTabs = false) {
   let actor = {
     id,
     fullName: 'Synthetic Test Buyer',
@@ -615,7 +617,11 @@ async function fixture(page: Page, ready = false) {
       data = {
         email: actor.email,
         phone: '+12025550110',
-        ...(ready ? { intentId: id } : {}),
+        ...(ready
+          ? twoTabs
+            ? { intentId: otherTabIntent, intentIds: [id, otherTabIntent] }
+            : { intentId: id }
+          : {}),
       };
     else if (path === '/auth/register' && route.request().method() === 'POST') {
       expect(route.request().postDataJSON()).toMatchObject({
@@ -625,13 +631,13 @@ async function fixture(page: Page, ready = false) {
       });
       data = { ok: true };
     } else if (
-      path === '/auth/email/confirm' &&
+      path === '/auth/email/confirm-link' &&
       route.request().method() === 'POST'
     ) {
-      if (route.request().postDataJSON().code !== '123456') {
+      if (route.request().postDataJSON().token !== validEmailLinkToken) {
         status = 401;
         data = { error_code: 'AUTH_REJECTED' };
-      } else data = actor;
+      } else data = { ok: true };
     } else if (path === '/auth/email/resend') data = { ok: true };
     else if (path === '/auth/login') data = actor;
     else if (path === '/me') data = actor;
@@ -647,6 +653,18 @@ async function fixture(page: Page, ready = false) {
       };
       data = actor;
     } else if (
+      path === `/contact/intents/${otherTabIntent}` ||
+      path === `/contact/intents/${otherTabIntent}/claim`
+    )
+      data = {
+        id: otherTabIntent,
+        companyName: 'Synthetic second-tab supplier',
+        companySlug: 'fixture-second-supplier',
+        productTitle: 'Synthetic Darjeeling tea',
+        channel: 'PHONE',
+        expiresAt: '2099-11-18T18:00:00Z',
+      };
+    else if (
       path === `/contact/intents/${id}` ||
       path === `/contact/intents/${id}/claim`
     )
@@ -670,7 +688,7 @@ async function fixture(page: Page, ready = false) {
     await route.fulfill({ status, json: data });
   });
 }
-test('strict UI fixtures exercise required registration, invalid code, resend countdown and phone boundary', async ({
+test('strict UI fixtures exercise required registration, refused email link, resend countdown and phone boundary', async ({
   page,
 }) => {
   await fixture(page);
@@ -690,31 +708,47 @@ test('strict UI fixtures exercise required registration, invalid code, resend co
     .getByRole('button', { name: 'Create account', exact: true })
     .click();
   await expect(page).toHaveURL(/account\/verify-email/);
-  await expect(page.getByLabel('Email address', { exact: true })).toHaveValue(
-    'buyer@example.invalid',
-  );
+  await expect(
+    page.getByRole('heading', { name: 'Check your inbox' }),
+  ).toBeVisible();
+  // Link mode: no code entry exists for email verification.
+  await expect(
+    page.getByLabel('Six-digit confirmation code', { exact: true }),
+  ).toHaveCount(0);
   await page
-    .getByLabel('Six-digit confirmation code', { exact: true })
-    .fill('000000');
+    .getByLabel('Email address', { exact: true })
+    .fill('buyer@example.invalid');
+  await page
+    .getByRole('button', { name: 'Request another email link' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: /Request another link in \d+s/ }),
+  ).toBeDisabled();
+
+  await page.goto(`/account/verify-email#token=${'r'.repeat(32)}`);
+  // The one-time token leaves the address bar before anything is submitted.
+  await expect(page).toHaveURL(/\/account\/verify-email$/);
   await page
     .getByRole('button', { name: 'Confirm email', exact: true })
     .click();
   await expect(page.locator('main').getByRole('alert')).toContainText(
-    'expired',
+    'invalid or has expired',
   );
   await expect(page.locator('main').getByRole('alert')).toBeFocused();
-  await page
-    .getByRole('button', { name: 'Request another email code' })
-    .click();
   await expect(
-    page.getByRole('button', { name: /Request another code in \d+s/ }),
-  ).toBeDisabled();
-  await page
-    .getByLabel('Six-digit confirmation code', { exact: true })
-    .fill('123456');
+    page.getByRole('link', { name: 'Request a new link' }),
+  ).toBeVisible();
+
+  await page.goto(`/account/verify-email#token=${validEmailLinkToken}`);
   await page
     .getByRole('button', { name: 'Confirm email', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/login/);
+  await page
+    .getByLabel('Email address', { exact: true })
+    .fill('buyer@example.invalid');
+  await page.locator('#password').fill('synthetic-test-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/account\/verify-phone/);
   await expect(
     page.getByRole('button', { name: 'Confirm phone', exact: true }),
@@ -757,6 +791,64 @@ test('strict UI fixtures preserve supplier, tea and channel through login and pu
     page.getByRole('link', { name: 'Open WhatsApp' }),
   ).toHaveAttribute('rel', 'noreferrer noopener');
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+});
+test('a tab that selected an earlier supplier resumes its own selection, not the newest one from another tab', async ({
+  page,
+}) => {
+  await fixture(page, true, true);
+  // This tab chose the first supplier; another tab in the same browser later
+  // chose a second one, which the server reports as the latest selection.
+  await page.addInitScript(
+    (intent) => window.sessionStorage.setItem('atm.contact.intent', intent),
+    id,
+  );
+  await page.goto('/login');
+  await page
+    .getByLabel('Email address', { exact: true })
+    .fill('buyer@example.invalid');
+  await page.locator('#password').fill('synthetic-test-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/professional-profile/);
+  await expect(
+    page.getByRole('button', { name: 'Save professional profile' }),
+  ).toBeEnabled();
+  await page
+    .getByLabel('What brings you to the tea trade?', { exact: true })
+    .selectOption('SOURCING');
+  await page.getByRole('button', { name: 'Save professional profile' }).click();
+  await expect(page).toHaveURL(new RegExp(`/contact/continue/${id}$`));
+  await expect(
+    page.getByRole('heading', { name: 'Synthetic contact test supplier' }),
+  ).toBeVisible();
+});
+
+test('a tab with no selection of its own, or one the server no longer lists, falls back to the latest selection', async ({
+  page,
+}) => {
+  await fixture(page, true, true);
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem(
+      'atm.contact.intent',
+      '9d000000-0000-4000-8000-000000000000',
+    ),
+  );
+  await page.goto('/login');
+  await page
+    .getByLabel('Email address', { exact: true })
+    .fill('buyer@example.invalid');
+  await page.locator('#password').fill('synthetic-test-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/professional-profile/);
+  await expect(
+    page.getByRole('button', { name: 'Save professional profile' }),
+  ).toBeEnabled();
+  await page
+    .getByLabel('What brings you to the tea trade?', { exact: true })
+    .selectOption('SOURCING');
+  await page.getByRole('button', { name: 'Save professional profile' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/contact/continue/${otherTabIntent}$`),
+  );
 });
 for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
   test(`manufacturer studio guest surfaces fit ${width}px`, async ({

@@ -4,7 +4,7 @@ The original context pack was designed to be extracted directly into the EMPTY W
 
 Desktop/InsideEdge/assamteamandi
 
-The original product context is preserved below. Phases 0 and 1 are owner-approved. Phase 2 account/session/contact code is implemented locally; real Supabase/email/phone/recovery acceptance remains pending. Private dashboards remain deferred.
+The original product context is preserved below. Phases 0 and 1 are owner-approved. Phase 2 account/session/contact code is implemented locally. Since S81, Better Auth (self-hosted) is the only identity provider; live email, SMS and recovery acceptance remains pending (see [S81 report](docs/95_S81_CORE_PLATFORM_HARDENING.md)). Private dashboards remain deferred.
 
 Phase 2 local instructions/results and desktop/mobile screenshots: [verification report](docs/20_PHASE_2_LOCAL_WEB_VERIFICATION.md). `pnpm setup:local` preserves existing configuration and adds only missing random local session/encryption keys. Provider settings remain blank until separately approved; no fixed OTP or test-login bypass is available. The owner already owns SMS/DLT, and live messaging is not configured or sent.
 
@@ -70,13 +70,26 @@ Individual checks: `pnpm test:unit`, `pnpm test:integration`, `pnpm test:web`. I
 
 ## Foundation boundaries
 
-Supabase Auth is selected for Phase 2 with mandatory email and same-user SMS phone confirmation. Integration is not implemented: M1 contains the reviewed specification and isolated offline proofs, with no working login, fake identity or bypass guard. Only public discovery/media/taxonomy reads, health and development documentation routes exist. Future private API modules must implement server-side authentication and organization authorization before exposure. Contact options are informational disclosures; no destinations or production resolution are exposed. Search throttling defaults to 300 requests/minute per API peer and can be configured with PUBLIC_RATE_LIMIT. A shared store/trusted-proxy policy must be reviewed before a multi-instance production deployment.
+Authentication uses Better Auth (self-hosted, S81) with mandatory email confirmation and same-user phone confirmation; Supabase was removed. Web clients use an opaque HttpOnly session cookie; native (Flutter) clients use `POST /v1/auth/token` and `/v1/auth/token/revoke`. Private API modules enforce server-side authentication and organisation authorisation. Contact options are informational disclosures; no destinations or production resolution are exposed. Search throttling defaults to 300 requests/minute per API peer and can be configured with PUBLIC_RATE_LIMIT. A shared store/trusted-proxy policy must be reviewed before a multi-instance production deployment.
 
 Prisma now includes the approved discovery schema, generated client and reviewed additive migration. `pnpm db:deploy` applies migrations to the explicitly configured database; nothing resets data or migrates automatically at application startup. Slug history reserves names, composite foreign keys enforce media ownership, and database checks separate demo/publication/verification states. The Phase 1 pre-migration backup is `/tmp/phase1-before.dump` inside the project container. Rollback strategy: roll back application code while retaining additive schema; restore the backup into a separate local database for review if needed. Do not drop live tables or reset the development volume. Future migrations use `pnpm db:migrate --name <descriptive_name>` after review. Connectivity smoke checks run only `SELECT 1` and refuse production/non-local targets.
 
 Open choices remain in `docs/11_DECISIONS.md`. No object-storage provider, identity, SMS, email or paid-service integration is configured. Public media currently demonstrates approved project-authored monograms; real supplier photography, brochures and storage-provider integration need approved assets and later media workflows. Original requirements remain authoritative.
 
-Phase 2 M1: `plans/02_ACCOUNTS_CONTACT.md`, `docs/17_PHASE_2_SUPABASE_ARCHITECTURE.md` and `docs/18_PHASE_2_M1_VERIFICATION.md` describe the proposed opaque web sessions, same-user verification, delivery-only SMS adapters and Supabase PostgreSQL strategy. Run the non-network contract proof with `pnpm --filter @assam/api exec tsx --test scripts/proofs/supabase-m1.test.ts`. It does not prove actual Supabase signup or send messages. No local Auth stack/cloud project is configured; application PostgreSQL remains on 5433. M2 requires owner approval.
+Phase 2 history (Supabase architecture, M1 proofs) is in `docs/17_PHASE_2_SUPABASE_ARCHITECTURE.md` and `docs/18_PHASE_2_M1_VERIFICATION.md`; it is superseded by the S81 decisions in `docs/11_DECISIONS.md`.
+
+## Operator commands (S81)
+
+All read `DATABASE_URL` from the root `.env`, never print it, and require an explicit dry run or confirmation token:
+
+```powershell
+pnpm db:bootstrap-taxonomy -- --dry-run                      # reference taxonomy for a fresh database
+pnpm db:bootstrap-taxonomy -- --confirm=BOOTSTRAP_TAXONOMY
+pnpm --filter @assam/api auth:prune-expired -- --dry-run     # expired sessions, links and quota windows
+pnpm --filter @assam/api auth:prune-expired -- --confirm=PRUNE_EXPIRED_AUTH
+```
+
+Nothing schedules `auth:prune-expired`; run it daily from the host scheduler once hosting is chosen. With `DEPLOYMENT_ENV=production`, the API, web and admin refuse to start unless their public origins are the official ones in `packages/config/domains.cjs`, and the API requires SMTP email settings (`AUTH_EMAIL_DELIVERY=smtp`). See `.env.example` for every variable by surface.
 
 ## Brand implementation
 

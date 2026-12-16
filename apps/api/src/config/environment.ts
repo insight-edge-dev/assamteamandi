@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  invalidProductionOrigins,
+  missingStage,
+} from '@assam/config/domains.cjs';
 
 const httpUrl = z
   .url()
@@ -29,11 +33,30 @@ export function validateEnvironment(
   input: Record<string, unknown>,
 ): Environment {
   const result = schema.safeParse(input);
-  if (!result.success) {
+  // Production is pinned to the official origins; other stages stay free.
+  const origins = invalidProductionOrigins(input, [
+    'WEB_BASE_URL',
+    'API_BASE_URL',
+    'ADMIN_BASE_URL',
+  ]);
+  // A production build must state its stage; otherwise production-only
+  // guards (SMTP delivery, staging switches) would silently not apply.
+  const stage = missingStage(input);
+  if (!result.success || origins.length || stage.length) {
     const keys = [
-      ...new Set(result.error.issues.map((issue) => issue.path.join('.'))),
+      ...new Set([
+        ...(result.success
+          ? []
+          : result.error.issues.map((issue) => issue.path.join('.'))),
+        ...origins,
+        ...stage,
+      ]),
     ];
-    throw new Error(`Invalid environment variables: ${keys.join(', ')}`);
+    const error = new Error(
+      `Invalid environment variables: ${keys.join(', ')}`,
+    );
+    error.name = 'ConfigurationError';
+    throw error;
   }
   return result.data;
 }

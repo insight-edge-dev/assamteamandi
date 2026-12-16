@@ -1,5 +1,13 @@
 import { ApiProblem } from '../common/api-problem';
 
+/*
+ * Marketplace authentication configuration (S81).
+ *
+ * Better Auth (self-hosted, PostgreSQL-backed) is the only marketplace
+ * identity provider. The Supabase relay that preceded it was removed in S81;
+ * a deployment that still asks for it fails at startup instead of silently
+ * running without working sign-in.
+ */
 export function authConfig() {
   const production = ['production', 'staging'].includes(
     process.env.DEPLOYMENT_ENV ?? process.env.NODE_ENV ?? '',
@@ -10,37 +18,16 @@ export function authConfig() {
   const sessionReady = secret.length >= 32 && encryptionKey.length === 32;
   if ((secret || encodedKey) && !sessionReady)
     throw new Error('Invalid authentication session configuration.');
-  const url = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '');
-  if (url) {
-    const parsed = new URL(url);
-    if (
-      parsed.username ||
-      parsed.password ||
-      parsed.search ||
-      parsed.hash ||
-      !['http:', 'https:'].includes(parsed.protocol) ||
-      parsed.pathname !== '/' ||
-      (parsed.protocol !== 'https:' &&
-        (production || !['localhost', '127.0.0.1'].includes(parsed.hostname)))
-    )
-      throw new Error('Invalid authentication provider URL.');
-  }
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
-  const issuer = `${url}/auth/v1`;
-  const marketplaceProvider =
-    process.env.MARKETPLACE_AUTH_PROVIDER ?? 'supabase';
-  if (!['supabase', 'better-auth'].includes(marketplaceProvider))
-    throw new Error('Invalid marketplace authentication provider.');
+  const provider = process.env.MARKETPLACE_AUTH_PROVIDER;
+  if (provider !== undefined && provider !== '' && provider !== 'better-auth')
+    throw new Error(
+      'MARKETPLACE_AUTH_PROVIDER must be "better-auth" or unset; the Supabase provider was removed in S81.',
+    );
   return {
     production,
     secret,
     encryptionKey,
     sessionReady,
-    url,
-    publishableKey,
-    issuer,
-    selfHostedMarketplace: marketplaceProvider === 'better-auth',
-    providerReady: Boolean(url && publishableKey),
     cookieName: production ? '__Host-atm_sid' : 'atm_sid',
     webOrigin: new URL(process.env.WEB_BASE_URL ?? 'http://localhost:3000')
       .origin,

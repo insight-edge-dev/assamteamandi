@@ -18,9 +18,7 @@ import {
   relayIdentity,
 } from '@assam/config/ingress.cjs';
 import { AppModule } from '../src/app.module';
-import { AuthIdentityService } from '../src/auth/auth-identity.service';
-import { JwtVerifier } from '../src/auth/jwt-verifier';
-import { AuthProvider } from '../src/auth/provider';
+import { MarketplaceAuth } from '../src/auth/self-hosted/marketplace-auth';
 import { SessionInfrastructure } from '../src/auth/session-infrastructure';
 import { configureApp } from '../src/common/configure-app';
 import { PublicRoute } from '../src/common/public-route';
@@ -67,7 +65,6 @@ describe('trusted ingress', () => {
       WEB_BASE_URL: webOrigin,
       ADMIN_BASE_URL: adminOrigin,
       ADMIN_API_SHARED_KEY: bridge,
-      MARKETPLACE_AUTH_PROVIDER: 'supabase',
     });
     app = await NestFactory.create(TestModule, { logger: false });
     const server = app.getHttpAdapter().getInstance();
@@ -89,14 +86,15 @@ describe('trusted ingress', () => {
         });
       });
     const subject = 'f215d046-097a-427c-b91a-dd7f38a6053f';
-    jest.spyOn(app.get(JwtVerifier), 'verify').mockResolvedValue({
-      issuer: 'https://fixture.example.invalid',
-      subject,
+    // Guarded routes only need an authenticated principal to reach request
+    // validation; Better Auth session lookup is covered by its own suites.
+    jest.spyOn(app.get(MarketplaceAuth), 'principal').mockResolvedValue({
+      selfHosted: true,
+      issuer: 'urn:assam-tea-mandi:marketplace',
+      accessToken: 'synthetic.fixture.token',
+      account: null,
+      user: { id: subject },
     });
-    jest.spyOn(app.get(AuthIdentityService), 'find').mockResolvedValue(null);
-    jest
-      .spyOn(app.get(AuthProvider), 'getUser')
-      .mockResolvedValue({ id: subject });
     configureApp(app, webOrigin);
     await app.init();
 
@@ -118,7 +116,6 @@ describe('trusted ingress', () => {
       WEB_BASE_URL: webOrigin,
       ADMIN_BASE_URL: adminOrigin,
       ADMIN_API_SHARED_KEY: bridge,
-      MARKETPLACE_AUTH_PROVIDER: 'supabase',
     });
   });
   afterAll(async () => {
@@ -247,14 +244,13 @@ describe('trusted ingress', () => {
   const mutations = [
     ['/auth/register', 20],
     ['/auth/login', 20],
-    ['/auth/email/confirm', 20],
+    ['/auth/token', 20],
     ['/auth/email/resend', 20],
     ['/auth/email/confirm-link', 20],
     ['/auth/phone/request', 20],
     ['/auth/phone/resend', 20],
     ['/auth/phone/verify', 20],
     ['/auth/recovery/request', 20],
-    ['/auth/recovery/confirm', 20],
     ['/auth/recovery/confirm-link', 20],
     ['/contact/intents', 30],
     ['/contact/mobile-intents', 30],
@@ -268,7 +264,7 @@ describe('trusted ingress', () => {
         : {
             origin: webOrigin,
             'x-csrf-token': 'fixture-csrf',
-            authorization: 'Bearer synthetic.token',
+            authorization: 'Bearer synthetic.fixture.token',
           };
       const attempt = (ip: string, count: number) =>
         api()

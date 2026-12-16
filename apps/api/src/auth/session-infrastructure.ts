@@ -17,6 +17,8 @@ declare module 'express-session' {
       fullName?: string;
       recoveryEmail?: string;
       intentId?: string;
+      /** Recent contact selections in this browser, oldest first (max 10). */
+      intentIds?: string[];
       contactProof?: string;
     };
   }

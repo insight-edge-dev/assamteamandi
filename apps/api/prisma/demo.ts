@@ -1,4 +1,5 @@
 import type { Prisma } from '../src/generated/prisma/client';
+import { bootstrapTaxonomy } from './taxonomy';
 
 export const demoSuppliers = [
   {
@@ -84,105 +85,9 @@ export const demoSuppliers = [
 ] as const;
 
 export async function seedDemo(db: Prisma.TransactionClient): Promise<void> {
-  const roles = [
-    'manufacturer',
-    'estate',
-    'factory',
-    'wholesaler',
-    'exporter',
-    'distributor',
-    'brand',
-    'bulk-supplier',
-  ];
-  for (const [sortOrder, slug] of roles.entries()) {
-    const name =
-      slug === 'bulk-supplier'
-        ? 'Bulk supplier'
-        : slug[0]!.toUpperCase() + slug.slice(1);
-    await db.businessRole.upsert({
-      where: { slug },
-      update: {},
-      create: { slug, name, sortOrder },
-    });
-  }
-  for (const [slug, name, description] of [
-    ['black', 'Black tea', 'Explore black tea products and suppliers.'],
-    ['green', 'Green tea', 'Explore green tea products and suppliers.'],
-    [
-      'white',
-      'White tea',
-      'Browse the white tea category. Product availability depends on supplier listings.',
-    ],
-  ])
-    await db.teaType.upsert({
-      where: { slug: slug! },
-      update: {},
-      create: { slug: slug!, name: name!, description: description! },
-    });
-  for (const [slug, name] of [
-    ['ctc', 'CTC'],
-    ['orthodox', 'Orthodox'],
-  ]) {
-    await db.processingMethod.upsert({
-      where: { slug: slug! },
-      update: {},
-      create: { slug: slug!, name: name! },
-    });
-  }
-  for (const [slug, name] of [
-    ['bop', 'BOP'],
-    ['bp', 'BP'],
-    ['dust', 'Dust'],
-    ['whole-leaf', 'Whole leaf'],
-  ]) {
-    await db.grade.upsert({
-      where: { slug: slug! },
-      update: {},
-      create: { slug: slug!, name: name! },
-    });
-  }
-  const india = await db.region.upsert({
-    where: { slug: 'india' },
-    update: {},
-    create: {
-      slug: 'india',
-      name: 'India',
-      countryCode: 'IN',
-      description: 'Discover tea businesses by region across India.',
-    },
-  });
-  const assam = await db.region.upsert({
-    where: { slug: 'assam' },
-    update: {},
-    create: {
-      slug: 'assam',
-      name: 'Assam',
-      countryCode: 'IN',
-      parentId: india.id,
-      description:
-        'Browse suppliers and sample tea catalogs from Assam. All current profiles are labelled demonstration data.',
-    },
-  });
-  for (const [slug, name] of [
-    ['dibrugarh', 'Dibrugarh'],
-    ['jorhat', 'Jorhat'],
-    ['guwahati', 'Guwahati'],
-    ['tinsukia', 'Tinsukia'],
-    ['sivasagar', 'Sivasagar'],
-    ['tezpur', 'Tezpur'],
-  ]) {
-    await db.region.upsert({
-      where: { slug: slug! },
-      update: {},
-      create: {
-        slug: slug!,
-        name: name!,
-        parentId: assam.id,
-        countryCode: 'IN',
-        description: `Explore ${name} company profiles and their tea catalogs. Current listings are fictional demonstration data.`,
-      },
-    });
-  }
+  // Classifications come from the shared production taxonomy; this seed adds
+  // only the fictional demonstration suppliers and teas below.
+  await bootstrapTaxonomy(db);
   for (const supplier of demoSuppliers) {
     const existing = await db.organization.findUnique({
       where: { slug: supplier.slug },

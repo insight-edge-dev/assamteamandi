@@ -84,6 +84,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_nativeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/token/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_revokeNativeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/email/resend": {
         parameters: {
             query?: never;
@@ -94,22 +126,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AuthController_resendEmail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AuthController_confirmEmail"];
         delete?: never;
         options?: never;
         head?: never;
@@ -190,22 +206,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AuthController_recovery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/recovery/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AuthController_reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1269,6 +1269,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/rate-reviews/rates/{id}/takedown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminController_takedownRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/knowledge/articles": {
         parameters: {
             query?: never;
@@ -1917,13 +1933,15 @@ export interface components {
             phone?: string;
             /** Format: uuid */
             intentId?: string;
+            /** @description Contact selections made in this browser session, oldest first (at most 10). A tab resumes its own selection only if it is listed here. */
+            intentIds?: string[];
         };
         RegisterDto: {
             /** Format: email */
             email: string;
             password: string;
             fullName: string;
-            /** @description E.164 phone with leading +. */
+            /** @description E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles. */
             phone: string;
         };
         ActionResultDto: {
@@ -1952,12 +1970,15 @@ export interface components {
             nextStep: "verify-email" | "verify-phone" | "complete-profile" | "professional-profile" | "ready";
             professionalProfile: components["schemas"]["ProfessionalProfileDto"] | null;
         };
-        EmailDto: {
-            /** Format: email */
-            email: string;
+        NativeTokenDto: {
+            /** @description Better Auth session token for the Authorization: Bearer header. Store it in the platform secure store; it is never refreshed and expires at expiresAt. */
+            accessToken: string;
+            /** @enum {string} */
+            tokenType: "Bearer";
+            /** Format: date-time */
+            expiresAt: string;
         };
-        EmailCodeDto: {
-            code: string;
+        EmailDto: {
             /** Format: email */
             email: string;
         };
@@ -1965,17 +1986,13 @@ export interface components {
             token: string;
         };
         PhoneDto: {
+            /** @description E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles. */
             phone: string;
         };
         PhoneCodeDto: {
+            /** @description E.164 phone. Indian mobiles may omit +91 (spaces, dashes and a leading 0 are accepted); +91 numbers must be mobiles. */
             phone: string;
             code: string;
-        };
-        ResetPasswordDto: {
-            code: string;
-            /** Format: email */
-            email: string;
-            password: string;
         };
         ResetPasswordLinkDto: {
             token: string;
@@ -2827,6 +2844,11 @@ export interface components {
             history: components["schemas"]["RateReviewEventDto"][];
             approvalAvailable: boolean;
         };
+        RateTakedownDto: {
+            /** @description Why the published quote is being removed. Kept in the audit record. */
+            reason: string;
+            confirmed: boolean;
+        };
         KnowledgeTermDto: {
             /** Format: uuid */
             id: string;
@@ -3144,7 +3166,7 @@ export interface components {
             lockVersion: number;
         };
         ReferenceImportDto: {
-            /** @description UTF-8 CSV with a header row */
+            /** @description UTF-8 CSV with a header row; at most 300,000 characters */
             csv: string;
             /** @description Validate and preview without saving */
             dryRun: boolean;
@@ -3431,8 +3453,6 @@ export interface components {
              * @description Calendar day used (Asia/Kolkata)
              */
             today: string;
-            /** @description True only in local development when no reference has been published and the built-in presentation snapshot is served instead. Always false in test, staging and production. */
-            snapshot: boolean;
             items: components["schemas"]["PublicReferenceRateDto"][];
             summary: components["schemas"]["ReferenceSummaryDto"];
         };
@@ -3465,6 +3485,18 @@ export interface components {
             categories: components["schemas"]["KnowledgePublicTermDto"][];
             tags: components["schemas"]["KnowledgePublicTermDto"][];
         };
+        PublicKnowledgeAuthorDto: {
+            /**
+             * @description Public byline. Platform-authored articles show the editorial team; no account data is exposed.
+             * @example Assam Tea Mandi Editorial Team
+             */
+            name: string;
+            /**
+             * @description Kind of byline. Only the editorial team exists today; named authors may be added later.
+             * @enum {string}
+             */
+            kind: "EDITORIAL_TEAM";
+        };
         PublicKnowledgeBlockDto: {
             /** @enum {string} */
             kind: "heading" | "paragraph";
@@ -3485,6 +3517,7 @@ export interface components {
             publishedAt: string;
             category: components["schemas"]["KnowledgePublicTermDto"];
             cover: components["schemas"]["KnowledgeCoverDto"] | null;
+            author: components["schemas"]["PublicKnowledgeAuthorDto"];
             tags: components["schemas"]["KnowledgePublicTermDto"][];
             blocks: components["schemas"]["PublicKnowledgeBlockDto"][];
             sources: components["schemas"]["PublicKnowledgeSourceDto"][];
@@ -3652,7 +3685,7 @@ export interface operations {
             };
         };
     };
-    AuthController_resendEmail: {
+    AuthController_nativeToken: {
         parameters: {
             query?: never;
             header?: never;
@@ -3661,9 +3694,37 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailDto"];
+                "application/json": components["schemas"]["LoginDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeTokenDto"];
+                };
+            };
+            /** @description Authentication or safe phone verification is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    AuthController_revokeNativeToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -3684,7 +3745,7 @@ export interface operations {
             };
         };
     };
-    AuthController_confirmEmail: {
+    AuthController_resendEmail: {
         parameters: {
             query?: never;
             header?: never;
@@ -3693,7 +3754,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailCodeDto"];
+                "application/json": components["schemas"]["EmailDto"];
             };
         };
         responses: {
@@ -3702,7 +3763,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeDto"];
+                    "application/json": components["schemas"]["ActionResultDto"];
                 };
             };
             /** @description Authentication or safe phone verification is not configured. */
@@ -3854,38 +3915,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EmailDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActionResultDto"];
-                };
-            };
-            /** @description Authentication or safe phone verification is not configured. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorDto"];
-                };
-            };
-        };
-    };
-    AuthController_reset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetPasswordDto"];
             };
         };
         responses: {
@@ -5674,6 +5703,30 @@ export interface operations {
             };
         };
         responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_takedownRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateTakedownDto"];
+            };
+        };
+        responses: {
+            /** @description Published supplier quote removed from public view (archived) with an audited reason. */
             204: {
                 headers: {
                     [name: string]: unknown;

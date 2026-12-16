@@ -478,15 +478,20 @@ export class StudioService {
         422,
       );
     await this.db.client.$transaction(async (tx) => {
-      const owned = await tx.organization.findFirst({
-        where: {
-          id: organizationId,
-          status: { in: ['DRAFT', 'REJECTED'] },
-          memberships: { some: { userId: principal.account!.id } },
-        },
-        select: { id: true },
-      });
-      if (!owned)
+      // Lock the company row before checking its state: a submission that
+      // commits first is then seen (status re-read after the lock wait), and
+      // one that starts later waits for this save (S81, Codex P1-STU-06).
+      const owned = await tx.$queryRaw<{ id: string }[]>`
+        SELECT o.id FROM "Organization" o
+        WHERE o.id = ${organizationId}::uuid
+          AND o.status IN ('DRAFT', 'REJECTED')
+          AND EXISTS (
+            SELECT 1 FROM "OrganizationMembership" m
+            WHERE m."organizationId" = o.id AND m."userId" = ${principal.account!.id}::uuid
+          )
+        FOR UPDATE OF o
+      `;
+      if (!owned.length)
         throw new ApiProblem(
           'PUBLICATION_LOCKED',
           'This profile cannot be edited in its current state.',
@@ -512,10 +517,16 @@ export class StudioService {
             processingMethodId,
           })),
         });
-      await tx.organization.update({
-        where: { id: organizationId },
+      const kept = await tx.organization.updateMany({
+        where: { id: organizationId, status: { in: ['DRAFT', 'REJECTED'] } },
         data: { status: 'DRAFT' },
       });
+      if (kept.count !== 1)
+        throw new ApiProblem(
+          'PUBLICATION_LOCKED',
+          'The business changed. Reload and try again.',
+          409,
+        );
     });
     return { roleIds, teaTypeIds, processingMethodIds };
   }

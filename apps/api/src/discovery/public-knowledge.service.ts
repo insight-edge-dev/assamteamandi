@@ -3,6 +3,7 @@ import { publicKnowledgeWhere } from '../admin/knowledge.service';
 import { DatabaseService } from '../database/database.module';
 import type { Prisma } from '../generated/prisma/client';
 import { MediaStorageRouter } from '../studio/media.storage';
+import { servablePublicImage } from '../studio/image-metadata';
 import { publicOrganizationWhere, publicProductWhere } from './public-policy';
 import type {
   PublicKnowledgeArticleDto,
@@ -16,6 +17,18 @@ function eligible(now = new Date()): Prisma.KnowledgeArticleWhereInput {
     lastReviewedAt: { lte: now },
   };
 }
+
+/**
+ * Owner decision (S81): every Knowledge Hub article is written by platform
+ * editors in Admin, so the public byline is the editorial team. The revision
+ * author and reviewer stay recorded internally and are never published.
+ * Named public authors, guest contributors and expert reviewers are a later
+ * Admin feature.
+ */
+export const editorialByline = {
+  name: 'Assam Tea Mandi Editorial Team',
+  kind: 'EDITORIAL_TEAM',
+} as const;
 
 const term = { name: true, slug: true } as const;
 const coverFields = {
@@ -242,6 +255,7 @@ export class PublicKnowledgeService {
         const covers = await this.covers(tx, [row, ...related], now);
         return {
           ...card(row, covers),
+          author: editorialByline,
           tags: row.published.tags.map(({ tag }) => tag),
           blocks: blocks(row.published.blocks),
           sources: sources(row.published.sources),
@@ -300,6 +314,9 @@ export class PublicKnowledgeService {
       }))
     )
       throw new NotFoundException();
-    return image;
+    // Legacy covers may predate upload-time stripping; same rule as /media.
+    const bytes = servablePublicImage(asset.id, image.mimeType, image.bytes);
+    if (!bytes) throw new NotFoundException();
+    return { ...image, bytes };
   }
 }

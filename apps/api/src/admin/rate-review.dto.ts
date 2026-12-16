@@ -1,5 +1,13 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  Equals,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
 import { StudioRateDto } from '../studio/studio-rate.dto';
 import { ProductReviewQueryDto } from './product-review.dto';
 
@@ -74,4 +82,23 @@ export class RateReviewDetailDto extends RateReviewItemDto {
   proposed!: RateReviewSnapshotDto;
   @ApiProperty({ type: [RateReviewEventDto] }) history!: RateReviewEventDto[];
   @ApiProperty() approvalAvailable!: boolean;
+}
+
+export class RateTakedownDto {
+  @ApiProperty({
+    minLength: 3,
+    maxLength: 2000,
+    description:
+      'Why the published quote is being removed. Kept in the audit record.',
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @Length(3, 2000)
+  @Matches(/^[^\0]*$/)
+  reason!: string;
+  @ApiProperty()
+  @Equals(true)
+  confirmed!: boolean;
 }

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ApiProblem } from '../common/api-problem';
 import type { MediaCategory } from '../generated/prisma/enums';
+import { stripImageMetadata } from './image-metadata';
 
 export type MediaUploadFile = {
   buffer: Buffer;
@@ -29,9 +30,28 @@ function jpegDimensions(bytes: Buffer) {
   return null;
 }
 
+/**
+ * Validates an upload by its content. With `sanitize` (uploads), JPEG/PNG
+ * metadata such as EXIF GPS is stripped and the returned `bytes`, size and
+ * checksum describe the stripped file. Re-validation of stored bytes passes
+ * `sanitize: false` so earlier uploads keep verifying.
+ */
+function stripped(bytes: Buffer, mimeType: string) {
+  try {
+    return stripImageMetadata(bytes, mimeType);
+  } catch {
+    throw new ApiProblem(
+      'INVALID_MEDIA_FILE',
+      'The image file is damaged or uses an unsupported structure.',
+      422,
+    );
+  }
+}
+
 export function inspectMedia(
   file: MediaUploadFile | undefined,
   category: MediaCategory,
+  { sanitize = true }: { sanitize?: boolean } = {},
 ) {
   const image = category !== 'BROCHURE';
   const limit = image ? 8 * 1024 * 1024 : 10 * 1024 * 1024;
@@ -47,7 +67,7 @@ export function inspectMedia(
       `Choose a file up to ${limit / 1048576} MB.`,
       422,
     );
-  const bytes = file.buffer;
+  let bytes = file.buffer;
   let mimeType: string;
   let dimensions: { width: number; height: number } | null = null;
   if (
@@ -58,6 +78,7 @@ export function inspectMedia(
     bytes.subarray(12, 16).toString('ascii') === 'IHDR'
   ) {
     mimeType = 'image/png';
+    if (sanitize) bytes = stripped(bytes, mimeType);
     dimensions = {
       width: bytes.readUInt32BE(16),
       height: bytes.readUInt32BE(20),
@@ -67,10 +88,14 @@ export function inspectMedia(
     bytes[0] === 0xff &&
     bytes[1] === 0xd8 &&
     bytes[2] === 0xff &&
-    bytes[bytes.length - 2] === 0xff &&
-    bytes[bytes.length - 1] === 0xd9
+    // New uploads may carry vendor trailers: sanitizing cuts the file at the
+    // primary end-of-image (and fails if there is none). Stored bytes were
+    // already cut, so they must still end exactly there.
+    (sanitize ||
+      (bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9))
   ) {
     mimeType = 'image/jpeg';
+    if (sanitize) bytes = stripped(bytes, mimeType);
     dimensions = jpegDimensions(bytes);
   } else if (
     /^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(
@@ -137,6 +162,7 @@ export function inspectMedia(
       422,
     );
   return {
+    bytes,
     mimeType,
     byteSize: bytes.length,
     width: dimensions?.width ?? null,

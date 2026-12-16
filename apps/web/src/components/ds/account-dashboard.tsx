@@ -20,6 +20,7 @@ import {
   AccountError,
   accountRequest,
   type AccountContext,
+  resumableIntent,
   type AuthStatus,
   type Me,
 } from '../../lib/account-api';
@@ -62,7 +63,10 @@ export function AccountDashboard() {
   useEffect(() => {
     let active = true;
     accountRequest<AccountContext>('/auth/context')
-      .then((value) => active && setContext(value))
+      .then(
+        (value) =>
+          active && setContext({ ...value, intentId: resumableIntent(value) }),
+      )
       .catch(() => {});
     accountRequest<AuthStatus>('/auth/status')
       .then((value) => active && setStatus(value))

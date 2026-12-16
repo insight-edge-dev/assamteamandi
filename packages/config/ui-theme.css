@@ -17,5 +17,6 @@
   --atm-focus: #246150;
   --atm-action: #183f35;
   --atm-gold-soft: #f8f2e0;
-  --atm-display: 'Source Space Grotesk', 'Outfit Variable', system-ui, sans-serif;
+  --atm-display:
+    'Source Space Grotesk', 'Outfit Variable', system-ui, sans-serif;
 }

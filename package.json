@@ -19,6 +19,7 @@
     "test:web": "pnpm db:generate && pnpm --filter @assam/api build && pnpm --filter @assam/web build && pnpm --filter @assam/api test:web",
     "db:generate": "pnpm --filter @assam/api db:generate",
     "db:seed": "pnpm --filter @assam/api db:seed",
+    "db:bootstrap-taxonomy": "pnpm --filter @assam/api db:bootstrap-taxonomy --",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:validate": "pnpm --filter @assam/api db:validate",

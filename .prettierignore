@@ -12,3 +12,7 @@ tmp/
 apps/web/next-env.d.ts
 apps/admin/next-env.d.ts
 apps/api/src/generated/
+# Vendored third-party agent skills, maintained upstream
+.agents/
+# Design references, artwork manifests and asset preparation scripts
+design/

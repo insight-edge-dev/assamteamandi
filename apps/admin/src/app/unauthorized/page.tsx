@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AuthFrame } from '../../components/auth-frame';
+import { productionOrigins } from '@assam/config/domains.cjs';
 
 export default function Unauthorized() {
   return (
@@ -27,7 +28,7 @@ export default function Unauthorized() {
           Return to sign in
         </Link>
         <a
-          href="https://assamteamandi.com"
+          href={productionOrigins.web}
           className="inline-flex min-h-12 items-center rounded-[0.7rem] border border-[var(--ds-line-strong)] px-5 font-semibold transition-colors hover:border-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
           Go to marketplace

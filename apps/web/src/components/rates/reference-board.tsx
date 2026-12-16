@@ -373,7 +373,7 @@ export function HomeRates({ data }: { data: ReferenceRatePage | null }) {
         ) : (
           <p className={r.homeEmpty}>
             {data
-              ? 'No reference prices are valid today. Earlier references stay on the rate board, clearly marked as expired.'
+              ? 'No market reference prices are current today. Published references appear here with their source and validity dates; the rate board keeps expired ones clearly marked.'
               : 'Reference prices are not available right now.'}
           </p>
         )}

@@ -49,6 +49,17 @@ export function evidenceScanVerdict(
   return 'PENDING';
 }
 
+/*
+ * The EICAR anti-malware test string (a harmless industry standard every real
+ * engine reports). Kept encoded so this source file is not itself flagged.
+ * Outside local development a scanner is ready only if it accepts a benign
+ * sample AND reports this one: a stub that always answers "OK" never passes.
+ */
+export const eicarTestSample = Buffer.from(
+  'WDVPIVAlQEFQWzRcUFpYNTQoUF4pN0NDKTd9JEVJQ0FSLVNUQU5EQVJELUFOVElWSVJVUy1URVNULUZJTEUhJEgrSCo=',
+  'base64',
+);
+
 type ScanScope = 'media' | 'evidence';
 type Scanner = { executable: string; database: string };
 const environment = () =>
@@ -157,10 +168,12 @@ export class PrivateEvidenceStore implements EvidenceStore {
     if (this.readiness?.identity === identity && this.readiness.until > now)
       return this.readiness.result;
     if (this.scans >= 2) return false;
-    const result = this.runScan(
-      scanner,
-      Buffer.from('Assam Tea Mandi scanner readiness.\n'),
-    ).then((status) => status === 'ACCEPTED');
+    const result = (async () =>
+      (await this.runScan(
+        scanner,
+        Buffer.from('Assam Tea Mandi scanner readiness.\n'),
+      )) === 'ACCEPTED' &&
+      (await this.runScan(scanner, eicarTestSample)) === 'REJECTED')();
     this.readiness = { identity, until: now + 30_000, result };
     return result;
   }
@@ -172,7 +185,12 @@ export class PrivateEvidenceStore implements EvidenceStore {
     if (bytes.length < 1 || bytes.length > maxEvidenceBytes) return 'REJECTED';
     const scanner = await this.scanner(scope);
     if (!scanner || this.scans >= 2) return 'PENDING';
-    return this.runScan(scanner, bytes);
+    const verdict = await this.runScan(scanner, bytes);
+    // A clean verdict counts only from a scanner that currently passes the
+    // EICAR readiness probe; otherwise the file stays quarantined (PENDING).
+    if (verdict === 'ACCEPTED' && !(await this.reviewAvailable(scope)))
+      return 'PENDING';
+    return verdict;
   }
 
   async requireSafeBrochure(bytes: Buffer) {

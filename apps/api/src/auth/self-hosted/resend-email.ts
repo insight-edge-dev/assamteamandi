@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import { emailSchema } from '../identity-policy';
 import type { AuthEmailDelivery } from './delivery';
+import { accountEmail } from './smtp-email';
 
 export const resendSmtpSettings = z.object({
   AUTH_SMTP_HOST: z.literal('smtp.resend.com'),
@@ -75,27 +76,13 @@ export function resendEmailDelivery(
       try {
         const destination = emailSchema.parse(to);
         if (!recipients.has(destination)) return;
-        const target = new URL(link);
-        if (target.origin !== api.origin || target.username || target.password)
-          throw new Error();
-        const verify = purpose === 'verify-email';
-        const token = verify
-          ? target.pathname === '/v1/auth/verify-email' &&
-            target.searchParams.get('token')
-          : /^\/v1\/auth\/reset-password\/([^/]+)$/.exec(target.pathname)?.[1];
-        if (!token || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token))
-          throw new Error();
-        const page = new URL(`/account/${purpose}`, web);
-        page.hash = new URLSearchParams({ token }).toString();
-        const subject = verify
-          ? 'Verify your Assam Tea Mandi email'
-          : 'Reset your Assam Tea Mandi password';
+        const { subject, text } = accountEmail(link, purpose, api, web);
         // A timeout may follow acceptance, so use the existing resend flow for retries.
         const receipt = await transport.sendMail({
           from: env.AUTH_SMTP_FROM,
           to: destination,
           subject,
-          text: `${subject}: ${page.href}\n\nThis link expires in 15 minutes.`,
+          text,
         });
         if (
           receipt.accepted.length !== 1 ||

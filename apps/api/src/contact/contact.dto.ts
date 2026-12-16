@@ -41,4 +41,10 @@ export class AccountContextDto {
   @ApiPropertyOptional({ type: String }) email?: string;
   @ApiPropertyOptional({ type: String }) phone?: string;
   @ApiPropertyOptional({ type: String, format: 'uuid' }) intentId?: string;
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Contact selections made in this browser session, oldest first (at most 10). A tab resumes its own selection only if it is listed here.',
+  })
+  intentIds?: string[];
 }

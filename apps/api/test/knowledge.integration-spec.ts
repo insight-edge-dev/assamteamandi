@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -434,8 +436,18 @@ describe('Knowledge Hub editorial API', () => {
           sources: draft().sources,
           publishedAt: expect.any(String),
           lastReviewedAt: expect.any(String),
+          // Platform-authored articles carry the editorial team byline;
+          // the editor's own name stays internal (owner decision, S81).
+          author: {
+            name: 'Assam Tea Mandi Editorial Team',
+            kind: 'EDITORIAL_TEAM',
+          },
         });
+        expect(Object.keys(body.author).sort()).toEqual(['kind', 'name']);
+        expect(JSON.stringify(body)).not.toContain('Knowledge Author');
+        expect(JSON.stringify(body)).not.toContain('@fixture.example');
         expect(Object.keys(body).sort()).toEqual([
+          'author',
           'blocks',
           'category',
           'cover',
@@ -449,6 +461,22 @@ describe('Knowledge Hub editorial API', () => {
           'title',
         ]);
       });
+    // The internal author and reviewer records are preserved unchanged.
+    const stored = await db.knowledgeArticle.findUniqueOrThrow({
+      where: { slug },
+      select: {
+        published: {
+          select: {
+            author: { select: { fullName: true } },
+            reviewer: { select: { fullName: true } },
+          },
+        },
+      },
+    });
+    expect(stored.published).toEqual({
+      author: { fullName: 'Knowledge Author' },
+      reviewer: { fullName: 'Knowledge Reviewer' },
+    });
     const query = {
       q: 'DISPOSABLE',
       category: 'editorial-fixture-category',
@@ -543,11 +571,9 @@ describe('Knowledge Hub editorial API', () => {
       },
     });
     const coverId = randomUUID();
-    const png = Buffer.alloc(24);
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png);
-    png.write('IHDR', 12);
-    png.writeUInt32BE(128, 16);
-    png.writeUInt32BE(128, 20);
+    // A cover stored before upload-time stripping: a real PNG still carrying
+    // GPS EXIF. Its stored bytes and hash are left as they are.
+    const png = readFileSync(join(__dirname, 'fixtures/media/gps-exif.png'));
     const key = `${company.id}/${coverId}.enc`;
     await db.mediaAsset.create({
       data: {
@@ -617,10 +643,19 @@ describe('Knowledge Hub editorial API', () => {
             /storageKey|providerAssetId|\.enc/,
           );
         });
-      await image()
+      const served = await image()
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
         .expect(200)
         .expect('Content-Type', 'image/png')
         .expect('Cache-Control', 'no-store');
+      // Served without its metadata.
+      expect((served.body as Buffer).includes('eXIf')).toBe(false);
+      expect((served.body as Buffer).length).toBeLessThan(png.length);
       await db.mediaAsset.update({
         where: { id: coverId },
         data: { visibility: 'PRIVATE' },

@@ -52,6 +52,11 @@ export default async function Page({ params }: Props) {
     if (error instanceof ApiError && error.status === 404) notFound();
     return <Unavailable />;
   }
+  // The API supplies the public byline (the editorial team for platform
+  // articles); nothing is shown if it is missing, and no name is invented.
+  const byline = article.author?.name?.trim();
+  const bylineType =
+    article.author?.kind === 'EDITORIAL_TEAM' ? 'Organization' : 'Person';
   const path = knowledgePath(article.slug);
   const absolute = new URL(
     path,
@@ -67,6 +72,7 @@ export default async function Page({ params }: Props) {
     dateModified: article.lastReviewedAt,
     articleSection: article.category.name,
     keywords: article.tags.map(({ name }) => name),
+    ...(byline && { author: { '@type': bylineType, name: byline } }),
     ...(article.cover && { image: new URL(`${path}/cover`, absolute).href }),
   };
   return (
@@ -99,6 +105,12 @@ export default async function Page({ params }: Props) {
             </p>
             <h1>{article.title}</h1>
             <p className={ds.lede}>{article.summary}</p>
+            {byline && (
+              <p className={dt.meta}>
+                By{' '}
+                <span className="font-semibold text-(--ds-text)">{byline}</span>
+              </p>
+            )}
           </header>
           <KnowledgeCover
             article={article}

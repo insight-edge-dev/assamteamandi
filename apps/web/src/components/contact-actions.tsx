@@ -18,7 +18,9 @@ import {
 import {
   AccountError,
   accountRequest,
+  forgetTabIntent,
   nextAccountPage,
+  rememberTabIntent,
   type Me,
 } from '../lib/account-api';
 import { Alert, Spinner, type Tone } from './ds/form';
@@ -172,6 +174,7 @@ export function ContactButtons({
         rateId,
         channel,
       });
+      rememberTabIntent(intent.id);
       router.push(`/contact/continue/${intent.id}`);
     } catch (reason) {
       setProblem(
@@ -238,6 +241,10 @@ export function ContactContinue({ intentId }: { intentId: string }) {
   const [now] = useState(() => Date.now());
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // This tab resumes this selection after sign-in (see account-api).
+    rememberTabIntent(intentId);
+  }, [intentId]);
+  useEffect(() => {
     let active = true;
     Promise.all([
       accountRequest<Intent>(`/contact/intents/${intentId}`),
@@ -295,6 +302,7 @@ export function ContactContinue({ intentId }: { intentId: string }) {
     setProblem(null);
     try {
       await accountRequest(`/contact/intents/${intentId}/cancel`, 'POST', {});
+      forgetTabIntent(intentId);
       window.location.assign(
         intent?.rateId
           ? `/rates/${intent.rateId}`

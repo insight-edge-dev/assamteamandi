@@ -3,11 +3,14 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
+import { syntheticPng } from './support/synthetic-png';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
 import { AdminAuthService } from '../src/admin/admin-auth.service';
-import { AuthProvider } from '../src/auth/provider';
-import { JwtVerifier } from '../src/auth/jwt-verifier';
+import {
+  createMarketplaceIdentity,
+  installMarketplaceDelivery,
+} from './support/marketplace-identity';
 import { createSelfHostedAuth } from '../src/auth/self-hosted/self-hosted-auth';
 import type { SelfHostedDelivery } from '../src/auth/self-hosted/live-delivery';
 import { TokenVault } from '../src/auth/token-vault';
@@ -20,10 +23,9 @@ describe('company lifecycle', () => {
   const bridge = randomBytes(32).toString('base64');
   const headers = { origin, 'x-admin-api-key': bridge };
   const issuer = 'https://company-fixture.example.invalid/auth/v1';
-  const ownerSubject = randomUUID();
   const ownerEmail = 'owner@company-fixture.example.invalid';
   const ownerPhone = '+919876000084';
-  const buyer = 'Bearer fixture.owner';
+  let buyer: string;
   const root = '/v1/admin/companies';
   let app: INestApplication;
   let db: DatabaseService['client'];
@@ -45,46 +47,29 @@ describe('company lifecycle', () => {
       ADMIN_BASE_URL: origin,
       ADMIN_API_SHARED_KEY: bridge,
       ADMIN_AUTH_SECRET: randomBytes(32).toString('hex'),
-      MARKETPLACE_AUTH_PROVIDER: 'supabase',
-      SUPABASE_URL: issuer.replace('/auth/v1', ''),
-      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
       AUTH_SESSION_SECRET: randomBytes(32).toString('hex'),
       AUTH_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       WEB_BASE_URL: 'http://localhost:3000',
     });
     app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app, 'http://localhost:3000');
-    jest
-      .spyOn(app.get(JwtVerifier), 'verify')
-      .mockResolvedValue({ issuer, subject: ownerSubject });
-    jest.spyOn(app.get(AuthProvider), 'getUser').mockResolvedValue({
-      id: ownerSubject,
-      email: ownerEmail,
-      phone: ownerPhone,
-      email_confirmed_at: '2025-01-01T00:00:00Z',
-      phone_confirmed_at: '2025-01-01T00:00:00Z',
-    });
-    jest
-      .spyOn(app.get(AuthProvider), 'signIn')
-      .mockImplementation(async () => ({
-        subject: ownerSubject,
-        accessToken: 'fixture.owner',
-        refreshToken: 'fixture-refresh',
-        expiresAt: Math.floor(Date.now() / 1000) + 900,
-      }));
     await app.init();
     db = app.get(DatabaseService).client;
-    const owner = await db.appUser.create({
-      data: {
-        issuer,
-        providerSubject: ownerSubject,
+    const { delivery: marketplaceDelivery } = installMarketplaceDelivery(app);
+    const ownerIdentity = await createMarketplaceIdentity(
+      app,
+      marketplaceDelivery,
+      {
+        email: ownerEmail,
+        phone: ownerPhone,
         fullName: 'Fixture Owner',
-        emailNormalized: ownerEmail,
-        phoneE164: ownerPhone,
-        emailVerifiedAt: new Date(),
-        phoneVerifiedAt: new Date(),
-        professionalProfile: { create: { purpose: 'SOURCING' } },
+        password: 'Synthetic login credential',
       },
+    );
+    buyer = `Bearer ${ownerIdentity.token}`;
+    const owner = await db.appUser.update({
+      where: { id: ownerIdentity.appUserId! },
+      data: { professionalProfile: { create: { purpose: 'SOURCING' } } },
     });
     ownerId = owner.id;
     let confirmation = '';
@@ -438,11 +423,8 @@ describe('company lifecycle', () => {
         submittedAt: new Date(),
       },
     });
-    const png = Buffer.alloc(24);
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png);
-    png.write('IHDR', 12);
-    png.writeUInt32BE(128, 16);
-    png.writeUInt32BE(128, 20);
+    // Served images are parsed and stripped, so the fixture must be a real PNG.
+    const png = syntheticPng();
     const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n');
     const media = async (
       category: 'PRODUCT' | 'BROCHURE' | 'GALLERY',
