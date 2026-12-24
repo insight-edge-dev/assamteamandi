@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsObject,
   IsOptional,
   IsString,
@@ -160,6 +161,13 @@ export class StudioContactInputDto {
   @IsString()
   @Length(3, 1000)
   destination!: string;
+}
+export class StudioContactAvailabilityDto {
+  @ApiProperty({
+    description: 'true shows the approved channel; false hides it.',
+  })
+  @IsBoolean()
+  enabled!: boolean;
 }
 export class StudioContactDto {
   @ApiProperty({ format: 'uuid' }) id!: string;

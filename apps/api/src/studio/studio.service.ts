@@ -112,20 +112,34 @@ export class StudioService {
         .slice(0, 70)
         .replace(/-$/, '') || 'tea-business';
     const slug = `${slugBase}-${randomBytes(5).toString('hex')}`;
-    const organization = await this.db.client.organization.create({
-      data: {
-        slug,
-        publicName,
-        legalName,
-        description: '',
-        city,
-        regionId: region.id,
-        countryCode: body.countryCode,
-        status: 'DRAFT',
-        verificationStatus: 'UNVERIFIED',
-        isDemo: false,
-        memberships: { create: { userId: actor.id, role: 'OWNER' } },
-      },
+    // Shares the account row lock taken by a deletion request, so a business
+    // can never gain an owner whose deletion committed meanwhile (S82
+    // checkpoint 1, finding 6).
+    const organization = await this.db.client.$transaction(async (tx) => {
+      const [current] = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM "AppUser" WHERE id = ${actor.id}::uuid FOR SHARE
+      `;
+      if (current?.status !== 'ACTIVE')
+        throw new ApiProblem(
+          'ACCOUNT_INCOMPLETE',
+          'Complete your account before registering a business.',
+          403,
+        );
+      return tx.organization.create({
+        data: {
+          slug,
+          publicName,
+          legalName,
+          description: '',
+          city,
+          regionId: region.id,
+          countryCode: body.countryCode,
+          status: 'DRAFT',
+          verificationStatus: 'UNVERIFIED',
+          isDemo: false,
+          memberships: { create: { userId: actor.id, role: 'OWNER' } },
+        },
+      });
     });
     return this.summary(organization, 'OWNER');
   }
@@ -421,6 +435,116 @@ export class StudioService {
           });
     });
     return this.contactSummary(channel);
+  }
+  /**
+   * Owner switch for one approved channel (S82, P1-MOD-01). Disabling hides the
+   * channel from the Marketplace and, because it bumps updatedAt, invalidates
+   * open contact intents; recorded CTA events are untouched. Every change
+   * writes a ContactChannelEvent with the acting owner.
+   */
+  async setContactAvailability(
+    principal: Principal,
+    organizationId: string,
+    kindInput: string,
+    enabled: boolean,
+  ) {
+    const org = await this.detail(principal, organizationId);
+    if (org.role !== 'OWNER')
+      throw new ApiProblem(
+        'FORBIDDEN',
+        'Only the organization owner can change contact settings.',
+        403,
+      );
+    if (!['WHATSAPP', 'PHONE', 'EMAIL', 'WEBSITE'].includes(kindInput))
+      throw new ApiProblem(
+        'INVALID_CONTACT_KIND',
+        'Choose a supported contact channel.',
+        422,
+      );
+    const kind = kindInput as ContactKind;
+    const actorId = principal.account!.id;
+    try {
+      return await this.db.client.$transaction(
+        async (tx) => {
+          const owner = await tx.organizationMembership.findFirst({
+            where: {
+              organizationId,
+              userId: actorId,
+              role: 'OWNER',
+              user: { status: 'ACTIVE' },
+            },
+            select: { userId: true },
+          });
+          if (!owner)
+            throw new ApiProblem(
+              'FORBIDDEN',
+              'Only the organization owner can change contact settings.',
+              403,
+            );
+          const [locked] = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM "ContactChannel"
+            WHERE "organizationId" = ${organizationId}::uuid AND kind = ${kind}::"ContactKind"
+            FOR UPDATE
+          `;
+          const channel = locked
+            ? await tx.contactChannel.findUnique({
+                where: { id: locked.id },
+                select: {
+                  id: true,
+                  kind: true,
+                  isActive: true,
+                  status: true,
+                  updatedAt: true,
+                },
+              })
+            : null;
+          if (!channel || channel.status !== 'APPROVED')
+            throw new ApiProblem(
+              'CONTACT_CHANNEL_NOT_APPROVED',
+              'Only an approved contact channel can be switched on or off.',
+              409,
+            );
+          const proposal = await tx.contactChannelProposal.findFirst({
+            where: { organizationId, kind, status: { not: 'WITHDRAWN' } },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            select: { status: true, reviewReason: true },
+          });
+          if (channel.isActive === enabled)
+            return this.contactSummary(channel, proposal ?? undefined);
+          const updated = await tx.contactChannel.update({
+            where: { id: channel.id },
+            data: {
+              isActive: enabled,
+              updatedAt: new Date(
+                Math.max(Date.now(), channel.updatedAt.getTime() + 1),
+              ),
+            },
+            select: { id: true, kind: true, isActive: true, status: true },
+          });
+          await tx.contactChannelEvent.create({
+            data: {
+              channelId: channel.id,
+              organizationId,
+              actorId,
+              action: enabled ? 'ENABLED' : 'DISABLED',
+            },
+          });
+          return this.contactSummary(updated, proposal ?? undefined);
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034'
+      )
+        throw new ApiProblem(
+          'CONTACT_CONFLICT',
+          'The contact setting changed. Reload and try again.',
+          409,
+        );
+      throw error;
+    }
   }
   async classifications(principal: Principal, organizationId: string) {
     await this.detail(principal, organizationId);

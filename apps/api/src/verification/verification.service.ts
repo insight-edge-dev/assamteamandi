@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import type { Principal } from '../auth/auth.guards';
 import { requireVerifiedIdentity } from '../auth/identity-policy';
@@ -393,6 +394,16 @@ export class VerificationService {
       const row = await this.find(tx, id);
       await this.reviewer(tx, actor, row.organizationId, row.submittedById);
       const now = new Date();
+      // Owners are told the status changed; the review reason stays in Admin
+      // and Studio's own verification view.
+      const tell = () =>
+        notifyOrganizationOwners(tx, row.organizationId, {
+          type: 'BUSINESS_VERIFICATION_UPDATED',
+          params: { company: row.organization.publicName },
+          destination: `/studio/${row.organizationId}`,
+          entity: { type: 'BusinessVerification', id },
+          dedupeKey: `verification-decision:${id}:${version}:${decision}`,
+        });
       if (decision === 'REVOKED') {
         await tx.businessVerification.update({
           where: { id, version, status: 'APPROVED', revokedAt: null },
@@ -402,6 +413,7 @@ export class VerificationService {
             revocationReason: reason,
           },
         });
+        await tell();
         return;
       }
       if (decision === 'APPROVED') {
@@ -429,6 +441,7 @@ export class VerificationService {
           }),
         },
       });
+      await tell();
     });
   }
 }

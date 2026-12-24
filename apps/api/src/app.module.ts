@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { ContactModule } from './contact/contact.controller';
 import { StudioModule } from './studio/studio.controller';
 import { AdminModule } from './admin/admin.controller';
+import { AccountModule } from './account/account.controller';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AdminModule } from './admin/admin.controller';
     ContactModule,
     StudioModule,
     AdminModule,
+    AccountModule,
     HealthModule,
     DiscoveryModule,
     ThrottlerModule.forRoot([

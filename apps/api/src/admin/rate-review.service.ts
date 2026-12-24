@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import { ApiProblem } from '../common/api-problem';
 import { DatabaseService } from '../database/database.module';
@@ -334,13 +335,26 @@ export class RateReviewService {
         },
         data: { status: 'WITHDRAWN' },
       });
-      await tx.wholesaleRateTakedown.create({
+      const takedown = await tx.wholesaleRateTakedown.create({
         data: {
           rateId: rate.id,
           organizationId: rate.organizationId,
           actorId: actor,
           reason,
         },
+        select: {
+          id: true,
+          rate: { select: { organization: { select: { publicName: true } } } },
+        },
+      });
+      await notifyOrganizationOwners(tx, rate.organizationId, {
+        type: 'SUPPLIER_QUOTE_UNPUBLISHED',
+        // The takedown reason is an internal audit field and may hold a
+        // reporter's details, so owners get the fixed text (finding 10).
+        params: { company: takedown.rate.organization.publicName },
+        destination: `/studio/${rate.organizationId}/rates`,
+        entity: { type: 'WholesaleRate', id: rate.id },
+        dedupeKey: `rate-takedown:${takedown.id}`,
       });
       return { organizationId: rate.organizationId };
     });

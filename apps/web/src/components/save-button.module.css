@@ -1,0 +1,59 @@
+/* Save control on Marketplace cards and detail pages (S82). Sits above the
+   card's stretched link so the card stays one large link target. */
+
+.wrap {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--ds-line, rgb(23 34 30 / 16%));
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 92%);
+  color: var(--ds-forest-900, #183f35);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--ds-forest-900, #183f35);
+  background: var(--ds-forest-900, #183f35);
+  color: #fff;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ds-focus, #183f35);
+  outline-offset: 2px;
+}
+
+.problem {
+  max-width: 16rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #fbefed;
+  color: #7a231b;
+  font-size: 0.8125rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled) {
+    border-color: var(--ds-forest-900, #183f35);
+  }
+}

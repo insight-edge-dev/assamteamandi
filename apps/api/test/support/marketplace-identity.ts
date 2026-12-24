@@ -85,7 +85,9 @@ export async function createMarketplaceIdentity(
   await marketplace.signUp({ fullName, email, password, phone: input.phone });
   const link = delivery.links.get(email)?.at(-1);
   if (!link) throw new Error('No verification link was captured.');
-  await marketplace.confirmEmail(tokenFromLink(link));
+  // The harness is the registrant, exactly like the registering browser.
+  const proof = await marketplace.registrationProof(email, password);
+  await marketplace.confirmEmail(tokenFromLink(link), proof ? [proof] : []);
   const signed = await marketplace.signIn(email, password, 'native');
   let appUserId: string | null = null;
   if (input.verifyPhone ?? true) {

@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import { ApiProblem } from '../common/api-problem';
 import { DatabaseService } from '../database/database.module';
@@ -392,6 +393,18 @@ export class ApplicationReviewService {
               reviewReason: reason,
               reviewedEvidenceIds: [...checked.keys()],
             },
+          });
+          await notifyOrganizationOwners(tx, row.organizationId, {
+            type:
+              decision === 'APPROVED'
+                ? 'PUBLICATION_APPROVED'
+                : decision === 'REJECTED'
+                  ? 'PUBLICATION_REJECTED'
+                  : 'CORRECTION_REQUESTED',
+            params: { company: row.publicName, reason: reason ?? undefined },
+            destination: `/studio/${row.organizationId}`,
+            entity: { type: 'OrganizationRevision', id },
+            dedupeKey: `revision-decision:${id}:${version}`,
           });
           return history(review);
         },

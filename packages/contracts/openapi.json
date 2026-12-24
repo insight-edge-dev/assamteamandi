@@ -1621,6 +1621,68 @@
         ]
       }
     },
+    "/v1/studio/organizations/{id}/contacts/{kind}/availability": {
+      "put": {
+        "operationId": "StudioController_contactAvailability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "WHATSAPP",
+                "PHONE",
+                "EMAIL",
+                "WEBSITE"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudioContactAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioContactDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Manufacturer Studio"
+        ]
+      }
+    },
     "/v1/studio/organizations/{id}/classifications": {
       "get": {
         "operationId": "StudioController_classifications",
@@ -5006,6 +5068,798 @@
         ]
       }
     },
+    "/v1/me/overview": {
+      "get": {
+        "operationId": "AccountController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/saved/state": {
+      "get": {
+        "operationId": "AccountController_savedState",
+        "parameters": [
+          {
+            "name": "suppliers",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated supplier slugs (max 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teas",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated company/tea slug pairs (max 50).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/saved/suppliers": {
+      "get": {
+        "operationId": "AccountController_savedSuppliers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSupplierPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/saved/suppliers/{company}": {
+      "put": {
+        "operationId": "AccountController_saveSupplier",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFlagDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      },
+      "delete": {
+        "operationId": "AccountController_unsaveSupplier",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFlagDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/saved/teas": {
+      "get": {
+        "operationId": "AccountController_savedTeas",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTeaPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/saved/teas/{company}/{tea}": {
+      "put": {
+        "operationId": "AccountController_saveTea",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFlagDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      },
+      "delete": {
+        "operationId": "AccountController_unsaveTea",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFlagDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/contact-activity": {
+      "get": {
+        "description": "Contact clicks made by this account. A click is not a message, enquiry or sale; destinations are never returned.",
+        "operationId": "AccountController_activity",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactActivityPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/notifications": {
+      "get": {
+        "operationId": "AccountController_notificationList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/notifications/unread-count": {
+      "get": {
+        "operationId": "AccountController_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/notifications/read-all": {
+      "post": {
+        "operationId": "AccountController_readAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/notifications/{id}/read": {
+      "post": {
+        "operationId": "AccountController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "AccountController_preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      },
+      "put": {
+        "operationId": "AccountController_savePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferencesInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security": {
+      "get": {
+        "operationId": "AccountController_securityOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/password": {
+      "post": {
+        "operationId": "AccountController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/phone/request": {
+      "post": {
+        "operationId": "AccountController_requestPhone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/phone/verify": {
+      "post": {
+        "operationId": "AccountController_verifyPhone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneChangeVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/sessions/revoke-others": {
+      "post": {
+        "operationId": "AccountController_revokeOthers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/sessions/{id}/revoke": {
+      "post": {
+        "operationId": "AccountController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/deletion": {
+      "get": {
+        "operationId": "AccountController_deletionStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      },
+      "post": {
+        "operationId": "AccountController_requestDeletion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "getHealth",
@@ -5023,6 +5877,28 @@
           }
         },
         "summary": "API liveness; does not assert database readiness",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/health/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness: database and email transport (503 when not ready)",
         "tags": [
           "Health"
         ]
@@ -6242,6 +7118,13 @@
           },
           "message": {
             "type": "string"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "reset-password"
+            ],
+            "description": "Set when the client must route the user elsewhere, for example after an email link confirmed outside the registering browser."
           }
         },
         "required": [
@@ -7096,6 +7979,18 @@
         },
         "required": [
           "destination"
+        ]
+      },
+      "StudioContactAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "true shows the approved channel; false hides it."
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "StudioClassificationsDto": {
@@ -11213,6 +12108,790 @@
           "skippedExpired"
         ]
       },
+      "SavedSupplierDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "demo",
+          "location",
+          "verified",
+          "savedAt"
+        ]
+      },
+      "OverviewSuppliersDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedSupplierDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
+      "SavedTeaDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "teaType": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "companySlug": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "teaType",
+          "grade",
+          "companySlug",
+          "companyName",
+          "savedAt"
+        ]
+      },
+      "OverviewTeasDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedTeaDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
+      "ActivitySupplierDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ]
+      },
+      "ActivityTeaDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ]
+      },
+      "ContactActivityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP",
+              "PHONE",
+              "EMAIL",
+              "WEBSITE"
+            ]
+          },
+          "fromRate": {
+            "type": "boolean",
+            "description": "Opened from a wholesale quote."
+          },
+          "supplier": {
+            "nullable": true,
+            "description": "Null when the supplier is no longer public.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivitySupplierDto"
+              }
+            ]
+          },
+          "tea": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityTeaDto"
+              }
+            ]
+          },
+          "teaUnavailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "channel",
+          "fromRate",
+          "supplier",
+          "tea",
+          "teaUnavailable"
+        ]
+      },
+      "OverviewActivityDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactActivityDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
+      "OverviewNotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "OverviewNotificationsDto": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewNotificationDto"
+            }
+          }
+        },
+        "required": [
+          "unread",
+          "items"
+        ]
+      },
+      "AccountOverviewDto": {
+        "type": "object",
+        "properties": {
+          "savedSuppliers": {
+            "$ref": "#/components/schemas/OverviewSuppliersDto"
+          },
+          "savedTeas": {
+            "$ref": "#/components/schemas/OverviewTeasDto"
+          },
+          "contactActivity": {
+            "$ref": "#/components/schemas/OverviewActivityDto"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/OverviewNotificationsDto"
+          }
+        },
+        "required": [
+          "savedSuppliers",
+          "savedTeas",
+          "contactActivity",
+          "notifications"
+        ]
+      },
+      "SavedStateTeaDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "tea": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "company",
+          "tea"
+        ]
+      },
+      "SavedStateDto": {
+        "type": "object",
+        "properties": {
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "teas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedStateTeaDto"
+            }
+          }
+        },
+        "required": [
+          "suppliers",
+          "teas"
+        ]
+      },
+      "SavedSupplierPageDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "unavailable": {
+            "type": "number",
+            "description": "Saved suppliers that are no longer public (count only)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedSupplierDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "unavailable",
+          "items"
+        ]
+      },
+      "SavedFlagDto": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ]
+      },
+      "SavedTeaPageDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "unavailable": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedTeaDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "unavailable",
+          "items"
+        ]
+      },
+      "ContactActivityPageDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "SOURCING",
+              "TRADING",
+              "EXPORTING",
+              "RESEARCH",
+              "OTHER"
+            ],
+            "description": "Purpose stated on the account before the first contact (not per click)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactActivityDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "purpose",
+          "items"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SECURITY",
+              "ACCOUNT",
+              "PRODUCT_UPDATES",
+              "EDUCATIONAL"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string",
+            "nullable": true,
+            "description": "Internal path within the platform, never an external URL."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "category",
+          "title",
+          "message",
+          "destination",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "NotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "unread": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "pages",
+          "unread",
+          "items"
+        ]
+      },
+      "UnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unread"
+        ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "security": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Security notices cannot be turned off."
+          },
+          "account": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "productUpdates": {
+            "type": "boolean"
+          },
+          "educationalUpdates": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "security",
+          "account",
+          "productUpdates",
+          "educationalUpdates"
+        ]
+      },
+      "NotificationPreferencesInputDto": {
+        "type": "object",
+        "properties": {
+          "productUpdates": {
+            "type": "boolean"
+          },
+          "educationalUpdates": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productUpdates",
+          "educationalUpdates"
+        ]
+      },
+      "SessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "app"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActiveAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last request in this browser; not recorded for apps."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "current",
+          "createdAt",
+          "lastActiveAt",
+          "expiresAt"
+        ]
+      },
+      "SecurityEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "createdAt"
+        ]
+      },
+      "SecurityOverviewDto": {
+        "type": "object",
+        "properties": {
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "passwordSet": {
+            "type": "boolean"
+          },
+          "emailChange": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ],
+            "description": "Email address changes are not available yet (docs/96)."
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventDto"
+            }
+          }
+        },
+        "required": [
+          "emailVerified",
+          "phoneVerified",
+          "passwordSet",
+          "emailChange",
+          "sessions",
+          "events"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "signOutOtherSessions": {
+            "type": "boolean",
+            "description": "Sign out every other browser and app session."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "signOutOtherSessions"
+        ]
+      },
+      "PhoneChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "phone": {
+            "type": "string",
+            "description": "New phone. Indian mobiles may omit +91; other countries need + and the country code."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "phone"
+        ]
+      },
+      "PhoneChangeVerifyDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "DeletionStatusDto": {
+        "type": "object",
+        "properties": {
+          "eligible": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ORGANIZATION_MEMBERSHIP",
+                "ADMIN_ACCESS"
+              ]
+            }
+          },
+          "confirmation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "eligible",
+          "blockers",
+          "confirmation"
+        ]
+      },
+      "DeletionRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "confirmation": {
+            "type": "string",
+            "example": "DELETE MY ACCOUNT"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "confirmation"
+        ]
+      },
       "HealthDto": {
         "type": "object",
         "properties": {
@@ -11233,6 +12912,49 @@
         "required": [
           "status",
           "service"
+        ]
+      },
+      "ReadinessChecksDto": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "fail"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "fail",
+              "not_configured"
+            ]
+          }
+        },
+        "required": [
+          "database",
+          "email"
+        ]
+      },
+      "ReadinessDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ]
+          },
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecksDto"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
         ]
       },
       "RegionDto": {

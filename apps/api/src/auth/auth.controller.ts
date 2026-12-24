@@ -83,19 +83,30 @@ export class AuthController {
   csrf(@Req() req: AuthRequest): CsrfDto {
     if (!req.session) authUnavailable();
     req.session.csrf ??= randomBytes(32).toString('base64url');
+    // Every state change needs this token first, so the contact proof exists
+    // before any selection and concurrent selections share it (finding D).
+    if (!req.session.flow?.contactProof)
+      req.session.flow = {
+        ...req.session.flow,
+        contactProof: randomBytes(32).toString('base64url'),
+      };
     return { ...this.status(), csrfToken: req.session.csrf };
   }
   @Get('context')
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: AccountContextDto })
-  context(@Req() req: AuthRequest): AccountContextDto {
+  async context(@Req() req: AuthRequest): Promise<AccountContextDto> {
     const flow = req.session?.flow;
+    const intentIds = await this.contacts.sessionIntentIds(req);
     return {
       email: flow?.email,
       phone: flow?.phone,
-      intentId: flow?.intentId,
-      intentIds: flow?.intentIds ?? (flow?.intentId ? [flow.intentId] : []),
+      intentId:
+        flow?.intentId && intentIds.includes(flow.intentId)
+          ? flow.intentId
+          : undefined,
+      intentIds,
     };
   }
   @HttpCode(200)
@@ -109,9 +120,20 @@ export class AuthController {
   ): Promise<ActionResultDto> {
     if (!req.session) authUnavailable();
     await this.marketplace.signUp(body);
+    const email = body.email.toLowerCase();
+    const proof = await this.marketplace.registrationProof(
+      email,
+      body.password,
+    );
     req.session.flow = {
       ...req.session.flow,
-      email: body.email.toLowerCase(),
+      registeredIdentities: [
+        ...(req.session.flow?.registeredIdentities ?? []).filter(
+          (item) => item !== proof,
+        ),
+        ...(proof ? [proof] : []),
+      ].slice(-5),
+      email,
       fullName: body.fullName,
       phone: body.phone,
     };
@@ -149,7 +171,6 @@ export class AuthController {
       req.session.flow = {
         contactProof: flow?.contactProof,
         intentId: flow?.intentId,
-        intentIds: flow?.intentIds,
       };
     }
     await this.sessions.establish(req, tokens);
@@ -227,7 +248,7 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: ActionResultDto })
   async resendEmail(@Body() body: EmailDto) {
-    await this.marketplace.resendEmail(body.email);
+    await this.marketplace.detachedEmailAction('resend', body.email);
     return {
       ok: true,
       message: 'If verification is pending, check your email for a link.',
@@ -238,9 +259,22 @@ export class AuthController {
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: ActionResultDto })
-  async confirmEmailLink(@Body() body: EmailLinkDto) {
-    await this.marketplace.confirmEmail(body.token);
-    return { ok: true, message: 'Email verified. Sign in to continue.' };
+  async confirmEmailLink(
+    @Req() req: AuthRequest,
+    @Body() body: EmailLinkDto,
+  ): Promise<ActionResultDto> {
+    const outcome = await this.marketplace.confirmEmail(
+      body.token,
+      req.session?.flow?.registeredIdentities,
+    );
+    return outcome === 'verified'
+      ? { ok: true, message: 'Email verified. Sign in to continue.' }
+      : {
+          ok: true,
+          message:
+            'Email verified. For your security, set your password from the reset link we just emailed.',
+          nextStep: 'reset-password',
+        };
   }
   @HttpCode(200)
   @Post('phone/request')
@@ -283,7 +317,7 @@ export class AuthController {
   @ApiOkResponse({ type: ActionResultDto })
   async recovery(@Req() req: AuthRequest, @Body() body: EmailDto) {
     if (!req.session) authUnavailable();
-    await this.marketplace.requestRecovery(body.email);
+    await this.marketplace.detachedEmailAction('recovery', body.email);
     return {
       ok: true,
       message: 'If an account matches, check your email for a recovery link.',

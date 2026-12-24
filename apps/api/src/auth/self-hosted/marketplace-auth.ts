@@ -1,3 +1,4 @@
+import { notify } from '../../account/notifications';
 import { Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.module';
 import { ApiProblem } from '../../common/api-problem';
@@ -13,7 +14,9 @@ import {
   nativeSessionPrefix,
 } from './self-hosted-auth';
 import { SelfHostedIdentity } from './self-hosted-identity';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
+import { jwtVerify } from 'jose';
+import type { SecurityNotice } from './delivery';
 
 export const SELF_HOSTED_DELIVERY = Symbol('SELF_HOSTED_DELIVERY');
 export const marketplaceDelivery = {
@@ -62,6 +65,10 @@ export type SelfHostedTokens = {
   expiresAt: number;
   subject: string;
 };
+
+// A well-formed scrypt hash that matches no password: keeps the comparison
+// cost the same when an address has no stored credential.
+const unusableHash = '00000000000000000000000000000000:' + '0'.repeat(128);
 
 @Injectable()
 export class MarketplaceAuth {
@@ -203,26 +210,7 @@ export class MarketplaceAuth {
     )
       throw invalidCredentials();
     const db = this.db.client;
-    const bucket = attemptBucket(this.delivery!, email);
-    // Reserve one attempt atomically before checking the password, so
-    // concurrent attempts can never exceed the allowance. Counted for unknown
-    // addresses too, so the limit reveals nothing. Success clears the bucket;
-    // a provider failure (not a wrong password) returns the reservation.
-    const now = new Date();
-    const windowStart = new Date(now.getTime() - attemptWindowMs);
-    const reserved = await db.$executeRaw`
-      INSERT INTO "AuthAttemptQuota" ("bucket", "windowStart", "failures", "updatedAt")
-      VALUES (${bucket}, ${now}, 1, ${now})
-      ON CONFLICT ("bucket") DO UPDATE
-      SET "failures" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
-                            THEN 1 ELSE "AuthAttemptQuota"."failures" + 1 END,
-          "windowStart" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
-                               THEN ${now} ELSE "AuthAttemptQuota"."windowStart" END,
-          "updatedAt" = ${now}
-      WHERE "AuthAttemptQuota"."windowStart" <= ${windowStart}
-         OR "AuthAttemptQuota"."failures" < ${maxFailedSignIns}
-    `;
-    if (reserved !== 1) throw tooManyAttempts();
+    const { bucket, now } = await this.reserveAttempt(email);
     // Only a wrong-password verdict keeps the reserved attempt; any other
     // failure after the reservation (storage, session lookup) gives it back.
     let passwordRejected = false;
@@ -257,9 +245,17 @@ export class MarketplaceAuth {
         session.user.id !== reply.response.user.id
       )
         throw invalidCredentials();
-      // A password reset that committed while this sign-in was checking the old
-      // password must not leave this new session alive.
-      const after = await credential();
+      // A password reset or change that committed, or is still committing,
+      // while this sign-in was checking the old password must not leave this
+      // new session alive. FOR SHARE waits for an in-flight change (which
+      // holds the credential row FOR UPDATE) instead of reading around it
+      // (S82 checkpoint 1, finding 3).
+      const [after] = await db.$queryRaw<{ updatedAt: Date }[]>`
+        SELECT a."updatedAt" FROM "SelfHostedAccount" a
+        JOIN "SelfHostedUser" u ON u.id = a."userId"
+        WHERE a."providerId" = 'credential' AND u.email = ${email.toLowerCase()}
+        FOR SHARE OF a
+      `;
       if (before?.updatedAt.getTime() !== after?.updatedAt.getTime()) {
         await db.selfHostedSession.deleteMany({
           where: { id: session.session.id },
@@ -274,14 +270,82 @@ export class MarketplaceAuth {
         expiresAt: Math.floor(session.session.expiresAt.getTime() / 1000),
       };
     } catch (error) {
-      if (!passwordRejected)
-        await db.$executeRaw`
-          UPDATE "AuthAttemptQuota"
-          SET "failures" = GREATEST("failures" - 1, 0)
-          WHERE "bucket" = ${bucket} AND "windowStart" <= ${now}
-        `.catch(() => undefined);
+      if (!passwordRejected) await this.releaseAttempt(bucket, now);
       throw error;
     }
+  }
+
+  /**
+   * Reserves one password attempt for this account (HMAC of the email)
+   * atomically, before any password is checked. Shared by sign-in, password
+   * change and re-authentication, so the 10-per-15-minute budget covers every
+   * place a password is tried. Unknown addresses are counted the same way.
+   */
+  async reserveAttempt(email: string) {
+    await this.client();
+    const bucket = attemptBucket(this.delivery!, email.toLowerCase());
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - attemptWindowMs);
+    const reserved = await this.db.client.$executeRaw`
+      INSERT INTO "AuthAttemptQuota" ("bucket", "windowStart", "failures", "updatedAt")
+      VALUES (${bucket}, ${now}, 1, ${now})
+      ON CONFLICT ("bucket") DO UPDATE
+      SET "failures" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
+                            THEN 1 ELSE "AuthAttemptQuota"."failures" + 1 END,
+          "windowStart" = CASE WHEN "AuthAttemptQuota"."windowStart" <= ${windowStart}
+                               THEN ${now} ELSE "AuthAttemptQuota"."windowStart" END,
+          "updatedAt" = ${now}
+      WHERE "AuthAttemptQuota"."windowStart" <= ${windowStart}
+         OR "AuthAttemptQuota"."failures" < ${maxFailedSignIns}
+    `;
+    if (reserved !== 1) throw tooManyAttempts();
+    return { bucket, now };
+  }
+
+  /** Returns a reserved attempt that did not end in a wrong password. */
+  async releaseAttempt(bucket: string, reservedAt: Date) {
+    await this.db.client.$executeRaw`
+      UPDATE "AuthAttemptQuota"
+      SET "failures" = GREATEST("failures" - 1, 0)
+      WHERE "bucket" = ${bucket} AND "windowStart" <= ${reservedAt}
+    `.catch(() => undefined);
+  }
+
+  async clearAttempts(bucket: string) {
+    await this.db.client.authAttemptQuota.deleteMany({ where: { bucket } });
+  }
+
+  /** Better Auth's own password hasher (scrypt), never a second scheme. */
+  async passwords() {
+    const { auth } = await this.client();
+    return (await auth.$context).password;
+  }
+
+  /** The phone verification service, or null when SMS is not configured. */
+  async phoneIdentity() {
+    return (await this.client()).identity;
+  }
+
+  /**
+   * Security notice by email after a committed change. Best effort: the
+   * in-app notice is the durable record, and failures never reach the user.
+   */
+  sendSecurityNotice(to: string, notice: SecurityNotice) {
+    const send = this.delivery?.email.sendNotice;
+    if (!send) return;
+    void send.call(this.delivery!.email, { to, notice }).catch(() => undefined);
+  }
+
+  /**
+   * Coarse email readiness: 'not_configured' when no live email delivery
+   * exists (local, test), otherwise the transport probe's verdict.
+   */
+  async emailReadiness(): Promise<'ok' | 'fail' | 'not_configured'> {
+    const probe = this.delivery?.email.ready;
+    if (!probe) return 'not_configured';
+    return (await probe.call(this.delivery!.email).catch(() => false))
+      ? 'ok'
+      : 'fail';
   }
 
   async signOut(token: string) {
@@ -314,9 +378,143 @@ export class MarketplaceAuth {
     );
   }
 
-  async confirmEmail(token: string) {
+  /**
+   * Runs `work` while holding a transaction-scoped advisory lock for one
+   * identity. Email confirmation and password reset take it, so they can
+   * never interleave for the same account. `work` may use other pooled
+   * connections; only the lock lives in this transaction.
+   */
+  private async withIdentityLock<T>(userId: string, work: () => Promise<T>) {
+    return this.db.client.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`identity:${userId}`}, 0))`;
+        return work();
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+  }
+
+  /**
+   * Called after a registration request. Returns the identity id only when
+   * the stored credential is the password this request submitted for an
+   * unverified address, so a browser is trusted for the account whose
+   * password it chose and never for an earlier registrant's (S82 checkpoint
+   * 1, finding 1). Both outcomes cost one hash comparison.
+   */
+  async registrationProof(email: string, password: string) {
     const { auth } = await this.client();
-    await this.authAction(() => auth.api.verifyEmail({ query: { token } }));
+    const user = await this.db.client.selfHostedUser.findUnique({
+      where: { email: email.toLowerCase() },
+      select: {
+        id: true,
+        emailVerified: true,
+        accounts: {
+          where: { providerId: 'credential' },
+          select: { password: true },
+        },
+      },
+    });
+    const hash = user?.accounts[0]?.password;
+    const hasher = (await auth.$context).password;
+    const matches = await hasher
+      .verify({ hash: hash ?? unusableHash, password })
+      .catch(() => false);
+    return user && hash && !user.emailVerified && matches ? user.id : null;
+  }
+
+  /**
+   * Confirms an email link (S82 fix for S81 finding A, registration
+   * pre-hijack). Opening the link proves control of the inbox, not that the
+   * inbox owner chose the password: anyone can register someone else's
+   * address. A first verification is trusted only in a browser that
+   * registered this account with its current password (registrationProof).
+   * Anywhere else the registrant's password is replaced and its sessions
+   * ended before the address is marked verified, all under the identity
+   * lock shared with password reset, and a reset link goes to the inbox.
+   */
+  async confirmEmail(
+    token: string,
+    trustedIdentities: readonly string[] | undefined,
+  ): Promise<'verified' | 'password-reset-required'> {
+    const { auth } = await this.client();
+    const context = await auth.$context;
+    const claimed = await jwtVerify(
+      token,
+      new TextEncoder().encode(context.secret),
+      { algorithms: ['HS256'] },
+    )
+      .then(({ payload }) =>
+        typeof payload.email === 'string' && payload.updateTo === undefined
+          ? payload.email.toLowerCase()
+          : null,
+      )
+      .catch(() => null);
+    const user = claimed
+      ? await this.db.client.selfHostedUser.findUnique({
+          where: { email: claimed },
+          select: { id: true },
+        })
+      : null;
+    const verify = () =>
+      this.authAction(() => auth.api.verifyEmail({ query: { token } }));
+    // Invalid, expired or unknown: Better Auth gives the refusal.
+    if (!user) {
+      await verify();
+      return 'verified';
+    }
+    const outcome = await this.withIdentityLock(user.id, async () => {
+      const current = await this.db.client.selfHostedUser.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { emailVerified: true },
+      });
+      if (current.emailVerified || trustedIdentities?.includes(user.id)) {
+        await verify();
+        return 'verified' as const;
+      }
+      const unusable = await context.password.hash(
+        randomBytes(32).toString('base64url'),
+      );
+      // Replaced and committed before the verified flag exists, so the
+      // registrant's password is never usable on a verified address.
+      await this.db.client.$transaction([
+        this.db.client.selfHostedAccount.updateMany({
+          where: { userId: user.id, providerId: 'credential' },
+          data: { password: unusable },
+        }),
+        this.db.client
+          .$executeRaw`DELETE FROM "WebSession" WHERE sid IN (SELECT "sessionId" FROM "AuthCredential" WHERE "providerSubject" = ${user.id})`,
+        this.db.client.selfHostedSession.deleteMany({
+          where: { userId: user.id },
+        }),
+      ]);
+      await verify();
+      return 'password-reset-required' as const;
+    });
+    if (outcome === 'password-reset-required')
+      await this.requestRecovery(claimed!).catch(() => undefined);
+    return outcome;
+  }
+
+  /**
+   * Starts recovery or a verification resend after the response is sent
+   * (S82 fix for S81 finding B). Provider availability is still checked
+   * first, so an outage answers 503; everything that depends on whether the
+   * account exists (token insert, delivery hand-off) runs afterwards, so the
+   * response time no longer reveals it. No fixed delay is added.
+   */
+  async detachedEmailAction(kind: 'recovery' | 'resend', email: string) {
+    await this.client();
+    setImmediate(() => {
+      const task =
+        kind === 'recovery'
+          ? this.requestRecovery(email)
+          : this.resendEmail(email);
+      task.catch(() =>
+        console.error(
+          JSON.stringify({ event: 'auth_email_action_failed', purpose: kind }),
+        ),
+      );
+    });
   }
 
   async requestRecovery(email: string) {
@@ -333,9 +531,28 @@ export class MarketplaceAuth {
 
   async resetPassword(token: string, newPassword: string) {
     const { auth } = await this.client();
-    await this.authAction(() =>
-      auth.api.resetPassword({ body: { token, newPassword } }),
-    );
+    const context = await auth.$context;
+    const pending = await context.internalAdapter
+      .findVerificationValue(`reset-password:${token}`)
+      .catch(() => null);
+    const reset = () =>
+      this.authAction(() =>
+        auth.api.resetPassword({ body: { token, newPassword } }),
+      );
+    if (!pending?.value) {
+      await reset();
+      return;
+    }
+    // Under the identity lock shared with email confirmation. A used reset
+    // link proves control of the inbox, so the address counts as verified
+    // and a stale verification link can no longer replace this password.
+    await this.withIdentityLock(pending.value, async () => {
+      await reset();
+      await this.db.client.selfHostedUser.updateMany({
+        where: { id: pending.value, emailVerified: false },
+        data: { emailVerified: true },
+      });
+    });
   }
 
   async requestPhone(token: string, phone: string) {
@@ -473,6 +690,12 @@ export class MarketplaceAuth {
         await tx.selfHostedUser.update({
           where: { id },
           data: { appUserId: account.id },
+        });
+        await notify(tx, {
+          recipientId: account.id,
+          type: 'ACCOUNT_VERIFIED',
+          destination: '/account',
+          dedupeKey: 'account-verified',
         });
       });
     } catch (error) {

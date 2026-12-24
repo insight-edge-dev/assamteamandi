@@ -396,7 +396,11 @@ async function main() {
               new URL(message).hash.slice(1),
             ).get('token');
             if (!token) throw new Error('Local email pass failed.');
-            await auth.confirmEmail(token);
+            const proof = await auth.registrationProof(
+              actor.email,
+              actor.password,
+            );
+            await auth.confirmEmail(token, proof ? [proof] : []);
           }
           const session = await auth.signIn(actor.email, actor.password);
           try {

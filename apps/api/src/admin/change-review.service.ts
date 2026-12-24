@@ -556,7 +556,9 @@ export class ChangeReviewService {
     const update = {
       encryptedDestination,
       status: 'APPROVED' as const,
-      isActive: true,
+      // An approved channel the owner switched off stays off; a new or
+      // previously unapproved channel starts on (S82 checkpoint 1, finding 9).
+      isActive: live?.status === 'APPROVED' ? live.isActive : true,
       updatedAt: new Date(
         Math.max(Date.now(), (live?.updatedAt.getTime() ?? 0) + 1),
       ),

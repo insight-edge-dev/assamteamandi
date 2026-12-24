@@ -17,9 +17,32 @@ const allowed: Record<string, readonly string[]> = {
   me: ['GET', 'PATCH'],
   'me/bootstrap': ['POST'],
   'me/professional-profile': ['PUT'],
+  // S82 buyer account (see apps/api/src/account).
+  'me/overview': ['GET'],
+  'me/saved/state': ['GET'],
+  'me/saved/suppliers': ['GET'],
+  'me/saved/teas': ['GET'],
+  'me/contact-activity': ['GET'],
+  'me/notifications': ['GET'],
+  'me/notifications/unread-count': ['GET'],
+  'me/notifications/read-all': ['POST'],
+  'me/notification-preferences': ['GET', 'PUT'],
+  'me/security': ['GET'],
+  'me/security/password': ['POST'],
+  'me/security/phone/request': ['POST'],
+  'me/security/phone/verify': ['POST'],
+  'me/security/sessions/revoke-others': ['POST'],
+  'me/deletion': ['GET', 'POST'],
   'contact/intents': ['POST'],
   'studio/organizations': ['GET', 'POST'],
 };
+const pagedReads = new Set([
+  'me/saved/state',
+  'me/saved/suppliers',
+  'me/saved/teas',
+  'me/contact-activity',
+  'me/notifications',
+]);
 const privacy = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
@@ -107,8 +130,26 @@ async function proxy(
     /^studio\/organizations\/[0-9a-f-]{36}\/media\/[0-9a-f-]{36}\/content$/.test(
       endpoint,
     ) && req.method === 'GET';
+  const slugPart = '[a-z0-9]+(?:-[a-z0-9]+)*';
+  const savedItem =
+    (new RegExp(`^me/saved/suppliers/${slugPart}$`).test(endpoint) ||
+      new RegExp(`^me/saved/teas/${slugPart}/${slugPart}$`).test(endpoint)) &&
+    ['PUT', 'DELETE'].includes(req.method);
+  const accountAction =
+    (/^me\/notifications\/[0-9a-f-]{36}\/read$/.test(endpoint) ||
+      /^me\/security\/sessions\/[A-Za-z0-9_-]{1,120}\/revoke$/.test(
+        endpoint,
+      )) &&
+    req.method === 'POST';
+  const studioContactAvailability =
+    /^studio\/organizations\/[0-9a-f-]{36}\/contacts\/(WHATSAPP|PHONE|EMAIL|WEBSITE)\/availability$/.test(
+      endpoint,
+    ) && req.method === 'PUT';
   if (
     !allowed[endpoint]?.includes(req.method) &&
+    !savedItem &&
+    !accountAction &&
+    !studioContactAvailability &&
     !dynamicAllowed &&
     !studioAllowed &&
     !studioProductCollection &&
@@ -144,6 +185,14 @@ async function proxy(
       (production || !['localhost', '127.0.0.1'].includes(base.hostname)))
   )
     return failure(503, 'AUTH_NOT_CONFIGURED');
+  // Only paged account reads take a query, and only plain parameters.
+  const search = new URL(req.url).search;
+  const query =
+    req.method === 'GET' &&
+    pagedReads.has(endpoint) &&
+    /^\?[A-Za-z0-9=&,%/_-]{1,1200}$/.test(search)
+      ? search
+      : '';
   const headers = new Headers({ Accept: 'application/json' });
   const ingress = readRelayConfig(process.env);
   for (const [name, value] of Object.entries(
@@ -207,7 +256,7 @@ async function proxy(
   }
   try {
     const upstream = await fetch(
-      new URL(`/v1/${endpoint}`, ingress?.api ?? base),
+      new URL(`/v1/${endpoint}${query}`, ingress?.api ?? base),
       {
         method: req.method,
         headers,

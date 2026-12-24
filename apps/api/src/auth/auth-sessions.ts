@@ -103,12 +103,12 @@ export class AuthSessions {
   }
   async restartAnonymous(req: Request) {
     if (!req.session) authUnavailable();
-    const { contactProof, intentId, intentIds } = req.session.flow ?? {};
+    const { contactProof, intentId } = req.session.flow ?? {};
     await new Promise<void>((resolve, reject) =>
       req.session.regenerate((error) => (error ? reject(error) : resolve())),
     );
     // Retain selected public context/proof, never provider credentials or recovery data.
-    req.session.flow = { contactProof, intentId, intentIds };
+    req.session.flow = { contactProof, intentId };
     req.session.csrf = randomBytes(32).toString('base64url');
     await new Promise<void>((resolve, reject) =>
       req.session.save((error) => (error ? reject(error) : resolve())),

@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import { ApiProblem } from '../common/api-problem';
 import { DatabaseService } from '../database/database.module';
@@ -124,7 +125,7 @@ export class CompanyLifecycleService {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${id}::uuid FOR UPDATE`;
       const company = await tx.organization.findFirst({
         where: { id, ...selectable() },
-        select: { status: true, updatedAt: true },
+        select: { status: true, updatedAt: true, publicName: true },
       });
       if (!company) throw missing();
       if (
@@ -160,6 +161,14 @@ export class CompanyLifecycleService {
           reason: input.reason,
           createdAt: version,
         },
+      });
+      // The internal lifecycle reason stays with Admin; owners see the change.
+      await notifyOrganizationOwners(tx, id, {
+        type: 'ORGANIZATION_STATUS_CHANGED',
+        params: { company: company.publicName },
+        destination: `/studio/${id}`,
+        entity: { type: 'Organization', id },
+        dedupeKey: `company-lifecycle:${id}:${version.toISOString()}`,
       });
     });
   }

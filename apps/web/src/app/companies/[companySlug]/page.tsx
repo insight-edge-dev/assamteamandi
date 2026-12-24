@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SaveButton } from '../../../components/save-button';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowRight, MapPin, SealCheck } from '@phosphor-icons/react/ssr';
@@ -358,6 +359,11 @@ export default async function CompanyProfile({ params }: Props) {
           </section>
         </div>
         <div className={p.aside}>
+          <SaveButton
+            company={company.slug}
+            name={company.publicName}
+            variant="detail"
+          />
           <ContactOptions demo={company.isDemo} companySlug={company.slug} />
         </div>
       </div>

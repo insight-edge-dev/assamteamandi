@@ -54,12 +54,74 @@ export function resumableIntent(context: AccountContext): string | undefined {
     : undefined;
 }
 
+/*
+ * A guest's Save (S82) waits in this tab until sign-in completes. Slugs and
+ * the return path are re-validated when read, and the path is limited to
+ * Marketplace detail pages, so the stored value cannot redirect elsewhere.
+ */
+export type SaveTarget = { company: string; tea?: string };
+const pendingSaveKey = 'atm.pending.save';
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const returnPattern =
+  /^\/(?:companies|teas)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){0,3}$/;
+
+export function rememberPendingSave(target: SaveTarget, path: string) {
+  try {
+    window.sessionStorage.setItem(
+      pendingSaveKey,
+      JSON.stringify({ ...target, path }),
+    );
+  } catch {
+    /* Storage unavailable: the guest saves again after signing in. */
+  }
+}
+
+async function completePendingSave(): Promise<string | null> {
+  let stored: unknown = null;
+  try {
+    stored = JSON.parse(
+      window.sessionStorage.getItem(pendingSaveKey) ?? 'null',
+    );
+    window.sessionStorage.removeItem(pendingSaveKey);
+  } catch {
+    return null;
+  }
+  const value = stored as { company?: unknown; tea?: unknown; path?: unknown };
+  if (
+    !value ||
+    typeof value.company !== 'string' ||
+    !slugPattern.test(value.company) ||
+    (value.tea !== undefined &&
+      (typeof value.tea !== 'string' || !slugPattern.test(value.tea)))
+  )
+    return null;
+  try {
+    await accountRequest(
+      value.tea
+        ? `/me/saved/teas/${value.company}/${value.tea}`
+        : `/me/saved/suppliers/${value.company}`,
+      'PUT',
+      {},
+    );
+  } catch {
+    return null;
+  }
+  return typeof value.path === 'string' && returnPattern.test(value.path)
+    ? value.path
+    : value.tea
+      ? '/account/saved-teas'
+      : '/account/saved-suppliers';
+}
+
 export async function restoredAccountPage(me: Me): Promise<string> {
   const next = nextAccountPage(me);
   if (me.nextStep !== 'ready') return next;
   const context = await accountRequest<AccountContext>('/auth/context');
   const intent = resumableIntent(context);
-  return intent ? `/contact/continue/${intent}` : next;
+  // A waiting contact selection comes first; a pending save still completes.
+  const saved = await completePendingSave();
+  if (intent) return `/contact/continue/${intent}`;
+  return saved ?? next;
 }
 type Csrf = components['schemas']['CsrfDto'];
 
@@ -189,6 +251,23 @@ export function accountMessage(code: string, status = 0): string {
     MEDIA_CONFLICT: 'The media changed. Reload and try again.',
     MEDIA_SCAN_UNAVAILABLE:
       'Document scanning is not configured for this environment.',
+    // S82 buyer account.
+    PASSWORD_UNCHANGED:
+      'Choose a new password that differs from the current one.',
+    PHONE_UNCHANGED: 'This is already your phone number.',
+    CURRENT_SESSION: 'Use Sign out to end the session you are using.',
+    SESSION_NOT_FOUND: 'This session has already ended.',
+    NOTIFICATION_NOT_FOUND: 'This notice is no longer available.',
+    SAVE_TARGET_UNAVAILABLE: 'This listing is not available to save.',
+    DELETION_CONFIRMATION_REQUIRED:
+      'Type DELETE MY ACCOUNT exactly to confirm.',
+    ACCOUNT_HAS_ORGANIZATION:
+      'This account belongs to a business in Manufacturer Studio. Contact platform support to transfer or close the business first.',
+    ACCOUNT_HAS_ADMIN_ACCESS:
+      'Administrator access must be revoked before this account can be deleted.',
+    CONTACT_CHANNEL_NOT_APPROVED:
+      'Only an approved contact channel can be switched on or off.',
+    CONTACT_CONFLICT: 'The contact setting changed. Reload and try again.',
   };
   const byStatus = statusCode(status);
   return (

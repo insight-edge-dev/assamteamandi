@@ -24,60 +24,67 @@ enum ProfessionalPurpose {
 }
 
 model AppUser {
-  id                  String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  issuer              String                   @db.VarChar(300)
-  providerSubject     String                   @db.Uuid
-  fullName            String                   @db.VarChar(120)
-  emailNormalized     String                   @unique @db.VarChar(254)
-  phoneE164           String                   @db.VarChar(16)
-  emailVerifiedAt     DateTime                 @db.Timestamptz(3)
-  phoneVerifiedAt     DateTime                 @db.Timestamptz(3)
-  status              AccountStatus            @default(ACTIVE)
-  createdAt           DateTime                 @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime                 @updatedAt @db.Timestamptz(3)
-  professionalProfile ProfessionalProfile?
-  contactEvents       CTAEvent[]
-  memberships         OrganizationMembership[]
-  createdRevisions    OrganizationRevision[]   @relation("RevisionCreator")
-  reviewedRevisions   OrganizationRevision[]   @relation("RevisionReviewer")
-  uploadedEvidence    BusinessEvidenceAsset[]  @relation("EvidenceUploader")
-  submittedVerifications BusinessVerification[] @relation("VerificationSubmitter")
-  reviewedVerifications BusinessVerification[] @relation("VerificationReviewer")
-  revokedVerifications BusinessVerification[] @relation("VerificationRevoker")
-  uploadedMedia       MediaAsset[]             @relation("MediaUploader")
-  reviewedMedia       MediaReview[]
-  submittedProductReviews ProductReview[] @relation("ProductReviewSubmitter")
-  reviewedProducts        ProductReview[] @relation("ProductReviewReviewer")
-  submittedRateReviews    RateReview[]    @relation("RateReviewSubmitter")
-  reviewedRates           RateReview[]    @relation("RateReviewReviewer")
-  rateTakedowns           WholesaleRateTakedown[] @relation("RateTakedownActor")
-  authoredKnowledge       KnowledgeRevision[] @relation("KnowledgeAuthor")
-  submittedKnowledge      KnowledgeRevision[] @relation("KnowledgeSubmitter")
-  reviewedKnowledge       KnowledgeRevision[] @relation("KnowledgeReviewer")
-  archivedKnowledge       KnowledgeArticle[]  @relation("KnowledgeArchiver")
-  companyLifecycleEvents  CompanyLifecycleEvent[]
-  contactProposals    ContactChannelProposal[] @relation("ContactProposalCreator")
+  id                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  issuer                   String                   @db.VarChar(300)
+  providerSubject          String                   @db.Uuid
+  fullName                 String                   @db.VarChar(120)
+  emailNormalized          String                   @unique @db.VarChar(254)
+  phoneE164                String                   @db.VarChar(16)
+  emailVerifiedAt          DateTime                 @db.Timestamptz(3)
+  phoneVerifiedAt          DateTime                 @db.Timestamptz(3)
+  status                   AccountStatus            @default(ACTIVE)
+  createdAt                DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                 @updatedAt @db.Timestamptz(3)
+  professionalProfile      ProfessionalProfile?
+  contactEvents            CTAEvent[]
+  memberships              OrganizationMembership[]
+  createdRevisions         OrganizationRevision[]   @relation("RevisionCreator")
+  reviewedRevisions        OrganizationRevision[]   @relation("RevisionReviewer")
+  uploadedEvidence         BusinessEvidenceAsset[]  @relation("EvidenceUploader")
+  submittedVerifications   BusinessVerification[]   @relation("VerificationSubmitter")
+  reviewedVerifications    BusinessVerification[]   @relation("VerificationReviewer")
+  revokedVerifications     BusinessVerification[]   @relation("VerificationRevoker")
+  uploadedMedia            MediaAsset[]             @relation("MediaUploader")
+  reviewedMedia            MediaReview[]
+  submittedProductReviews  ProductReview[]          @relation("ProductReviewSubmitter")
+  reviewedProducts         ProductReview[]          @relation("ProductReviewReviewer")
+  submittedRateReviews     RateReview[]             @relation("RateReviewSubmitter")
+  reviewedRates            RateReview[]             @relation("RateReviewReviewer")
+  rateTakedowns            WholesaleRateTakedown[]  @relation("RateTakedownActor")
+  authoredKnowledge        KnowledgeRevision[]      @relation("KnowledgeAuthor")
+  submittedKnowledge       KnowledgeRevision[]      @relation("KnowledgeSubmitter")
+  reviewedKnowledge        KnowledgeRevision[]      @relation("KnowledgeReviewer")
+  archivedKnowledge        KnowledgeArticle[]       @relation("KnowledgeArchiver")
+  companyLifecycleEvents   CompanyLifecycleEvent[]
+  contactProposals         ContactChannelProposal[] @relation("ContactProposalCreator")
   reviewedContactProposals ContactChannelProposal[] @relation("ContactProposalReviewer")
-  adminAccess         AdminAccess?
-  adminGrantEvents    AdminGrantEvent[]
-  selfHostedIdentity  SelfHostedUser?
-  createdReferenceRates ReferenceRate[] @relation("ReferenceRateCreator")
-  updatedReferenceRates ReferenceRate[] @relation("ReferenceRateUpdater")
-  referenceRateEvents   ReferenceRateEvent[]
-  referenceRateImports  ReferenceRateImport[]
+  adminAccess              AdminAccess?
+  adminGrantEvents         AdminGrantEvent[]
+  selfHostedIdentity       SelfHostedUser?
+  createdReferenceRates    ReferenceRate[]          @relation("ReferenceRateCreator")
+  updatedReferenceRates    ReferenceRate[]          @relation("ReferenceRateUpdater")
+  referenceRateEvents      ReferenceRateEvent[]
+  referenceRateImports     ReferenceRateImport[]
+  notifications            Notification[]
+  notificationPreference   NotificationPreference?
+  securityEvents           AccountSecurityEvent[]
+  savedSuppliers           SavedSupplier[]
+  savedTeaProducts         SavedTeaProduct[]
+  deletionRequest          AccountDeletionRequest?
+  contactChannelEvents     ContactChannelEvent[]
 
   @@unique([issuer, providerSubject])
   @@unique([issuer, phoneE164])
 }
 
 model SelfHostedUser {
-  id           String    @id
-  name         String
-  email        String    @unique
+  id            String   @id
+  name          String
+  email         String   @unique
   emailVerified Boolean  @default(false)
-  image        String?
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   phoneE164       String?   @unique @db.VarChar(16)
   phoneVerifiedAt DateTime? @db.Timestamptz(3)
@@ -90,11 +97,11 @@ model SelfHostedUser {
 }
 
 model SelfHostedSession {
-  id        String   @id
-  token     String   @unique
-  expiresAt DateTime @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  id        String         @id
+  token     String         @unique
+  expiresAt DateTime       @db.Timestamptz(3)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
   ipAddress String?
   userAgent String?
   userId    String
@@ -105,7 +112,7 @@ model SelfHostedSession {
 }
 
 model SelfHostedAccount {
-  id                    String    @id
+  id                    String         @id
   accountId             String
   providerId            String
   userId                String
@@ -113,12 +120,12 @@ model SelfHostedAccount {
   accessToken           String?
   refreshToken          String?
   idToken               String?
-  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
-  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  accessTokenExpiresAt  DateTime?      @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime?      @db.Timestamptz(3)
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(3)
 
   @@unique([providerId, accountId])
   @@index([userId])
@@ -136,19 +143,19 @@ model SelfHostedVerification {
 }
 
 model SelfHostedPhoneChallenge {
-  userId    String   @id
+  userId    String         @id
   user      SelfHostedUser @relation(fields: [userId], references: [id], onDelete: Cascade)
   nonce     String
-  digest    String?  @db.VarChar(64)
+  digest    String?        @db.VarChar(64)
   attempts  Int
-  expiresAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime       @db.Timestamptz(3)
 }
 
 model SelfHostedPhoneQuota {
-  bucket        String   @id @db.VarChar(64)
-  windowStart   DateTime @db.Timestamptz(3)
-  sentAt        DateTime @db.Timestamptz(3)
-  sends         Int
+  bucket      String   @id @db.VarChar(64)
+  windowStart DateTime @db.Timestamptz(3)
+  sentAt      DateTime @db.Timestamptz(3)
+  sends       Int
 
   @@index([sentAt])
 }
@@ -166,24 +173,24 @@ model AuthAttemptQuota {
 
 // Granted only through a trusted operator action; never inferred from signup or organization membership.
 model AdminAccess {
-  userId      String   @id @db.Uuid
-  user        AppUser  @relation(fields: [userId], references: [id], onDelete: Restrict)
-  grantedAt   DateTime @default(now()) @db.Timestamptz(3)
-  grantedBy   String   @db.VarChar(120)
-  reason      String   @db.VarChar(500)
-  revokedAt   DateTime? @db.Timestamptz(3)
+  userId    String    @id @db.Uuid
+  user      AppUser   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  grantedAt DateTime  @default(now()) @db.Timestamptz(3)
+  grantedBy String    @db.VarChar(120)
+  reason    String    @db.VarChar(500)
+  revokedAt DateTime? @db.Timestamptz(3)
 }
 
 model AdminGrantEvent {
-  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  targetId         String   @db.Uuid
-  target           AppUser  @relation(fields: [targetId], references: [id], onDelete: Restrict)
-  action           String   @db.VarChar(16)
-  operator         String   @db.VarChar(120)
-  databaseActor    String   @db.VarChar(120)
-  reason           String   @db.VarChar(500)
-  occurredAt       DateTime @db.Timestamptz(3)
-  previousGrant    Json
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  targetId      String   @db.Uuid
+  target        AppUser  @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  action        String   @db.VarChar(16)
+  operator      String   @db.VarChar(120)
+  databaseActor String   @db.VarChar(120)
+  reason        String   @db.VarChar(500)
+  occurredAt    DateTime @db.Timestamptz(3)
+  previousGrant Json
 
   @@index([targetId, occurredAt, id])
 }
@@ -250,15 +257,16 @@ enum ContactKind {
 }
 
 model ContactChannel {
-  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId       String            @db.Uuid
-  organization         Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String                @db.Uuid
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   kind                 ContactKind
   encryptedDestination String
-  isActive             Boolean           @default(false)
-  status               PublicationStatus @default(DRAFT)
-  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+  isActive             Boolean               @default(false)
+  status               PublicationStatus     @default(DRAFT)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
   intents              ContactIntent[]
+  events               ContactChannelEvent[]
 
   @@unique([organizationId, kind])
   @@unique([id, organizationId])
@@ -408,12 +416,12 @@ model ProcessingMethod {
 }
 
 model Grade {
-  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug      String       @unique @db.VarChar(80)
-  name      String       @db.VarChar(120)
-  isActive  Boolean      @default(true)
-  sortOrder Int          @default(0)
-  products  TeaProduct[]
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug           String          @unique @db.VarChar(80)
+  name           String          @db.VarChar(120)
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  products       TeaProduct[]
   wholesaleRates WholesaleRate[]
 }
 
@@ -464,6 +472,8 @@ model Organization {
   slugs                 OrganizationSlug[]
   contactChannels       ContactChannel[]
   contactIntents        ContactIntent[]
+  savedBy               SavedSupplier[]
+  contactChannelEvents  ContactChannelEvent[]
   memberships           OrganizationMembership[]
   revisions             OrganizationRevision[]
   evidenceAssets        BusinessEvidenceAsset[]
@@ -477,15 +487,15 @@ model Organization {
 }
 
 model CompanyLifecycleEvent {
-  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String            @db.Uuid
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  actorId        String            @db.Uuid
-  actor          AppUser           @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  previousStatus PublicationStatus
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String            @db.Uuid
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actorId         String            @db.Uuid
+  actor           AppUser           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  previousStatus  PublicationStatus
   resultingStatus PublicationStatus
-  reason         String            @db.VarChar(2000)
-  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  reason          String            @db.VarChar(2000)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
 
   @@index([organizationId, createdAt, id])
 }
@@ -548,20 +558,20 @@ model OrganizationRevision {
 
 // Only opaque private storage keys are recorded here. Evidence bytes are never public media.
 model BusinessEvidenceAsset {
-  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String               @db.Uuid
-  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  kind             BusinessEvidenceKind
-  storageKey       String               @unique @db.VarChar(400)
-  originalFileName String               @db.VarChar(180)
-  mimeType         String               @db.VarChar(80)
-  byteSize         Int
-  sha256           String               @db.Char(64)
-  scanStatus       EvidenceScanStatus   @default(PENDING)
-  createdByUserId  String               @db.Uuid
-  createdBy        AppUser              @relation("EvidenceUploader", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
-  evidenceLinks    RevisionEvidence[]
+  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                 @db.Uuid
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  kind              BusinessEvidenceKind
+  storageKey        String                 @unique @db.VarChar(400)
+  originalFileName  String                 @db.VarChar(180)
+  mimeType          String                 @db.VarChar(80)
+  byteSize          Int
+  sha256            String                 @db.Char(64)
+  scanStatus        EvidenceScanStatus     @default(PENDING)
+  createdByUserId   String                 @db.Uuid
+  createdBy         AppUser                @relation("EvidenceUploader", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
+  evidenceLinks     RevisionEvidence[]
   verificationLinks VerificationEvidence[]
 
   @@unique([id, organizationId])
@@ -581,24 +591,24 @@ model RevisionEvidence {
 }
 
 model BusinessVerification {
-  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String                 @db.Uuid
-  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  version        Int
-  status         ReviewStatus           @default(IN_REVIEW)
-  submittedAt    DateTime               @default(now()) @db.Timestamptz(3)
-  submittedById  String                 @db.Uuid
-  submittedBy    AppUser                @relation("VerificationSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
-  reviewedAt     DateTime?              @db.Timestamptz(3)
-  reviewerId     String?                @db.Uuid
-  reviewer       AppUser?               @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
-  reason         String?                @db.VarChar(2000)
-  expiresAt      DateTime?              @db.Timestamptz(3)
-  revokedAt      DateTime?              @db.Timestamptz(3)
-  revokedById    String?                @db.Uuid
-  revokedBy      AppUser?               @relation("VerificationRevoker", fields: [revokedById], references: [id], onDelete: Restrict)
-  revocationReason String?              @db.VarChar(2000)
-  evidence       VerificationEvidence[]
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                 @db.Uuid
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  version          Int
+  status           ReviewStatus           @default(IN_REVIEW)
+  submittedAt      DateTime               @default(now()) @db.Timestamptz(3)
+  submittedById    String                 @db.Uuid
+  submittedBy      AppUser                @relation("VerificationSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedAt       DateTime?              @db.Timestamptz(3)
+  reviewerId       String?                @db.Uuid
+  reviewer         AppUser?               @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reason           String?                @db.VarChar(2000)
+  expiresAt        DateTime?              @db.Timestamptz(3)
+  revokedAt        DateTime?              @db.Timestamptz(3)
+  revokedById      String?                @db.Uuid
+  revokedBy        AppUser?               @relation("VerificationRevoker", fields: [revokedById], references: [id], onDelete: Restrict)
+  revocationReason String?                @db.VarChar(2000)
+  evidence         VerificationEvidence[]
 
   @@unique([organizationId, version])
   @@unique([id, organizationId])
@@ -702,6 +712,7 @@ model TeaProduct {
   contactIntents     ContactIntent[]
   reviews            ProductReview[]
   wholesaleRates     WholesaleRate[]
+  savedBy            SavedTeaProduct[]
 
   @@unique([organizationId, slug])
   @@unique([id, organizationId])
@@ -724,29 +735,29 @@ enum WholesaleRateUnit {
 }
 
 model WholesaleRate {
-  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String              @db.Uuid
-  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  productId        String?             @db.Uuid
-  product          TeaProduct?         @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  teaTypeId        String              @db.Uuid
-  teaType          TeaType             @relation(fields: [teaTypeId], references: [id], onDelete: Restrict)
-  gradeId          String?             @db.Uuid
-  grade            Grade?              @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  sku              String?             @db.VarChar(80)
-  priceInrPerKg    Decimal?            @db.Decimal(14, 4)
-  minimumQuantity  Decimal             @db.Decimal(14, 3)
-  minimumUnit      WholesaleRateUnit
-  notes            String?             @db.VarChar(1000)
-  validFrom        DateTime            @db.Date
-  validUntil       DateTime            @db.Date
-  lastConfirmedAt  DateTime?           @db.Timestamptz(3)
-  status           WholesaleRateStatus @default(DRAFT)
-  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
-  contactIntents   ContactIntent[]
-  reviews          RateReview[]
-  takedowns        WholesaleRateTakedown[]
+  id              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String                  @db.Uuid
+  organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  productId       String?                 @db.Uuid
+  product         TeaProduct?             @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  teaTypeId       String                  @db.Uuid
+  teaType         TeaType                 @relation(fields: [teaTypeId], references: [id], onDelete: Restrict)
+  gradeId         String?                 @db.Uuid
+  grade           Grade?                  @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  sku             String?                 @db.VarChar(80)
+  priceInrPerKg   Decimal?                @db.Decimal(14, 4)
+  minimumQuantity Decimal                 @db.Decimal(14, 3)
+  minimumUnit     WholesaleRateUnit
+  notes           String?                 @db.VarChar(1000)
+  validFrom       DateTime                @db.Date
+  validUntil      DateTime                @db.Date
+  lastConfirmedAt DateTime?               @db.Timestamptz(3)
+  status          WholesaleRateStatus     @default(DRAFT)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(3)
+  contactIntents  ContactIntent[]
+  reviews         RateReview[]
+  takedowns       WholesaleRateTakedown[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt, id])
@@ -770,23 +781,23 @@ model WholesaleRateTakedown {
 }
 
 model RateReview {
-  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String        @db.Uuid
-  rateId           String        @db.Uuid
-  rate             WholesaleRate @relation(fields: [rateId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  version          Int
-  status           ReviewStatus
-  rateUpdatedAt    DateTime      @db.Timestamptz(3)
-  previous         Json?
-  proposed         Json
-  productTitle     String?       @db.VarChar(180)
-  submittedById    String        @db.Uuid
-  submittedBy      AppUser       @relation("RateReviewSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
-  submittedAt      DateTime?     @db.Timestamptz(3)
-  reviewerId       String?       @db.Uuid
-  reviewer         AppUser?      @relation("RateReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
-  reviewedAt       DateTime?     @db.Timestamptz(3)
-  reason           String?       @db.VarChar(2000)
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @db.Uuid
+  rateId         String        @db.Uuid
+  rate           WholesaleRate @relation(fields: [rateId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  version        Int
+  status         ReviewStatus
+  rateUpdatedAt  DateTime      @db.Timestamptz(3)
+  previous       Json?
+  proposed       Json
+  productTitle   String?       @db.VarChar(180)
+  submittedById  String        @db.Uuid
+  submittedBy    AppUser       @relation("RateReviewSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  submittedAt    DateTime?     @db.Timestamptz(3)
+  reviewerId     String?       @db.Uuid
+  reviewer       AppUser?      @relation("RateReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewedAt     DateTime?     @db.Timestamptz(3)
+  reason         String?       @db.VarChar(2000)
 
   @@unique([rateId, version])
   @@index([status, submittedAt, id])
@@ -891,20 +902,20 @@ model KnowledgeTag {
 }
 
 model KnowledgeArticle {
-  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug             String             @unique @db.VarChar(150)
-  lockVersion      Int                @default(1)
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String              @unique @db.VarChar(150)
+  lockVersion      Int                 @default(1)
   currentVersion   Int?
-  current          KnowledgeRevision? @relation("KnowledgeCurrent", fields: [id, currentVersion], references: [articleId, version], onDelete: Restrict)
+  current          KnowledgeRevision?  @relation("KnowledgeCurrent", fields: [id, currentVersion], references: [articleId, version], onDelete: Restrict)
   publishedVersion Int?
-  published        KnowledgeRevision? @relation("KnowledgePublication", fields: [id, publishedVersion], references: [articleId, version], onDelete: Restrict)
-  publishedAt      DateTime?          @db.Timestamptz(3)
-  lastReviewedAt   DateTime?          @db.Timestamptz(3)
-  archivedAt       DateTime?          @db.Timestamptz(3)
-  archivedById     String?            @db.Uuid
-  archivedBy       AppUser?           @relation("KnowledgeArchiver", fields: [archivedById], references: [id], onDelete: Restrict)
-  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  published        KnowledgeRevision?  @relation("KnowledgePublication", fields: [id, publishedVersion], references: [articleId, version], onDelete: Restrict)
+  publishedAt      DateTime?           @db.Timestamptz(3)
+  lastReviewedAt   DateTime?           @db.Timestamptz(3)
+  archivedAt       DateTime?           @db.Timestamptz(3)
+  archivedById     String?             @db.Uuid
+  archivedBy       AppUser?            @relation("KnowledgeArchiver", fields: [archivedById], references: [id], onDelete: Restrict)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
   revisions        KnowledgeRevision[] @relation("KnowledgeRevisions")
 
   @@unique([id, publishedVersion])
@@ -913,33 +924,33 @@ model KnowledgeArticle {
 }
 
 model KnowledgeRevision {
-  articleId      String                  @db.Uuid
-  article        KnowledgeArticle        @relation("KnowledgeRevisions", fields: [articleId], references: [id], onDelete: Restrict)
+  articleId      String                 @db.Uuid
+  article        KnowledgeArticle       @relation("KnowledgeRevisions", fields: [articleId], references: [id], onDelete: Restrict)
   version        Int
-  publicationOf  KnowledgeArticle?       @relation("KnowledgePublication")
-  currentFor     KnowledgeArticle?       @relation("KnowledgeCurrent")
-  status         ReviewStatus            @default(DRAFT)
-  title          String                  @db.VarChar(180)
-  summary        String                  @db.VarChar(500)
+  publicationOf  KnowledgeArticle?      @relation("KnowledgePublication")
+  currentFor     KnowledgeArticle?      @relation("KnowledgeCurrent")
+  status         ReviewStatus           @default(DRAFT)
+  title          String                 @db.VarChar(180)
+  summary        String                 @db.VarChar(500)
   blocks         Json
   sources        Json
-  categoryId     String                  @db.Uuid
-  category       KnowledgeCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryId     String                 @db.Uuid
+  category       KnowledgeCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   tags           KnowledgeRevisionTag[]
-  coverId        String?                 @db.Uuid
-  cover          MediaAsset?             @relation(fields: [coverId], references: [id], onDelete: Restrict)
-  authorId       String                  @db.Uuid
-  author         AppUser                 @relation("KnowledgeAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  contributorIds String[]                @db.Uuid
-  submittedById  String?                 @db.Uuid
-  submittedBy    AppUser?                @relation("KnowledgeSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
-  submittedAt    DateTime?               @db.Timestamptz(3)
-  reviewerId     String?                 @db.Uuid
-  reviewer       AppUser?                @relation("KnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
-  reviewedAt     DateTime?               @db.Timestamptz(3)
-  reason         String?                 @db.VarChar(2000)
-  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime                @updatedAt @db.Timestamptz(3)
+  coverId        String?                @db.Uuid
+  cover          MediaAsset?            @relation(fields: [coverId], references: [id], onDelete: Restrict)
+  authorId       String                 @db.Uuid
+  author         AppUser                @relation("KnowledgeAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  contributorIds String[]               @db.Uuid
+  submittedById  String?                @db.Uuid
+  submittedBy    AppUser?               @relation("KnowledgeSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  submittedAt    DateTime?              @db.Timestamptz(3)
+  reviewerId     String?                @db.Uuid
+  reviewer       AppUser?               @relation("KnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewedAt     DateTime?              @db.Timestamptz(3)
+  reason         String?                @db.VarChar(2000)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(3)
 
   @@id([articleId, version])
   @@index([categoryId])
@@ -957,19 +968,19 @@ model KnowledgeRevisionTag {
 }
 
 model MediaReview {
-  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String            @db.Uuid
-  assetId          String            @db.Uuid
-  asset            MediaAsset        @relation(fields: [assetId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  action           MediaReviewAction
-  status           ReviewStatus      @default(IN_REVIEW)
-  assetUpdatedAt   DateTime          @db.Timestamptz(3)
-  submittedAt      DateTime          @default(now()) @db.Timestamptz(3)
-  reviewedAt       DateTime?         @db.Timestamptz(3)
-  reviewerId       String?           @db.Uuid
-  reviewer         AppUser?          @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
-  reason           String?           @db.VarChar(2000)
-  scanAccepted     Boolean           @default(false)
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @db.Uuid
+  assetId        String            @db.Uuid
+  asset          MediaAsset        @relation(fields: [assetId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  action         MediaReviewAction
+  status         ReviewStatus      @default(IN_REVIEW)
+  assetUpdatedAt DateTime          @db.Timestamptz(3)
+  submittedAt    DateTime          @default(now()) @db.Timestamptz(3)
+  reviewedAt     DateTime?         @db.Timestamptz(3)
+  reviewerId     String?           @db.Uuid
+  reviewer       AppUser?          @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  reason         String?           @db.VarChar(2000)
+  scanAccepted   Boolean           @default(false)
 
   @@index([status, submittedAt])
   @@index([assetId, organizationId])
@@ -1078,4 +1089,140 @@ model ReferenceRateImport {
   skippedCount Int
   createdAt    DateTime        @default(now()) @db.Timestamptz(3)
   rates        ReferenceRate[]
+}
+
+// S82: buyer accounts, security and notifications.
+
+enum NotificationType {
+  ACCOUNT_VERIFIED
+  PASSWORD_CHANGED
+  PHONE_CHANGED
+  SESSIONS_REVOKED
+  ACCOUNT_DELETION_REQUESTED
+  SUBMISSION_RECEIVED
+  PUBLICATION_APPROVED
+  PUBLICATION_REJECTED
+  CORRECTION_REQUESTED
+  BUSINESS_VERIFICATION_UPDATED
+  SUPPLIER_QUOTE_UNPUBLISHED
+  ORGANIZATION_STATUS_CHANGED
+}
+
+enum NotificationCategory {
+  SECURITY
+  ACCOUNT
+  PRODUCT_UPDATES
+  EDUCATIONAL
+}
+
+// In-app notice for one account. Text is rendered from fixed templates on the
+// server (never supplied HTML); the destination is an internal path checked
+// against an allow-list.
+model Notification {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String               @db.Uuid
+  recipient   AppUser              @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  category    NotificationCategory
+  title       String               @db.VarChar(140)
+  message     String               @db.VarChar(600)
+  destination String?              @db.VarChar(300)
+  entityType  String?              @db.VarChar(40)
+  entityId    String?              @db.Uuid
+  dedupeKey   String?              @db.VarChar(200)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  readAt      DateTime?            @db.Timestamptz(3)
+
+  @@unique([recipientId, dedupeKey])
+  @@index([recipientId, createdAt, id])
+  @@index([recipientId, readAt])
+}
+
+// Optional categories only; security and account notices cannot be turned off.
+model NotificationPreference {
+  userId             String   @id @db.Uuid
+  user               AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productUpdates     Boolean  @default(false)
+  educationalUpdates Boolean  @default(false)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum AccountSecurityEventType {
+  PASSWORD_CHANGED
+  PHONE_CHANGED
+  SESSION_REVOKED
+  OTHER_SESSIONS_REVOKED
+  DELETION_REQUESTED
+  EMAIL_VERIFIED_ELSEWHERE
+}
+
+// Append-only record of security changes. No IP address, device or password data.
+model AccountSecurityEvent {
+  id        String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String                   @db.Uuid
+  user      AppUser                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  type      AccountSecurityEventType
+  createdAt DateTime                 @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt, id])
+}
+
+// Discovery bookmarks, not a cart: no quantity, price or order state.
+model SavedSupplier {
+  userId         String       @db.Uuid
+  user           AppUser      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, organizationId])
+  @@index([userId, createdAt])
+}
+
+model SavedTeaProduct {
+  userId    String     @db.Uuid
+  user      AppUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String     @db.Uuid
+  product   TeaProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, productId])
+  @@index([userId, createdAt])
+}
+
+enum AccountDeletionStatus {
+  REQUESTED
+  COMPLETED
+  CANCELLED
+}
+
+// A tracked request. Final erasure of personal data waits for the owner's
+// retention decision; access ends when the request is recorded.
+model AccountDeletionRequest {
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String                @unique @db.Uuid
+  user        AppUser               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status      AccountDeletionStatus @default(REQUESTED)
+  requestedAt DateTime              @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?             @db.Timestamptz(3)
+}
+
+enum ContactChannelAction {
+  DISABLED
+  ENABLED
+}
+
+// Owner switches an approved channel off or on; the destination is unchanged.
+model ContactChannelEvent {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelId      String               @db.Uuid
+  channel        ContactChannel       @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  organizationId String               @db.Uuid
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actorId        String               @db.Uuid
+  actor          AppUser              @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action         ContactChannelAction
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt, id])
 }

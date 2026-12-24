@@ -565,6 +565,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/studio/organizations/{id}/contacts/{kind}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StudioController_contactAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/studio/organizations/{id}/classifications": {
         parameters: {
             query?: never;
@@ -1589,6 +1605,311 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/saved/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_savedState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/saved/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_savedSuppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/saved/suppliers/{company}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AccountController_saveSupplier"];
+        post?: never;
+        delete: operations["AccountController_unsaveSupplier"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/saved/teas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_savedTeas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/saved/teas/{company}/{tea}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AccountController_saveTea"];
+        post?: never;
+        delete: operations["AccountController_unsaveTea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/contact-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Contact clicks made by this account. A click is not a message, enquiry or sale; destinations are never returned. */
+        get: operations["AccountController_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_notificationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_readAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_preferences"];
+        put: operations["AccountController_savePreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_securityOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/phone/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_requestPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_verifyPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_revokeOthers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/sessions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_deletionStatus"];
+        put?: never;
+        post: operations["AccountController_requestDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -1598,6 +1919,23 @@ export interface paths {
         };
         /** API liveness; does not assert database readiness */
         get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness: database and email transport (503 when not ready) */
+        get: operations["getReadiness"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1947,6 +2285,11 @@ export interface components {
         ActionResultDto: {
             ok: boolean;
             message: string;
+            /**
+             * @description Set when the client must route the user elsewhere, for example after an email link confirmed outside the registering browser.
+             * @enum {string}
+             */
+            nextStep?: "reset-password";
         };
         LoginDto: {
             /** Format: email */
@@ -2168,6 +2511,10 @@ export interface components {
         };
         StudioContactInputDto: {
             destination: string;
+        };
+        StudioContactAvailabilityDto: {
+            /** @description true shows the approved channel; false hides it. */
+            enabled: boolean;
         };
         StudioClassificationsDto: {
             roleIds: string[];
@@ -3209,6 +3556,214 @@ export interface components {
             /** @description Drafts skipped because they already expired */
             skippedExpired: number;
         };
+        SavedSupplierDto: {
+            slug: string;
+            name: string;
+            demo: boolean;
+            location: string | null;
+            verified: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        OverviewSuppliersDto: {
+            total: number;
+            items: components["schemas"]["SavedSupplierDto"][];
+        };
+        SavedTeaDto: {
+            slug: string;
+            title: string;
+            teaType: string;
+            grade: string | null;
+            companySlug: string;
+            companyName: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        OverviewTeasDto: {
+            total: number;
+            items: components["schemas"]["SavedTeaDto"][];
+        };
+        ActivitySupplierDto: {
+            slug: string;
+            name: string;
+        };
+        ActivityTeaDto: {
+            slug: string;
+            title: string;
+        };
+        ContactActivityDto: {
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            channel: "WHATSAPP" | "PHONE" | "EMAIL" | "WEBSITE";
+            /** @description Opened from a wholesale quote. */
+            fromRate: boolean;
+            /** @description Null when the supplier is no longer public. */
+            supplier: components["schemas"]["ActivitySupplierDto"] | null;
+            tea: components["schemas"]["ActivityTeaDto"] | null;
+            teaUnavailable: boolean;
+        };
+        OverviewActivityDto: {
+            total: number;
+            items: components["schemas"]["ContactActivityDto"][];
+        };
+        OverviewNotificationDto: {
+            id: string;
+            type: string;
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
+        OverviewNotificationsDto: {
+            unread: number;
+            items: components["schemas"]["OverviewNotificationDto"][];
+        };
+        AccountOverviewDto: {
+            savedSuppliers: components["schemas"]["OverviewSuppliersDto"];
+            savedTeas: components["schemas"]["OverviewTeasDto"];
+            contactActivity: components["schemas"]["OverviewActivityDto"];
+            notifications: components["schemas"]["OverviewNotificationsDto"];
+        };
+        SavedStateTeaDto: {
+            company: string;
+            tea: string;
+        };
+        SavedStateDto: {
+            suppliers: string[];
+            teas: components["schemas"]["SavedStateTeaDto"][];
+        };
+        SavedSupplierPageDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            /** @description Saved suppliers that are no longer public (count only). */
+            unavailable: number;
+            items: components["schemas"]["SavedSupplierDto"][];
+        };
+        SavedFlagDto: {
+            saved: boolean;
+        };
+        SavedTeaPageDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            unavailable: number;
+            items: components["schemas"]["SavedTeaDto"][];
+        };
+        ContactActivityPageDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            /**
+             * @description Purpose stated on the account before the first contact (not per click).
+             * @enum {string|null}
+             */
+            purpose: "SOURCING" | "TRADING" | "EXPORTING" | "RESEARCH" | "OTHER" | null;
+            items: components["schemas"]["ContactActivityDto"][];
+        };
+        NotificationDto: {
+            id: string;
+            type: string;
+            /** @enum {string} */
+            category: "SECURITY" | "ACCOUNT" | "PRODUCT_UPDATES" | "EDUCATIONAL";
+            title: string;
+            message: string;
+            /** @description Internal path within the platform, never an external URL. */
+            destination: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
+        NotificationPageDto: {
+            page: number;
+            limit: number;
+            total: number;
+            pages: number;
+            unread: number;
+            items: components["schemas"]["NotificationDto"][];
+        };
+        UnreadCountDto: {
+            unread: number;
+        };
+        NotificationPreferencesDto: {
+            /**
+             * @description Security notices cannot be turned off.
+             * @enum {boolean}
+             */
+            security: true;
+            /** @enum {boolean} */
+            account: true;
+            productUpdates: boolean;
+            educationalUpdates: boolean;
+        };
+        NotificationPreferencesInputDto: {
+            productUpdates: boolean;
+            educationalUpdates: boolean;
+        };
+        SessionDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "browser" | "app";
+            current: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Last request in this browser; not recorded for apps.
+             */
+            lastActiveAt: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SecurityEventDto: {
+            type: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SecurityOverviewDto: {
+            emailVerified: boolean;
+            phoneVerified: boolean;
+            passwordSet: boolean;
+            /**
+             * @description Email address changes are not available yet (docs/96).
+             * @enum {string}
+             */
+            emailChange: "unavailable";
+            sessions: components["schemas"]["SessionDto"][];
+            events: components["schemas"]["SecurityEventDto"][];
+        };
+        ChangePasswordDto: {
+            currentPassword: string;
+            newPassword: string;
+            /** @description Sign out every other browser and app session. */
+            signOutOtherSessions: boolean;
+        };
+        PhoneChangeRequestDto: {
+            currentPassword: string;
+            /** @description New phone. Indian mobiles may omit +91; other countries need + and the country code. */
+            phone: string;
+        };
+        PhoneChangeVerifyDto: {
+            phone: string;
+            code: string;
+        };
+        DeletionStatusDto: {
+            eligible: boolean;
+            blockers: ("ORGANIZATION_MEMBERSHIP" | "ADMIN_ACCESS")[];
+            confirmation: string;
+        };
+        DeletionRequestDto: {
+            currentPassword: string;
+            /** @example DELETE MY ACCOUNT */
+            confirmation: string;
+        };
         HealthDto: {
             /**
              * @example ok
@@ -3217,6 +3772,17 @@ export interface components {
             status: "ok";
             /** @enum {string} */
             service: "assam-tea-mandi-api";
+        };
+        ReadinessChecksDto: {
+            /** @enum {string} */
+            database: "ok" | "fail";
+            /** @enum {string} */
+            email: "ok" | "fail" | "not_configured";
+        };
+        ReadinessDto: {
+            /** @enum {string} */
+            status: "ready" | "not_ready";
+            checks: components["schemas"]["ReadinessChecksDto"];
         };
         RegionDto: {
             /** Format: uuid */
@@ -4562,6 +5128,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StudioContactInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioContactDto"];
+                };
+            };
+        };
+    };
+    StudioController_contactAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: "WHATSAPP" | "PHONE" | "EMAIL" | "WEBSITE";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudioContactAvailabilityDto"];
             };
         };
         responses: {
@@ -6260,6 +6852,480 @@ export interface operations {
             };
         };
     };
+    AccountController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOverviewDto"];
+                };
+            };
+        };
+    };
+    AccountController_savedState: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated supplier slugs (max 50). */
+                suppliers?: string;
+                /** @description Comma-separated company/tea slug pairs (max 50). */
+                teas?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedStateDto"];
+                };
+            };
+        };
+    };
+    AccountController_savedSuppliers: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSupplierPageDto"];
+                };
+            };
+        };
+    };
+    AccountController_saveSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFlagDto"];
+                };
+            };
+        };
+    };
+    AccountController_unsaveSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFlagDto"];
+                };
+            };
+        };
+    };
+    AccountController_savedTeas: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedTeaPageDto"];
+                };
+            };
+        };
+    };
+    AccountController_saveTea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFlagDto"];
+                };
+            };
+        };
+    };
+    AccountController_unsaveTea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFlagDto"];
+                };
+            };
+        };
+    };
+    AccountController_activity: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactActivityPageDto"];
+                };
+            };
+        };
+    };
+    AccountController_notificationList: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPageDto"];
+                };
+            };
+        };
+    };
+    AccountController_unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountDto"];
+                };
+            };
+        };
+    };
+    AccountController_readAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountDto"];
+                };
+            };
+        };
+    };
+    AccountController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountDto"];
+                };
+            };
+        };
+    };
+    AccountController_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesDto"];
+                };
+            };
+        };
+    };
+    AccountController_savePreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferencesInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesDto"];
+                };
+            };
+        };
+    };
+    AccountController_securityOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOverviewDto"];
+                };
+            };
+        };
+    };
+    AccountController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_requestPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_verifyPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeVerifyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_revokeOthers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_deletionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionStatusDto"];
+                };
+            };
+        };
+    };
+    AccountController_requestDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletionRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -6275,6 +7341,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthDto"];
+                };
+            };
+        };
+    };
+    getReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessDto"];
                 };
             };
         };

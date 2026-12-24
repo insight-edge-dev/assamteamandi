@@ -45,11 +45,49 @@ const hash = (value: string) =>
 @Injectable()
 export class ContactService {
   constructor(private readonly db: DatabaseService) {}
+  /**
+   * The account signed in to this browser session, also on public routes
+   * where the guard does not resolve a principal. Recorded when this session
+   * binds selections at sign-in (bindAuthenticated); sign-out destroys the
+   * session and a restart keeps only the proof. Null for a guest session.
+   */
+  private browserSubject(req: AuthRequest) {
+    return req.principal?.user.id ?? req.session?.flow?.subject ?? null;
+  }
+  /**
+   * This browser's open contact selections, oldest first (max 10), read from
+   * the database by the session's proof rather than from a list kept in the
+   * session row. Two selections saved at the same moment each write their own
+   * intent row, so neither can be lost to the session's last write (S82 fix
+   * for S81 finding D).
+   */
+  async sessionIntentIds(req: AuthRequest) {
+    const proof = req.session?.flow?.contactProof;
+    if (!proof) return [];
+    // Selections already bound to another account stay hidden, so signing
+    // in as someone else in this browser cannot list or resume them (S82
+    // checkpoint 1, finding 4).
+    const subject = this.browserSubject(req);
+    const rows = await this.db.client.contactIntent.findMany({
+      where: {
+        ownerProofHash: hash(proof),
+        cancelledAt: null,
+        expiresAt: { gt: new Date() },
+        OR: [
+          { ownerSubject: null },
+          ...(subject ? [{ ownerSubject: subject }] : []),
+        ],
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 10,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id).reverse();
+  }
   async bindAuthenticated(req: AuthRequest, subject: string, issuer: string) {
+    if (req.session) req.session.flow = { ...req.session.flow, subject };
     const flow = req.session?.flow;
-    const ids = [
-      ...new Set([...(flow?.intentIds ?? []), flow?.intentId ?? '']),
-    ].filter(Boolean);
+    const ids = await this.sessionIntentIds(req);
     if (!flow?.contactProof || !ids.length) return;
     // One atomic conditional update binds every selection made in this
     // browser (one per tab); a later account in this browser cannot take them.
@@ -71,7 +109,6 @@ export class ContactService {
       select: { id: true },
     });
     const owned = new Set(kept.map((item) => item.id));
-    flow.intentIds = ids.filter((id) => owned.has(id));
     if (!flow.intentId || !owned.has(flow.intentId)) delete flow.intentId;
   }
   async options(slug: string) {
@@ -154,17 +191,13 @@ export class ContactService {
         include: targetInclude,
       });
     });
+    // The proof normally exists from the CSRF bootstrap, so concurrent
+    // selections share it; the list itself is read from the database.
     if (!native)
       req.session.flow = {
         ...req.session.flow,
         contactProof: proof,
         intentId: intent.id,
-        intentIds: [
-          ...(req.session.flow?.intentIds ?? []).filter(
-            (id) => id !== intent.id,
-          ),
-          intent.id,
-        ].slice(-10),
       };
     return this.summary(intent);
   }
@@ -172,6 +205,7 @@ export class ContactService {
     intent: Intent | null,
     req: AuthRequest,
     native: boolean,
+    subject: string | null = req.principal?.user.id ?? null,
   ): asserts intent is Intent {
     if (!intent) throw missing();
     if (native) {
@@ -186,11 +220,12 @@ export class ContactService {
       intent.ownerProofHash !== hash(req.session.flow.contactProof)
     )
       throw missing();
+    // A selection bound to an account belongs to that account only, also in
+    // the browser it was made in (S82 checkpoint 1, finding 4).
     if (
-      req.principal &&
       intent.ownerSubject &&
-      (intent.ownerSubject !== req.principal.user.id ||
-        intent.ownerIssuer !== req.principal.issuer)
+      (intent.ownerSubject !== subject ||
+        (req.principal && intent.ownerIssuer !== req.principal.issuer))
     )
       throw missing();
     if (intent.cancelledAt || intent.expiresAt <= new Date())
@@ -247,7 +282,12 @@ export class ContactService {
       where: { id },
       include: targetInclude,
     });
-    this.owned(intent, req, native);
+    this.owned(
+      intent,
+      req,
+      native,
+      native ? undefined : this.browserSubject(req),
+    );
     await this.checkRate(this.db.client, intent);
     return this.summary(intent);
   }
@@ -259,8 +299,6 @@ export class ContactService {
     });
     const flow = req.session?.flow;
     if (flow?.intentId === id) delete flow.intentId;
-    if (flow?.intentIds)
-      flow.intentIds = flow.intentIds.filter((item) => item !== id);
     return { ok: true, message: 'Contact selection cancelled.' };
   }
   async claim(id: string, req: AuthRequest) {
@@ -311,6 +349,10 @@ export class ContactService {
     return this.db.client.$transaction(async (tx) => {
       await this.lockIntentCompany(tx, id);
       await tx.$queryRaw`SELECT id FROM "ContactIntent" WHERE id=${id}::uuid FOR UPDATE`;
+      // Hold the channel row so an owner's switch-off cannot commit between
+      // the availability check below and revealing the destination; the
+      // switch takes it FOR UPDATE (S82 checkpoint 1, finding 8).
+      await tx.$queryRaw`SELECT c.id FROM "ContactChannel" c JOIN "ContactIntent" i ON i."channelId" = c.id WHERE i.id = ${id}::uuid FOR SHARE OF c`;
       const intent = await tx.contactIntent.findUnique({
         where: { id },
         include: targetInclude,

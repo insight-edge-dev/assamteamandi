@@ -35,6 +35,7 @@ import {
   StudioTeaInputDto,
   StudioContactDto,
   StudioContactInputDto,
+  StudioContactAvailabilityDto,
   StudioClassificationsDto,
   SaveOrganizationRevisionDto,
   OrganizationRevisionDto,
@@ -185,6 +186,24 @@ class StudioController {
     @Body() body: StudioContactInputDto,
   ) {
     return this.studio.saveContact(req.principal!, id, kind, body);
+  }
+  @Put(':id/contacts/:kind/availability')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiParam({ name: 'kind', enum: ['WHATSAPP', 'PHONE', 'EMAIL', 'WEBSITE'] })
+  @ApiOkResponse({ type: StudioContactDto })
+  contactAvailability(
+    @Req() req: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('kind') kind: string,
+    @Body() body: StudioContactAvailabilityDto,
+  ) {
+    return this.studio.setContactAvailability(
+      req.principal!,
+      id,
+      kind,
+      body.enabled,
+    );
   }
   @Get(':id/classifications')
   @Header('Cache-Control', 'no-store')

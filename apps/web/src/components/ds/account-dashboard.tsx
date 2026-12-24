@@ -25,6 +25,7 @@ import {
   type Me,
 } from '../../lib/account-api';
 import styles from './account.module.css';
+import { OverviewNav, OverviewSummary } from '../account/overview';
 import ds from './ds.module.css';
 
 const purposes: Record<string, string> = {
@@ -191,6 +192,11 @@ export function AccountDashboard() {
           <SignedOut expired={signedOut === 'expired'} />
         )}
         {!me && !error && !signedOut && available && <DashboardSkeleton />}
+        {me?.id && me.emailVerified && me.phoneVerified && (
+          <div className="mt-5">
+            <OverviewNav />
+          </div>
+        )}
         {me && (
           <Dashboard
             me={me}
@@ -298,6 +304,8 @@ function Dashboard({
           </ol>
         </section>
 
+        {me.id && me.emailVerified && me.phoneVerified && <OverviewSummary />}
+
         {intentId && (
           <section className={styles.pending} aria-labelledby="pending-title">
             <div>
@@ -390,10 +398,11 @@ function Dashboard({
             </p>
             <div className={styles.actions}>
               <Link
-                href="/account/recovery"
+                href={ready ? '/account/security' : '/account/recovery'}
                 className={`${ds.btn} ${ds.secondary}`}
               >
-                <Key size={16} aria-hidden="true" /> Reset password
+                <Key size={16} aria-hidden="true" />{' '}
+                {ready ? 'Security settings' : 'Reset password'}
               </Link>
               <button
                 type="button"
@@ -434,7 +443,7 @@ function useLeaveGuard(dirty: boolean) {
   }, [dirty]);
 }
 
-function NameForm({ me, setMe }: { me: Me; setMe: (me: Me) => void }) {
+export function NameForm({ me, setMe }: { me: Me; setMe: (me: Me) => void }) {
   const [busy, setBusy] = useState(false);
   const [value, setValue] = useState(me.fullName);
   const [message, setMessage] = useState('');
@@ -518,7 +527,13 @@ function NameForm({ me, setMe }: { me: Me; setMe: (me: Me) => void }) {
   );
 }
 
-function ProfileSection({ me, setMe }: { me: Me; setMe: (me: Me) => void }) {
+export function ProfileSection({
+  me,
+  setMe,
+}: {
+  me: Me;
+  setMe: (me: Me) => void;
+}) {
   const profile = me.professionalProfile;
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -717,7 +732,7 @@ function ProfileSection({ me, setMe }: { me: Me; setMe: (me: Me) => void }) {
   );
 }
 
-function Status({ done }: { done: boolean }) {
+export function Status({ done }: { done: boolean }) {
   return done ? (
     <span className={ds.badge} data-tone="verified">
       <SealCheck weight="fill" aria-hidden="true" /> Confirmed
@@ -729,7 +744,7 @@ function Status({ done }: { done: boolean }) {
   );
 }
 
-function SignedOut({ expired }: { expired: boolean }) {
+export function SignedOut({ expired }: { expired: boolean }) {
   return (
     <section className={styles.signedOut} aria-labelledby="signed-out-title">
       <span className={styles.signedOutIcon} aria-hidden="true">
@@ -757,7 +772,7 @@ function SignedOut({ expired }: { expired: boolean }) {
   );
 }
 
-function DashboardSkeleton() {
+export function DashboardSkeleton() {
   return (
     <div role="status" aria-busy="true" className="mt-6 grid gap-3">
       <span className="sr-only">Loading your account…</span>

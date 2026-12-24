@@ -134,6 +134,14 @@ export class NativeTokenDto {
 export class ActionResultDto {
   @ApiProperty({ type: Boolean }) ok!: boolean;
   @ApiProperty({ type: String }) message!: string;
+  @ApiProperty({
+    type: String,
+    enum: ['reset-password'],
+    required: false,
+    description:
+      'Set when the client must route the user elsewhere, for example after an email link confirmed outside the registering browser.',
+  })
+  nextStep?: 'reset-password';
 }
 export class MeDto {
   @ApiProperty({ type: String, nullable: true }) id!: string | null;

@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import { emailSchema } from '../identity-policy';
-import type { AuthEmailDelivery } from './delivery';
+import type { AuthEmailDelivery, SecurityNotice } from './delivery';
 
 /*
  * Provider-neutral SMTP delivery for account email (S81). Any SMTP service
@@ -115,6 +115,28 @@ export function accountEmail(
   return { subject, text };
 }
 
+/** Fixed security notices (S82). No link, code, address or account detail. */
+export function securityNoticeEmail(notice: SecurityNotice, web: URL) {
+  const security = new URL('/account/security', web).href;
+  const recovery = new URL('/account/recovery', web).href;
+  const subjects: Record<SecurityNotice, string> = {
+    'password-changed': 'Your Assam Tea Mandi password was changed',
+    'phone-changed': 'Your Assam Tea Mandi phone number was changed',
+    'account-deletion-requested':
+      'Your Assam Tea Mandi account deletion request',
+  };
+  const bodies: Record<SecurityNotice, string> = {
+    'password-changed': `The password for your account was just changed.\n\nIf this was you, no action is needed. If not, reset your password now: ${recovery}\nThen review your sessions: ${security}`,
+    'phone-changed': `The verified phone number on your account was just changed.\n\nIf this was you, no action is needed. If not, reset your password now: ${recovery}`,
+    'account-deletion-requested':
+      'We recorded a request to delete your account, and signed it out everywhere.\n\nIf you did not make this request, reply to this email or contact platform support.',
+  };
+  return {
+    subject: subjects[notice],
+    text: `${subjects[notice]}\n\n${bodies[notice]}`,
+  };
+}
+
 export function smtpEmailDelivery(
   env: SmtpSettings,
   api: URL,
@@ -124,7 +146,24 @@ export function smtpEmailDelivery(
   const from = env.AUTH_SMTP_FROM_NAME
     ? { name: env.AUTH_SMTP_FROM_NAME, address: env.AUTH_SMTP_FROM }
     : env.AUTH_SMTP_FROM;
+  // One probe per minute at most; concurrent callers share it.
+  let probe: { at: number; result: Promise<boolean> } | null = null;
   return {
+    ready() {
+      const now = Date.now();
+      if (probe && now - probe.at < 60_000) return probe.result;
+      const result = Promise.race([
+        transport.verify().then(
+          () => true,
+          () => false,
+        ),
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 5_000).unref(),
+        ),
+      ]);
+      probe = { at: now, result };
+      return result;
+    },
     async sendLink({ to, link, purpose }) {
       try {
         const destination = emailSchema.parse(to);
@@ -144,6 +183,22 @@ export function smtpEmailDelivery(
           throw new Error();
       } catch {
         // Transport errors can echo addresses, server banners or credentials.
+        throw new Error('Email delivery unavailable.');
+      }
+    },
+    async sendNotice({ to, notice }) {
+      try {
+        const destination = emailSchema.parse(to);
+        const { subject, text } = securityNoticeEmail(notice, web);
+        const receipt = await transport.sendMail({
+          from,
+          to: destination,
+          subject,
+          text,
+        });
+        if (receipt.accepted.length !== 1 || receipt.rejected.length)
+          throw new Error();
+      } catch {
         throw new Error('Email delivery unavailable.');
       }
     },
@@ -170,5 +225,18 @@ export function backgroundEmail(
         );
       });
     },
+    ...(email.ready && { ready: email.ready.bind(email) }),
+    ...(email.sendNotice && {
+      async sendNotice(message: { to: string; notice: SecurityNotice }) {
+        setImmediate(() => {
+          void email.sendNotice!(message).catch(() =>
+            report({
+              event: 'auth_email_delivery_failed',
+              purpose: message.notice,
+            }),
+          );
+        });
+      },
+    }),
   };
 }

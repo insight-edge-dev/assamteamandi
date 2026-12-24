@@ -13,13 +13,18 @@ declare module 'express-session' {
     csrf?: string;
     flow?: {
       email?: string;
+      /**
+       * Identities this browser registered with their current password,
+       * newest last (max 5); see MarketplaceAuth.registrationProof.
+       */
+      registeredIdentities?: string[];
       phone?: string;
       fullName?: string;
       recoveryEmail?: string;
       intentId?: string;
-      /** Recent contact selections in this browser, oldest first (max 10). */
-      intentIds?: string[];
       contactProof?: string;
+      /** Signed-in subject that owns this browser's bound selections. */
+      subject?: string;
     };
   }
 }

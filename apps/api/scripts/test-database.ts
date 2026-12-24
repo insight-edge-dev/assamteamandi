@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { config } from 'dotenv';
@@ -16,6 +17,15 @@ async function run(): Promise<void> {
     );
   }
   const env = { ...process.env, NODE_ENV: 'test', DEPLOYMENT_ENV: 'test' };
+  // Every run keeps a machine-readable result (per-test status, duration and
+  // failure messages) so an intermittent failure leaves evidence behind
+  // (S81 finding F). The folder is git-ignored.
+  const results = resolve(__dirname, '../test-results');
+  mkdirSync(results, { recursive: true });
+  const report = resolve(
+    results,
+    `integration-${new Date().toISOString().replace(/[:.]/g, '-')}.json`,
+  );
   await withDisposableDatabase(address, env, async (databaseUrl) => {
     const result = spawnSync(
       process.execPath,
@@ -25,6 +35,9 @@ async function run(): Promise<void> {
         '--config',
         'test/jest-integration.json',
         '--runInBand',
+        '--json',
+        '--testLocationInResults',
+        `--outputFile=${report}`,
         ...process.argv.slice(2),
       ],
       {
@@ -36,6 +49,7 @@ async function run(): Promise<void> {
         stdio: 'inherit',
       },
     );
+    process.stderr.write(`Integration results kept at ${report}\n`);
     if (result.status !== 0) throw new Error('Integration tests failed.');
   });
 }

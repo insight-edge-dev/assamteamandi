@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import { ApiProblem } from '../common/api-problem';
 import { DatabaseService } from '../database/database.module';
@@ -302,6 +303,22 @@ export class ProductReviewService {
       await tx.productReview.update({
         where: { id, status: 'IN_REVIEW', version: input.version },
         data: { status: input.decision, reviewedAt, reviewerId: actor, reason },
+      });
+      await notifyOrganizationOwners(tx, row.organizationId, {
+        type:
+          input.decision === 'APPROVED'
+            ? 'PUBLICATION_APPROVED'
+            : input.decision === 'REJECTED'
+              ? 'PUBLICATION_REJECTED'
+              : 'CORRECTION_REQUESTED',
+        params: {
+          company: row.product.organization.publicName,
+          product: row.title,
+          reason: reason ?? undefined,
+        },
+        destination: `/studio/${row.organizationId}/teas`,
+        entity: { type: 'ProductReview', id },
+        dedupeKey: `product-decision:${id}:${input.version}`,
       });
     });
   }

@@ -26,6 +26,14 @@ describe('Better Auth marketplace cutover through NestJS', () => {
   const before = { ...process.env };
   const encryptionKey = randomBytes(32);
   const emailLinks = new Map<string, string>();
+  /** Detached email actions finish shortly after the response. */
+  async function linkFor(key: string) {
+    for (let tries = 0; tries < 100 && !emailLinks.has(key); tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    const link = emailLinks.get(key);
+    if (!link) throw new Error(`No ${key.split(':')[0]} link was captured.`);
+    return link;
+  }
   const codes = new Map<string, string>();
   const delivery: SelfHostedDelivery = {
     baseURL: 'http://localhost:4000',
@@ -261,8 +269,9 @@ describe('Better Auth marketplace cutover through NestJS', () => {
     expect((await first.post('/auth/recovery/request', { email })).status).toBe(
       200,
     );
+    // Recovery runs after the response (timing fix), so wait for the link.
     const recovery = new URL(
-      emailLinks.get(`reset-password:${email}`)!,
+      await linkFor(`reset-password:${email}`),
     ).pathname
       .split('/')
       .at(-1)!;
@@ -544,6 +553,7 @@ describe('Better Auth marketplace cutover through NestJS', () => {
       expect(
         (await client.post('/auth/recovery/request', { email: unknown })).body,
       ).toEqual(recovery.body);
+      await linkFor(`reset-password:${email}`);
       expect(emailLinks.has(`reset-password:${unknown}`)).toBe(false);
       for (let count = 0; count < 18; count++)
         expect(

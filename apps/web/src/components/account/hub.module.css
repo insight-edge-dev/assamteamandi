@@ -1,0 +1,398 @@
+/* Buyer account sections (S82). Ledger-style rows on the Paper canvas,
+   Forest for current state, Leaf for confirmed, Clay for attention. */
+
+.head {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 44rem;
+}
+
+.kicker {
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kicker a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.lede {
+  color: var(--ds-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.layout {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-bottom: 3rem;
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Section navigation: a scrolling tab row on phones, a rail on desktop. */
+.nav ul {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 -1rem;
+  padding: 0 1rem 0.35rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: var(--ds-surface);
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.nav a[aria-current='page'] {
+  border-color: var(--ds-forest-900);
+  background: var(--ds-forest-900);
+  color: #fff;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--ds-gold-500, #f0bd62);
+  color: var(--ds-forest-950, #10241e);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+  .layout {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.75rem;
+  }
+
+  .nav ul {
+    position: sticky;
+    top: 5.5rem;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .nav a {
+    justify-content: space-between;
+    width: 100%;
+    border-color: transparent;
+    border-radius: 0.6rem;
+    background: transparent;
+  }
+
+  .nav a[aria-current='page'] {
+    border-color: var(--ds-forest-900);
+  }
+}
+
+/* Lists: one ruled ledger per section. */
+.ledger {
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem clamp(0.9rem, 3vw, 1.25rem);
+}
+
+.row + .row {
+  border-top: 1px solid var(--ds-line);
+}
+
+.row[data-unread] {
+  box-shadow: inset 3px 0 0 var(--ds-forest-900);
+}
+
+.rowMain {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  color: var(--ds-text);
+  font-size: 0.9688rem;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+
+a.rowTitle {
+  text-decoration: underline;
+  text-decoration-color: var(--ds-line);
+  text-underline-offset: 0.2em;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+}
+
+.rowText {
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--ds-leaf-100, #e1ebdd);
+  color: var(--ds-forest-900);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.tag[data-tone='clay'] {
+  background: #f6e6da;
+  color: #7b4320;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.toolbar p {
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+}
+
+.note {
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--ds-gold-500, #f0bd62);
+  border-radius: 0.4rem;
+  background: #fbf3e2;
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  border: 1px dashed var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+}
+
+.empty h2 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.empty p {
+  max-width: 34rem;
+  color: var(--ds-text-2);
+  font-size: 0.9063rem;
+  line-height: 1.55;
+}
+
+.loading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.loading i {
+  height: 4.25rem;
+  border-radius: 0.75rem;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+}
+
+/* Forms in security, preferences and privacy. */
+.card {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1rem, 3vw, 1.35rem);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+}
+
+.card h2 {
+  font-size: 1.0313rem;
+  font-weight: 650;
+}
+
+.card > p {
+  color: var(--ds-text-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.form {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 30rem;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-size: 0.9063rem;
+  line-height: 1.5;
+}
+
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+  accent-color: var(--ds-forest-900);
+}
+
+.check small {
+  display: block;
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+}
+
+.danger {
+  border-color: #e8b4ad;
+}
+
+.dangerButton {
+  border-color: #7a231b;
+  background: #7a231b;
+  color: #fff;
+}
+
+.facts {
+  display: grid;
+  gap: 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  font-size: 0.9063rem;
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--ds-line);
+}
+
+.facts dt {
+  color: var(--ds-text-3);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.stats a {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.75rem;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+}
+
+.stats strong {
+  font-family: var(--ds-font-brand);
+  font-size: 1.5rem;
+  font-weight: 640;
+  line-height: 1.1;
+}
+
+.stats span {
+  color: var(--ds-text-3);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 40rem) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rowActions {
+    justify-content: flex-start;
+  }
+
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+}

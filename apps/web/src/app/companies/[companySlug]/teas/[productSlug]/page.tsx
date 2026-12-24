@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SaveButton } from '../../../../../components/save-button';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ApiError, getTea, getTeas, teaPath } from '../../../../../lib/api';
@@ -387,6 +388,12 @@ export default async function TeaProfile({ params }: Props) {
             )}
           </div>
           <div className={p.aside}>
+            <SaveButton
+              company={tea.supplier.slug}
+              tea={tea.slug}
+              name={tea.title}
+              variant="detail"
+            />
             <ContactOptions
               demo={tea.supplier.isDemo}
               companySlug={tea.supplier.slug}

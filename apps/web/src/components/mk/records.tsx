@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { SaveButton } from '../save-button';
 import Link from 'next/link';
 import { ArrowRight, MapPin, SealCheck } from '@phosphor-icons/react/ssr';
 import { teaPath, type Company, type Tea } from '../../lib/api';
@@ -154,6 +155,7 @@ export function SupplierRecord({ company }: { company: Company }) {
             <span className="sr-only"> from {company.publicName}</span>
           </Link>
         )}
+        <SaveButton company={company.slug} name={company.publicName} />
         <span className={m.actionPrimary} aria-hidden="true">
           Profile <ArrowRight size={15} />
         </span>
@@ -273,6 +275,11 @@ export function TeaCard({ tea }: { tea: Tea }) {
               grade: gradeLabel,
               origin: tea.origin.name,
             }}
+          />
+          <SaveButton
+            company={tea.supplier.slug}
+            tea={tea.slug}
+            name={tea.title}
           />
           <span className={m.teaOpen} aria-hidden="true">
             View tea <ArrowRight size={15} />

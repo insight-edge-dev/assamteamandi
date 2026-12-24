@@ -1,3 +1,4 @@
+import { notifyOrganizationOwners } from '../account/notifications';
 import { Injectable } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { ApiProblem } from '../common/api-problem';
@@ -376,6 +377,13 @@ export class StudioEvidenceService {
                 reviewReason: null,
               },
             });
+            await notifyOrganizationOwners(tx, organizationId, {
+              type: 'SUBMISSION_RECEIVED',
+              params: { company: company.publicName },
+              destination: `/studio/${organizationId}`,
+              entity: { type: 'Organization', id: organizationId },
+              dedupeKey: `submission:${organizationId}:${now.toISOString()}`,
+            });
             return {
               organizationStatus: 'APPROVED',
               revisionStatus: revision ? 'IN_REVIEW' : null,
@@ -441,6 +449,13 @@ export class StudioEvidenceService {
             data: { status: 'IN_REVIEW', isActive: false },
           });
           await submitStudioMedia(tx, organizationId, now);
+          await notifyOrganizationOwners(tx, organizationId, {
+            type: 'SUBMISSION_RECEIVED',
+            params: { company: company.publicName },
+            destination: `/studio/${organizationId}`,
+            entity: { type: 'Organization', id: organizationId },
+            dedupeKey: `submission:${organizationId}:${now.toISOString()}`,
+          });
           return {
             organizationStatus: 'IN_REVIEW',
             revisionStatus: null,

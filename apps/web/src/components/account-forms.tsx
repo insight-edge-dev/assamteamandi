@@ -57,6 +57,10 @@ const notices: Record<string, { title: string; body: string }> = {
     title: 'Email confirmed',
     body: 'Sign in to continue. Phone confirmation is the next step.',
   },
+  'email-confirmed-reset': {
+    title: 'Email confirmed',
+    body: 'This link was opened outside the browser that registered. For your security, set your password from the reset link we just emailed, then sign in.',
+  },
   'password-updated': {
     title: 'Password updated',
     body: 'Sign in with your new password.',
@@ -199,6 +203,8 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
   );
   const [cooldown, setCooldown] = useState(0);
   const [linkToken, setLinkToken] = useState('');
+  // The link this tab currently holds; outcomes for an older link are ignored.
+  const currentLink = useRef('');
   const alert = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const needsActor = mode === 'professional-profile' || mode === 'verify-phone';
@@ -218,6 +224,7 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
       // A fresh link (also one pasted into this tab) replaces any earlier
       // "link invalid" outcome.
       setProblem(null);
+      currentLink.current = token;
       setLinkToken(token);
       window.history.replaceState(
         window.history.state,
@@ -283,15 +290,22 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
     setProblem(null);
     setMessage('');
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    const submittedLink = linkToken;
     try {
       if (mode === 'register') {
         await accountRequest('/auth/register', 'POST', values);
         router.push('/account/verify-email');
       } else if (mode === 'verify-email') {
-        await accountRequest('/auth/email/confirm-link', 'POST', {
-          token: linkToken,
-        });
-        leaveNotice('email-confirmed');
+        const result = await accountRequest<{ nextStep?: string }>(
+          '/auth/email/confirm-link',
+          'POST',
+          { token: submittedLink },
+        );
+        leaveNotice(
+          result.nextStep === 'reset-password'
+            ? 'email-confirmed-reset'
+            : 'email-confirmed',
+        );
         router.push('/login');
       } else if (mode === 'login') {
         const actor = await accountRequest<Me>('/auth/login', 'POST', values);
@@ -305,7 +319,7 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
         setCooldown(60);
       } else if (mode === 'reset-password') {
         await accountRequest('/auth/recovery/confirm-link', 'POST', {
-          token: linkToken,
+          token: submittedLink,
           password: values.password,
         });
         leaveNotice('password-updated');
@@ -333,6 +347,8 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
         reason.code === 'EMAIL_VERIFICATION_REQUIRED'
       )
         router.push('/account/verify-email');
+      // A newer link arrived while this one was in flight: its outcome is stale.
+      else if (linkPage && currentLink.current !== submittedLink) return;
       else setProblem(describe(reason, mode, linkFlow));
     } finally {
       setBusy(false);

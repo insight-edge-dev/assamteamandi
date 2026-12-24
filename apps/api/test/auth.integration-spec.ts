@@ -1595,6 +1595,30 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
       404,
     );
   });
+  it('keeps concurrent selections from one browser (S81 finding D)', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const token = await csrf(agent);
+    const send = (extra: object) =>
+      agent
+        .post('/v1/contact/intents')
+        .set('Origin', 'http://localhost:3000')
+        .set('x-csrf-token', token)
+        .send({ companySlug, channel: 'WHATSAPP', productId, ...extra });
+    // Several selections saved at the same moment: none may be dropped.
+    const replies = await Promise.all([
+      send({}),
+      send({ productId: undefined }),
+      send({}),
+      send({ productId: undefined }),
+    ]);
+    expect(replies.map((reply) => reply.status)).toEqual([200, 200, 200, 200]);
+    const ids = replies.map((reply) => reply.body.id as string);
+    const listed = (await agent.get('/v1/auth/context')).body
+      .intentIds as string[];
+    expect([...listed].sort()).toEqual([...ids].sort());
+    for (const id of ids)
+      expect((await agent.get(`/v1/contact/intents/${id}`)).status).toBe(200);
+  });
   it('preserves exact private contact context through rotation; gates purpose and resolves one idempotent click', async () => {
     const options = await request(app.getHttpServer()).get(
       `/v1/companies/${companySlug}/contact-options`,
@@ -2102,6 +2126,7 @@ describe('identity/session HTTP security (isolated provider fixtures)', () => {
     );
     await marketplace.confirmEmail(
       new URL(links[0]!).searchParams.get('token')!,
+      undefined,
     );
     await expect(
       marketplace.signIn(email, 'synthetic-first-password'),

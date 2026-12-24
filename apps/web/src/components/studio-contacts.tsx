@@ -119,6 +119,43 @@ export function StudioContacts({ id }: { id: string }) {
       setBusy(false);
     }
   }
+  /**
+   * Owner switch for one approved channel (S82). Off hides it from buyers at
+   * once without review; on restores the approved destination. Clicks
+   * already recorded are kept.
+   */
+  async function setAvailability(kind: Kind, enabled: boolean) {
+    setBusy(true);
+    setError('');
+    setAuthRequired(false);
+    setNotice('');
+    try {
+      const channel = await accountRequest<Channel>(
+        `/studio/organizations/${id}/contacts/${kind}/availability`,
+        'PUT',
+        { enabled },
+      );
+      setChannels((items) => [
+        ...items.filter((item) => item.kind !== kind),
+        channel,
+      ]);
+      setNotice(
+        enabled
+          ? `${labels[kind]} is available to buyers again.`
+          : `${labels[kind]} is switched off. Buyers no longer see it; earlier contact clicks are kept.`,
+      );
+    } catch (reason) {
+      setAuthRequired(reason instanceof AccountError && reason.status === 401);
+      setError(
+        reason instanceof AccountError
+          ? reason.message
+          : 'The contact setting could not be changed.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const owner = draft?.role === 'OWNER';
   const editable =
     draft?.role === 'OWNER' &&
     ['DRAFT', 'REJECTED', 'APPROVED'].includes(draft.status);
@@ -193,7 +230,9 @@ export function StudioContacts({ id }: { id: string }) {
                       {channel
                         ? live
                           ? 'Available to buyers'
-                          : `${channel.status} · private`
+                          : channel.status === 'APPROVED'
+                            ? 'Switched off · hidden from buyers'
+                            : `${channel.status} · private`
                         : 'Not set'}
                     </span>
                     {channel?.pendingStatus &&
@@ -236,6 +275,20 @@ export function StudioContacts({ id }: { id: string }) {
                       {channel
                         ? `Update ${labels[kind]}`
                         : `Add ${labels[kind]}`}
+                    </button>
+                  )}
+                  {owner && channel?.status === 'APPROVED' && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={live}
+                      disabled={busy}
+                      className={styles.toggle}
+                      onClick={() => void setAvailability(kind, !live)}
+                    >
+                      {live
+                        ? `Switch off ${labels[kind]} for buyers`
+                        : `Switch ${labels[kind]} back on`}
                     </button>
                   )}
                   {locked && (
