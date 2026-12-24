@@ -342,7 +342,7 @@ test('S82 profile and security show identity, change forms and sessions', async 
       if (path === '/me/security/password')
         return {
           status: 401,
-          json: { error_code: 'CURRENT_PASSWORD_INCORRECT' },
+          json: { error_code: 'AUTH_REJECTED' },
         };
       return { json: { message: 'Done for the fixture.' } };
     }
@@ -371,7 +371,9 @@ test('S82 profile and security show identity, change forms and sessions', async 
   expect(bodies['/me/security/password']).toBeUndefined();
   await page.getByLabel('Confirm new password').fill('synthetic-new-pass-1');
   await page.getByRole('button', { name: 'Change password' }).click();
-  await expect(page.getByRole('alert').first()).toBeVisible();
+  await expect(
+    page.getByText('Your current password was not recognised.'),
+  ).toBeVisible();
   expect(bodies['/me/security/password']).toMatchObject({
     signOutOtherSessions: true,
   });
@@ -379,10 +381,12 @@ test('S82 profile and security show identity, change forms and sessions', async 
   await page.getByLabel('New Indian mobile number').fill('+91 98000 00002');
   await page.locator('#phoneCurrentPassword').fill('synthetic-old-pass');
   await page.getByRole('button', { name: 'Send code to new number' }).click();
-  await expect(page.getByLabel('Six-digit code')).toBeVisible();
+  // Each step starts empty; values must not carry between the two forms.
+  await expect(page.getByLabel('Six-digit code')).toHaveValue('');
   await expect(page.getByText(`Current number: ${me.phone}`)).toBeVisible();
   await page.getByLabel('Six-digit code').fill('123456');
   await page.getByRole('button', { name: 'Confirm new number' }).click();
+  await expect(page.getByLabel('New Indian mobile number')).toHaveValue('');
   await expect(page.getByText('Done for the fixture.')).toBeVisible();
   expect(bodies['/me/security/phone/verify']).toMatchObject({
     phone: '+91 98000 00002',
@@ -392,9 +396,9 @@ test('S82 profile and security show identity, change forms and sessions', async 
   await page
     .getByRole('button', { name: /^Sign out mobile app session/ })
     .click();
-  expect(Object.keys(bodies)).toContain(
-    '/me/security/sessions/session-other/revoke',
-  );
+  await expect
+    .poll(() => Object.keys(bodies))
+    .toContain('/me/security/sessions/session-other/revoke');
   await expect(
     page.getByRole('button', { name: /^Sign out web browser session/ }),
   ).toHaveCount(0);

@@ -313,7 +313,12 @@ function PhoneForm({ me, onChanged }: { me: Me; onChanged: () => void }) {
         new number is confirmed with the code we send to it.
       </p>
       {stage === 'idle' ? (
-        <form onSubmit={request} className={styles.form} aria-busy={busy}>
+        <form
+          key="request"
+          onSubmit={request}
+          className={styles.form}
+          aria-busy={busy}
+        >
           <Field
             label="New Indian mobile number"
             name="phone"
@@ -352,7 +357,12 @@ function PhoneForm({ me, onChanged }: { me: Me; onChanged: () => void }) {
           </div>
         </form>
       ) : (
-        <form onSubmit={verify} className={styles.form} aria-busy={busy}>
+        <form
+          key="code"
+          onSubmit={verify}
+          className={styles.form}
+          aria-busy={busy}
+        >
           <Field
             label="Six-digit code"
             name="phoneCode"

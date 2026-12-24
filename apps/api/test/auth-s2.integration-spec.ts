@@ -270,9 +270,7 @@ describe('Better Auth marketplace cutover through NestJS', () => {
       200,
     );
     // Recovery runs after the response (timing fix), so wait for the link.
-    const recovery = new URL(
-      await linkFor(`reset-password:${email}`),
-    ).pathname
+    const recovery = new URL(await linkFor(`reset-password:${email}`)).pathname
       .split('/')
       .at(-1)!;
     const newPassword = 'Another synthetic fixture password';
