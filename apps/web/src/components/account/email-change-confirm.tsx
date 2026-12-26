@@ -26,8 +26,9 @@ export function EmailChangeConfirm() {
       const value = new URLSearchParams(window.location.hash.slice(1)).get(
         'token',
       );
+      // No token, or a malformed one: explain instead of showing nothing.
       if (!value || !/^[A-Za-z0-9_.-]{20,2048}$/.test(value)) {
-        setMissing((already) => already || !value);
+        setMissing(true);
         return;
       }
       setProblem('');

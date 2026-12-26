@@ -265,3 +265,11 @@ Scope: the P0 list in section 17. Acceptance (`docs/94` §11 S82 row): every fea
 ## 19. Files changed by this audit
 
 Created: `CLAUDE.md`, `.gitattributes`, `.vscode/extensions.json`, this document; tracker entry added to `plans/PHASE_TRACKER.md`. Local only (ignored): `.vscode/settings.json`, `.vscode/tasks.json`, `tmp/recovery-audit/`, `tmp/local-ui-demo/`. Outside the repository: Node 24.11.0 portable folder, Playwright browser cache, Docker image `postgres:17.7-alpine` and `pgvector` (inspection), project volume. Git: `core.autocrlf=false` (repository-local). The owner's `.env` and all application code are unchanged.
+
+## 20. Addendum: roadmap resolved (26 December 2026)
+
+The owner resolved the discrepancy in section 1 and item 1 of section 16 by adopting the S78–S88 roadmap from the recovery brief as authoritative. That roadmap is S83 Studio, S84 Admin, S85 content/legal/UI, S86 integrations/staging, S87 launch QA and S88 launch. `docs/94` §10.1 and §11 are marked superseded and kept as history.
+
+The section 18 S82 acceptance criterion "no 'Later' entries remain in Admin navigation" moves to S84 with Admin Users, Audit Logs and Settings.
+
+S82 completion: `docs/97_S82_BUYER_ACCOUNTS_AND_NOTIFICATIONS_COMPLETION.md`.

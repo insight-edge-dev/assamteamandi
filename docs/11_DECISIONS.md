@@ -140,3 +140,37 @@ The approved separate `admin.assammandi.com` frontend is implemented as `apps/ad
 The owner's S78 M3 brief explicitly authorised one narrow case: **platform administrators may publish dated external wholesale reference prices**, attributed to a named public source. This record is separate from supplier rates. It does not resolve D-11 for supplier-published prices; that remains Open with its recommended default. Reference prices are never shown as a listed supplier's quote and never link to a cart or checkout. They stop appearing as current after their validity ends, which applies D-12's "explicit validity interval" default to this record only.
 
 Reproducing a third party's rows needs the source's permission. That permission is not established, so no source rows are imported. Impacted files: `apps/api/prisma/migrations/202612050001_reference_rates/`, `apps/api/src/rates/reference-rate.*`, `apps/api/src/admin/reference-rate.controller.ts`, `apps/admin/src/app/reference-rates/`, `apps/web/src/components/rates/` and `apps/web/src/app/rates/page.tsx`. Acceptance tests: `apps/api/test/reference-rates.integration-spec.ts`, `apps/admin/test/reference-rates.spec.ts` and `apps/web/test/reference-board.spec.ts`. See `docs/91_S78_M3_EXECUTIVE_PRESENTATION_AND_RATES.md`.
+
+# S82 decision record (26 December 2026)
+
+## Approved by the owner (S82 continuation brief)
+
+- **Roadmap.** The S78–S88 sequence is authoritative: S83 Manufacturer Studio completion, S84 Admin platform completion, S85 Marketplace content, legal pages and final UI/UX, S86 live integrations and staging, S87 security, accessibility, performance and launch QA, S88 real supplier onboarding and production launch. `docs/94` §10.1 and §11 are superseded and kept as history.
+- **S82 scope.** Buyer accounts, account security and notifications, including the secure email-address change, minimal Admin review of deletion requests, notification verification and real-browser acceptance. Deletion stays review-only: no hard delete, and permanent deletion is gated on a retention policy (below).
+
+## Proposed, awaiting owner confirmation (not applied in code)
+
+None of these changes the table above. D-11, D-12, D-15 and D-16 stay **Open** until the owner confirms them.
+
+- **D-11 / D-12 (proposed).** Verified manufacturers manage their own wholesale rates. Admin moderation and takedown with a recorded reason remain. Default validity is 7 days, configurable. The current rate policies are unchanged until this is confirmed.
+- **D-15 (current text: "Legal, privacy and marketplace disclaimers | Specialist review before production").** Options:
+  1. Specialist counsel drafts and reviews the Terms of Use, Privacy Policy (India DPDP Act 2023), marketplace disclaimer and cookie notice.
+  2. The team drafts in S85 from a structured brief, using the product facts: no transactions, no payments, direct contact, the evidence review scope, and retention. Specialist review follows before S88 production.
+  3. Launch with minimal disclaimers and review later. Not recommended.
+
+  **Recommendation: option 2.** It keeps S85 moving and still meets "specialist review before production". The retention policy below should be settled in the same review.
+
+- **D-16 (proposed).** Private evidence in S3-compatible private object storage in an India region, with server-side encryption and short-lived signed reviewer URLs. Provider undecided. Cloudinary stays for approved public media only.
+- **S83 scope (proposed).** Team invitations and organization roles, manufacturer contact analytics, full notification integration, Studio decision emails (wired; live delivery from S86), and the remaining Studio workflows.
+- **S84 scope (proposed).** Admin Users, Audit Logs and Settings, Admin contact analytics, operational deletion management (final processing once retention is approved), and moderation completion.
+
+## Retention decisions required before deletion processing (R-1 to R-6)
+
+Approval in Admin today records a decision only: the account stays closed and nothing is erased. Status Completed is unreachable. The owner must decide:
+
+- **R-1** How long an approved request waits before erasure (proposed: 30 days, so mistakes can still be cancelled).
+- **R-2** What is erased versus kept: saved suppliers and teas, notifications, preferences, professional profile, email-change requests, and contact clicks and selections. Proposed: erase all of these, and keep supplier-side aggregate counts only.
+- **R-3** Audit and business records are kept: security events, admin grant history, deletion-review history, and verification and moderation actions. Proposed: keep the `AppUser` row as a tombstone (name, email and phone replaced; foreign keys stay valid), so no record loses its actor.
+- **R-4** Sign-in identity: delete the credential, sessions and `SelfHostedUser`, and allow the email address and phone to be reused afterwards (proposed: yes).
+- **R-5** Backups: how long erased data may persist in backups (proposed: until normal backup rotation, stated in the Privacy Policy).
+- **R-6** Who may run final processing, and whether a second administrator must confirm (proposed: two-person rule, in S84).

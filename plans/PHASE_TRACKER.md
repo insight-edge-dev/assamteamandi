@@ -10,9 +10,29 @@ Update this file as Codex works. A phase is not Complete solely because code was
 | 03 Manufacturer Studio | S5 verified; S70 Gate 4 Studio redesign locally verified         | S5 media/domain architecture approved 27 Nov 2026     | S5 additive migration and restored backup preserve 8 demo companies/24 teas; Cloudinary live verification and admin review pending        |
 | 04 Admin + Trust       | S6 business verification locally tested; live acceptance pending | S1 through S6 authorized 28 Nov 2026                  | Verification cases, expiry and revocation tested locally. Private-evidence storage and malware-scanner staging acceptance remain pending. |
 | 05 Rates + Knowledge   | S1 through S5 locally verified. Staging acceptance blocked       | S1 through S5 authorized 28 Nov 2026                  | Authorized staging endpoints, isolated database, editorial identities, and approved staging media and content are pending.                |
-| 06 Launch QA           | Not started; S81 hardening done locally, S82–S85 remain          | Pending                                               | S80 baseline recorded in docs/94; production auth delivery, evidence path, hosting and legal pages block launch QA                        |
+| 06 Launch QA           | Not started; S81 and S82 done locally, S83–S88 remain            | Pending                                               | S80 baseline recorded in docs/94; production auth delivery, evidence path, hosting and legal pages block launch QA                        |
 
 ## Notes and blockers
+
+- S82, buyer accounts, account security and notifications, 26 December 2026, branch `s82/buyer-accounts-notifications` (from `9809e7c`; recovery commit `eebad10`; final: the S82 documentation commit). **Complete locally; stopped for owner review. S83 not started.** Local commits only; nothing pushed or deployed; DNS, the S79 presentation and port 5432 untouched; no live email or SMS. Report: `docs/97_S82_BUYER_ACCOUNTS_AND_NOTIFICATIONS_COMPLETION.md`.
+  - **Done (verified locally):**
+    - secure sign-in email change, confirmed from the new inbox (both identity records move together; ids, ownership, grants and history preserved)
+    - minimal Admin deletion review: assign, approve, reject or cancel with a reason; append-only history; no erasure, and Completed unreachable
+    - security review fix: Admin sessions now end on a password change
+    - notification verification, plus an email policy per template for S83
+    - mobile overflow fix (F-01)
+    - cross-spawn, mysql2 and terser advisories patched within their majors
+    - 25 real-browser account journeys
+  - **Database:** one additive migration applied to the development and demo databases after backup, restore check and rehearsal; counts and identities unchanged.
+  - **Verification:** final sequential run green: format, lint, contracts, typecheck, Prisma validate, fresh migrations 24/24, unit 143/143, integration 157/157, build, web 148/148 + 17 passed/3 skipped, Admin 26 passed/2 skipped, acceptance 8/8 (S81 journeys + 25-step S82 account journey on desktop Chromium and iPhone WebKit) on the last complete run; after a display-only Admin date fix the rerun passed 4/4 on Chromium and was stopped by the owner before WebKit. Four failing acceptance runs (test-side fixes only) and one format failure are kept in `tmp/s82/`. Self-review by Claude, not Codex.
+  - **Roadmap:** the owner's S78–S88 roadmap is authoritative; docs 94, 95 and 96 carry superseded notes.
+  - **Owner input:**
+    - retention decisions R-1 to R-6 (deletion processing)
+    - confirm the proposed D-11/D-12, D-15 option 2 and D-16
+    - S83/S84 scope
+    - Prisma 8 (major)
+    - Codex review from the IDE
+    - SMTP live test, SMS contract and hosting, as before
 
 - Recovery audit on a new workstation, 26 December 2026, at `9809e7c` (`main` = `origin/s82/buyer-accounts-notifications`). **Audit only; nothing pushed or deployed.** Report: `docs/96_PROJECT_RECOVERY_CONFIGURATION_AND_CURRENT_STATE_AUDIT.md`.
   - **S82 status: partially implemented** (commits `6751d7a`, `9809e7c`; no earlier report). Done: account overview/profile, password and phone change, sessions, saved suppliers and teas, contact activity, in-app notifications and preferences, deletion requests, owner contact-channel disable, and fixes for S81 findings A, B and D (C partly, via `/v1/health/ready`). Not started: email-address change, Studio and Admin contact analytics, Admin Users, Audit Logs and Settings, team invitations, Studio-decision emails, deletion processing.

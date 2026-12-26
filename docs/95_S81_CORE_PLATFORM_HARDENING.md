@@ -233,3 +233,7 @@ Codex reviewed four checkpoints read-only. Every finding was checked against the
 - ICC colour profiles are kept on public images; their description text is the one residual free-text metadata field.
 - The open review items in section 4 are known and bounded; none allows cross-tenant access or exposes credentials.
 - One integration run out of nine during final verification reported two failures in the admin suite that did not reproduce in eight further runs (three full, six isolated, all passing); the output of that run was not captured. A per-test throttle reset was added to that suite as isolation, and the item is recorded rather than claimed fixed.
+
+## Roadmap note (26 December 2026)
+
+The phase numbers after S82 used in this report follow `docs/94` §10.1. That sequence is superseded by the owner's authoritative S78–S88 roadmap: S83 Studio, S84 Admin, S85 content/legal/UI, S86 integrations/staging, S87 launch QA and S88 launch. See the note at the end of `docs/94` and `docs/97`. This report's findings and results are unchanged.

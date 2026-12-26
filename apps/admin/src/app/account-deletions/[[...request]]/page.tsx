@@ -299,7 +299,15 @@ function DeletionDetail({
                   {actionLabels[event.action] ?? event.action}
                 </p>
                 <p className="text-(--ds-text-2)">
-                  <time dateTime={event.createdAt}>{event.createdAt}</time> ·{' '}
+                  <time dateTime={event.createdAt}>
+                    {new Date(event.createdAt).toLocaleString('en-IN', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'Asia/Kolkata',
+                    })}{' '}
+                    IST
+                  </time>{' '}
+                  ·{' '}
                   {event.byAccountHolder
                     ? 'Account holder'
                     : `Administrator ${event.actorName}`}

@@ -1011,3 +1011,535 @@ test('reference rates: admin publishes, both public surfaces agree, archive and 
     }
   }
 });
+
+// S82 buyer accounts, account security and notifications: 25 journeys with
+// no mocks (real Next.js, NestJS, PostgreSQL, Better Auth; offline email and
+// SMS capture only). Reuses the supplier, owner and reviewer created above.
+test('S82 account journeys: identity changes, saved items, contact, notifications, sessions, channels and deletion review', async ({
+  browser,
+}, info) => {
+  test.setTimeout(900_000);
+  if (!/^\/assam_tea_mandi_test_[a-f0-9]{12}$/.test(new URL(dbUrl).pathname))
+    throw new Error('Acceptance requires the runner disposable database.');
+  const db = createDatabaseClient(dbUrl);
+  const project = info.project.name;
+  const desktop = project === 'chromium';
+  const prefix = desktop ? '+1202555011' : '+1202555012';
+  const shots = resolve(__dirname, '../../../tmp/s82/screenshots/after');
+  await mkdir(shots, { recursive: true });
+  const options = info.project.use;
+  const contexts = await Promise.all(
+    Array.from({ length: 5 }, () => browser.newContext(options)),
+  );
+  const [buyer, other, owner, reviewer, guest] = (await Promise.all(
+    contexts.map((context) => context.newPage()),
+  )) as [Page, Page, Page, Page, Page];
+  const shot = async (page: Page, name: string) => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    await page.screenshot({
+      path: join(shots, `real-${name}-${desktop ? 'desktop' : 'mobile'}.png`),
+      fullPage: true,
+    });
+  };
+  const account = identity('account', project, `${prefix}4`);
+  const newPhone = `${prefix}5`;
+  const newEmail = `s60-account-new-${project}@fixture.example`;
+  const ownerIdentity = identity('owner', project, `${prefix}2`);
+  const reviewerIdentity = identity('reviewer', project, `${prefix}3`);
+  let password = syntheticPassword;
+  const signInAs = async (page: Page, email: string, secret: string) => {
+    await page.goto(`${web}/login`);
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(secret);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+  const unread = async (page: Page) =>
+    (
+      (await (
+        await page.request.get(api('/me/notifications/unread-count'))
+      ).json()) as { unread: number }
+    ).unread;
+  try {
+    const product = await db.teaProduct.findFirstOrThrow({
+      where: {
+        title: `Synthetic Garden Black ${project}`,
+        publishedAt: { not: null },
+      },
+      include: { organization: true },
+    });
+    // Gate 3 ends by suspending this tea to prove contact is withdrawn;
+    // reinstate it (still reviewed and published) for the buyer journeys.
+    if (product.status === 'SUSPENDED')
+      await db.teaProduct.update({
+        where: { id: product.id },
+        data: { status: 'APPROVED' },
+      });
+    const supplier = product.organization;
+    const companyUrl = `${web}/companies/${supplier.slug}`;
+    const productUrl = `${companyUrl}/teas/${product.slug}`;
+    await authWindow();
+
+    let accountId = '';
+    await test.step('1-2. register, verify email and phone, then sign in', async () => {
+      await registerAndConfirmEmail(buyer, account, db);
+      accountId = await confirmPhone(buyer, account);
+      // The form remounts with saved values once /me loads (the button is
+      // enabled only then); choose the purpose after that.
+      const saveProfile = buyer.getByRole('button', {
+        name: 'Save professional profile',
+      });
+      await expect(saveProfile).toBeEnabled();
+      const purpose = buyer.locator('select[name="purpose"]');
+      await purpose.selectOption('SOURCING');
+      await expect(purpose).toHaveValue('SOURCING');
+      await saveProfile.click();
+      await expect(buyer).toHaveURL(`${web}/account`);
+      await expect(buyer.getByText('Ready for supplier contact')).toBeVisible();
+    });
+
+    await test.step('3. update the profile name', async () => {
+      await buyer.goto(`${web}/account/profile`);
+      await buyer
+        .getByLabel('Full name', { exact: true })
+        .fill('Synthetic account holder');
+      await buyer.getByRole('button', { name: 'Save name' }).click();
+      await expect(
+        buyer
+          .getByRole('status')
+          .filter({ hasText: 'Your name has been saved.' }),
+      ).toBeVisible();
+      expect(
+        (await db.appUser.findUniqueOrThrow({ where: { id: accountId } }))
+          .fullName,
+      ).toBe('Synthetic account holder');
+      await shot(buyer, 'account-profile');
+    });
+
+    await test.step('4-5. change the password; the old one stops working', async () => {
+      const next = randomBytes(24).toString('hex');
+      await buyer.goto(`${web}/account/security`);
+      await buyer.locator('#currentPassword').fill(password);
+      await buyer.getByLabel('New password', { exact: true }).fill(next);
+      await buyer.getByLabel('Confirm new password').fill(next);
+      await buyer.getByRole('button', { name: 'Change password' }).click();
+      await expect(
+        buyer.getByRole('status').filter({ hasText: 'Password changed' }),
+      ).toBeVisible();
+      password = next;
+      await signInAs(guest, account.email, syntheticPassword);
+      await expect(guest.locator('main').getByRole('alert')).toContainText(
+        'Email or password not recognised',
+      );
+      expect((await guest.request.get(api('/me'))).status()).toBe(401);
+    });
+
+    await test.step('6-8. phone change: the old number stays until the new one is confirmed', async () => {
+      await buyer.goto(`${web}/account/security`);
+      const requestCode = async () => {
+        await buyer.getByLabel('New Indian mobile number').fill(newPhone);
+        await buyer.locator('#phoneCurrentPassword').fill(password);
+        await buyer
+          .getByRole('button', { name: 'Send code to new number' })
+          .click();
+      };
+      // Registration sent a code moments ago, so the 60-second per-account
+      // cooldown applies first and the buyer is told to wait.
+      await requestCode();
+      await expect(
+        buyer
+          .getByRole('alert')
+          .filter({ hasText: 'Wait before requesting another phone code.' }),
+      ).toBeVisible();
+      // Let the cooldown pass (disposable database, one worker) and retry.
+      await db.selfHostedPhoneQuota.updateMany({
+        data: { sentAt: new Date(Date.now() - 120_000) },
+      });
+      await requestCode();
+      const codeFile = join(fixtures, `${newPhone}.sms`);
+      await expect
+        .poll(async () => Boolean(await readFile(codeFile).catch(() => null)))
+        .toBe(true);
+      // Still the old number everywhere until the code is entered.
+      expect(
+        (await db.appUser.findUniqueOrThrow({ where: { id: accountId } }))
+          .phoneE164,
+      ).toBe(account.phone);
+      await expect(
+        buyer.getByText(`Current number: ${account.phone}`),
+      ).toBeVisible();
+      await buyer
+        .getByLabel('Six-digit code')
+        .fill(await readFile(codeFile, 'utf8'));
+      await buyer.getByRole('button', { name: 'Confirm new number' }).click();
+      await expect(
+        buyer.getByRole('status').filter({ hasText: 'Phone number changed.' }),
+      ).toBeVisible();
+      const [person, self] = await Promise.all([
+        db.appUser.findUniqueOrThrow({ where: { id: accountId } }),
+        db.selfHostedUser.findFirstOrThrow({ where: { appUserId: accountId } }),
+      ]);
+      expect([person.phoneE164, self.phoneE164]).toEqual([newPhone, newPhone]);
+    });
+
+    await test.step('9. email change confirmed from the new inbox; old address notified', async () => {
+      await buyer.goto(`${web}/account/security`);
+      await buyer.getByLabel('New email address').fill(newEmail);
+      await buyer.locator('#emailCurrentPassword').fill(password);
+      await buyer
+        .getByRole('button', { name: 'Send confirmation link' })
+        .click();
+      await expect(
+        buyer.getByText('Waiting for confirmation from'),
+      ).toContainText(newEmail);
+      await shot(buyer, 'account-security-email-pending');
+      const mailPath = join(fixtures, `${newEmail}.email`);
+      let href = '';
+      await expect
+        .poll(async () => {
+          const mail = await readFile(mailPath, 'utf8').catch(() => '');
+          href =
+            /http:\/\/\S+\/account\/change-email#token=\S+/.exec(mail)?.[0] ??
+            '';
+          return Boolean(href);
+        })
+        .toBe(true);
+      expect(new URL(href).origin).toBe(web);
+      // Still the old address until the link is opened.
+      expect(
+        (await db.appUser.findUniqueOrThrow({ where: { id: accountId } }))
+          .emailNormalized,
+      ).toBe(account.email);
+      // Opened in another browser with no session, as a mail client would.
+      await guest.goto(href);
+      await expect
+        .poll(() => guest.evaluate(() => location.hash.length))
+        .toBe(0);
+      await shot(guest, 'account-change-email-confirm');
+      await guest.getByRole('button', { name: 'Confirm new email' }).click();
+      await expect(
+        guest.getByRole('status').filter({ hasText: 'Sign-in email changed' }),
+      ).toBeVisible();
+      const [person, self] = await Promise.all([
+        db.appUser.findUniqueOrThrow({ where: { id: accountId } }),
+        db.selfHostedUser.findFirstOrThrow({ where: { appUserId: accountId } }),
+      ]);
+      expect([person.emailNormalized, self.email]).toEqual([
+        newEmail,
+        newEmail,
+      ]);
+      expect(person.id).toBe(accountId);
+      await expect
+        .poll(async () =>
+          (
+            await readFile(
+              join(fixtures, `${account.email}.notices`),
+              'utf8',
+            ).catch(() => '')
+          ).split('\n'),
+        )
+        .toEqual(
+          expect.arrayContaining([
+            'Your Assam Tea Mandi password was changed',
+            'A change to your Assam Tea Mandi sign-in email was requested',
+            'Your Assam Tea Mandi sign-in email was changed',
+          ]),
+        );
+      // The requesting session stays signed in with the new address.
+      await buyer.goto(`${web}/account/profile`);
+      await expect(buyer.locator('main')).toContainText(newEmail);
+      // Replay of the same link is refused.
+      await guest.goto(href);
+      await guest.getByRole('button', { name: 'Confirm new email' }).click();
+      await expect(
+        guest
+          .getByRole('alert')
+          .filter({ hasText: 'This link cannot be used' }),
+      ).toBeVisible();
+    });
+
+    await test.step('10-13. save a supplier and a tea; they persist; then remove them', async () => {
+      await buyer.goto(companyUrl);
+      await buyer
+        .getByRole('button', { name: `Save ${supplier.publicName}` })
+        .first()
+        .click();
+      await expect(
+        buyer
+          .getByRole('button', {
+            name: `Saved: ${supplier.publicName}. Remove from saved`,
+          })
+          .first(),
+      ).toBeVisible();
+      await buyer.goto(productUrl);
+      await buyer
+        .getByRole('button', { name: `Save ${product.title}` })
+        .first()
+        .click();
+      await expect(
+        buyer
+          .getByRole('button', {
+            name: `Saved: ${product.title}. Remove from saved`,
+          })
+          .first(),
+      ).toBeVisible();
+      // Persisted: a fresh load lists both.
+      await buyer.goto(`${web}/account/saved-suppliers`);
+      await expect(
+        buyer.getByRole('list', { name: 'Saved suppliers' }),
+      ).toContainText(supplier.publicName);
+      await shot(buyer, 'account-saved-suppliers');
+      await buyer.goto(`${web}/account/saved-teas`);
+      await expect(
+        buyer.getByRole('list', { name: 'Saved teas' }),
+      ).toContainText(product.title);
+      await shot(buyer, 'account-saved-teas');
+      expect(
+        await db.savedSupplier.count({ where: { userId: accountId } }),
+      ).toBe(1);
+      expect(
+        await db.savedTeaProduct.count({ where: { userId: accountId } }),
+      ).toBe(1);
+      await buyer
+        .getByRole('button', { name: `Remove ${product.title}` })
+        .click();
+      await expect(buyer.getByRole('list', { name: 'Saved teas' })).toHaveCount(
+        0,
+      );
+      await buyer.goto(`${web}/account/saved-suppliers`);
+      await buyer
+        .getByRole('button', { name: `Remove ${supplier.publicName}` })
+        .click();
+      await expect(
+        buyer.getByRole('list', { name: 'Saved suppliers' }),
+      ).toHaveCount(0);
+      expect(
+        await db.savedSupplier.count({ where: { userId: accountId } }),
+      ).toBe(0);
+      expect(
+        await db.savedTeaProduct.count({ where: { userId: accountId } }),
+      ).toBe(0);
+    });
+
+    await test.step('14-15. contact the supplier; contact activity shows the click', async () => {
+      await buyer.goto(productUrl);
+      await buyer.getByRole('button', { name: 'Phone', exact: true }).click();
+      await expect(buyer).toHaveURL(/\/contact\/continue\/[0-9a-f-]{36}$/);
+      await buyer
+        .getByRole('button', { name: 'Confirm Phone contact' })
+        .click();
+      await expect(
+        buyer.getByRole('link', { name: 'Open Phone' }),
+      ).toHaveAttribute('href', 'tel:+12025550199');
+      expect(await db.cTAEvent.count({ where: { userId: accountId } })).toBe(1);
+      await buyer.goto(`${web}/account/activity`);
+      const activity = buyer.getByRole('list', { name: 'Contact activity' });
+      await expect(activity).toContainText(supplier.publicName);
+      // Clicks are listed; the destination itself is not repeated.
+      await expect(activity).not.toContainText('+12025550199');
+      await shot(buyer, 'account-activity');
+    });
+
+    let noticeId = '';
+    await test.step('16-17. notifications arrive and can be marked read', async () => {
+      await buyer.goto(`${web}/account/notifications`);
+      const list = buyer.getByRole('list', { name: 'Notifications' });
+      await expect(list).toContainText('Your password was changed');
+      await expect(list).toContainText('Your phone number was changed');
+      await expect(list).toContainText('Your sign-in email was changed');
+      await shot(buyer, 'account-notifications');
+      const before = await unread(buyer);
+      expect(before).toBeGreaterThanOrEqual(3);
+      const stored = await db.notification.findFirstOrThrow({
+        where: { recipientId: accountId, type: 'PASSWORD_CHANGED' },
+      });
+      noticeId = stored.id;
+      await buyer
+        .getByRole('button', { name: 'Mark read Your password was changed' })
+        .click();
+      await expect.poll(() => unread(buyer)).toBe(before - 1);
+      await buyer.getByRole('button', { name: 'Mark all as read' }).click();
+      await expect.poll(() => unread(buyer)).toBe(0);
+    });
+
+    await test.step('18. notification preferences save and persist', async () => {
+      await buyer.goto(`${web}/account/preferences`);
+      await buyer.getByLabel(/Product updates/).check();
+      await buyer.getByRole('button', { name: 'Save preferences' }).click();
+      await expect(buyer.getByRole('status')).toBeVisible();
+      await buyer.reload();
+      await expect(buyer.getByLabel(/Product updates/)).toBeChecked();
+      expect(
+        await db.notificationPreference.findUniqueOrThrow({
+          where: { userId: accountId },
+        }),
+      ).toMatchObject({ productUpdates: true, educationalUpdates: false });
+      await shot(buyer, 'account-preferences');
+    });
+
+    await authWindow();
+    await test.step('19-20. revoke another browser session; it loses access', async () => {
+      await signInAs(other, newEmail, password);
+      await expect(other).toHaveURL(`${web}/account`);
+      expect((await other.request.get(api('/me'))).status()).toBe(200);
+      await buyer.goto(`${web}/account/security`);
+      await buyer
+        .getByRole('button', { name: /^Sign out web browser session/ })
+        .first()
+        .click();
+      await expect(
+        buyer
+          .getByRole('status')
+          .filter({ hasText: 'That session was signed out.' }),
+      ).toBeVisible();
+      expect((await other.request.get(api('/me'))).status()).toBe(401);
+      // The account page shows its signed-out panel and none of the data.
+      await other.goto(`${web}/account`);
+      await expect(
+        other.getByRole('heading', {
+          name: /Your session has ended|Sign in to view your account/,
+        }),
+      ).toBeVisible();
+      await expect(other.locator('main')).not.toContainText(newEmail);
+      expect((await buyer.request.get(api('/me'))).status()).toBe(200);
+      await shot(buyer, 'account-security');
+    });
+
+    await test.step('cross-account isolation: another account sees none of this', async () => {
+      await signInAs(owner, ownerIdentity.email, syntheticPassword);
+      await expect(owner).not.toHaveURL(/\/login/);
+      const activity = (await (
+        await owner.request.get(api('/me/contact-activity'))
+      ).json()) as { items: { supplier?: { name?: string } }[] };
+      expect(JSON.stringify(activity)).not.toContain(accountId);
+      const notices = (await (
+        await owner.request.get(api('/me/notifications'))
+      ).json()) as { items: { id: string }[] };
+      expect(notices.items.map((item) => item.id)).not.toContain(noticeId);
+      expect(
+        (await write(owner, `/me/notifications/${noticeId}/read`, {})).status(),
+      ).toBe(404);
+    });
+
+    await test.step('21-22. the manufacturer switches the channel off; buyers cannot use it', async () => {
+      await owner.goto(`${web}/studio/${supplier.id}/contacts`);
+      await owner
+        .getByRole('switch', { name: 'Switch off Phone for buyers' })
+        .click();
+      await expect(
+        owner.getByRole('switch', { name: 'Switch Phone back on' }),
+      ).toBeVisible();
+      await buyer.goto(productUrl);
+      await expect(
+        buyer.getByRole('button', { name: 'Phone', exact: true }),
+      ).toHaveCount(0);
+      await expect(buyer.locator('a[href^="tel:"]')).toHaveCount(0);
+      // Nor through the API: a selection either fails or never resolves.
+      const attempt = await write(buyer, '/contact/intents', {
+        companySlug: supplier.slug,
+        productId: product.id,
+        channel: 'PHONE',
+        channels: ['PHONE'],
+      });
+      if (attempt.ok()) {
+        const intent = `/contact/intents/${((await attempt.json()) as { id: string }).id}`;
+        await write(buyer, `${intent}/claim`, {});
+        const resolved = await write(buyer, `${intent}/resolve`, {});
+        expect(resolved.ok()).toBe(false);
+        expect(JSON.stringify(await resolved.json())).not.toContain(
+          '+12025550199',
+        );
+      }
+      await owner.getByRole('switch', { name: 'Switch Phone back on' }).click();
+      await expect(
+        owner.getByRole('switch', { name: 'Switch off Phone for buyers' }),
+      ).toBeVisible();
+      await buyer.goto(productUrl);
+      await expect(
+        buyer.getByRole('button', { name: 'Phone', exact: true }),
+      ).toBeVisible();
+    });
+
+    await test.step('23. the account holder requests deletion and is signed out', async () => {
+      await buyer.goto(`${web}/account/privacy`);
+      await buyer
+        .getByLabel(/^Type DELETE MY ACCOUNT to confirm/)
+        .fill('DELETE MY ACCOUNT');
+      await buyer.locator('#deleteCurrentPassword').fill(password);
+      await buyer.getByRole('button', { name: 'Request deletion' }).click();
+      await expect(buyer).toHaveURL(`${web}/account/deletion-requested`);
+      expect((await buyer.request.get(api('/me'))).status()).toBe(401);
+      expect(
+        await db.accountDeletionRequest.findUniqueOrThrow({
+          where: { userId: accountId },
+        }),
+      ).toMatchObject({ status: 'REQUESTED' });
+    });
+
+    await authWindow();
+    await test.step('25. people without admin access cannot reach the review', async () => {
+      await owner.goto(`${admin}/account-deletions`);
+      await expect(owner).toHaveURL(`${admin}/login`);
+      await signInAdmin(owner, ownerIdentity);
+      await expect(owner).toHaveURL(/\/login\?error=1$/);
+      expect(
+        (
+          await owner.request.get(`${web}/api/account/admin/account-deletions`)
+        ).status(),
+      ).toBe(404);
+    });
+
+    await test.step('24. an authorized administrator reviews and rejects with a reason', async () => {
+      await signInAdmin(reviewer, reviewerIdentity);
+      await expect(reviewer).toHaveURL(`${admin}/dashboard`);
+      await reviewer.goto(`${admin}/account-deletions`);
+      await reviewer
+        .getByRole('link', { name: 'Synthetic account holder' })
+        .click();
+      await expect(
+        reviewer.getByText('Deletion requested').first(),
+      ).toBeVisible();
+      await reviewer.getByRole('button', { name: 'Start review' }).click();
+      await expect(reviewer.getByText('Review assigned')).toBeVisible();
+      const reject = reviewer.locator('form').filter({
+        has: reviewer.getByRole('heading', { name: 'Reject request' }),
+      });
+      await reject
+        .getByRole('textbox')
+        .fill(
+          'Synthetic acceptance: account holder asked to keep the account.',
+        );
+      await reject.getByRole('checkbox').check();
+      await reject.getByRole('button', { name: 'Reject request' }).click();
+      await expect(
+        reviewer.getByText(
+          'Synthetic acceptance: account holder asked to keep the account.',
+        ),
+      ).toBeVisible();
+      await shot(reviewer, 'admin-deletion-review');
+      const request = await db.accountDeletionRequest.findUniqueOrThrow({
+        where: { userId: accountId },
+        include: { events: true },
+      });
+      expect(request.status).toBe('REJECTED');
+      expect(request.events.map((event) => event.action).sort()).toEqual([
+        'ASSIGNED',
+        'REJECTED',
+        'REQUESTED',
+      ]);
+      // Nothing was erased, and the account is open again.
+      expect(
+        (await db.appUser.findUniqueOrThrow({ where: { id: accountId } }))
+          .status,
+      ).toBe('ACTIVE');
+      await signInAs(buyer, newEmail, password);
+      await expect(buyer).toHaveURL(`${web}/account`);
+    });
+  } finally {
+    try {
+      await Promise.all(contexts.map((context) => context.close()));
+    } finally {
+      await db.$disconnect();
+    }
+  }
+});

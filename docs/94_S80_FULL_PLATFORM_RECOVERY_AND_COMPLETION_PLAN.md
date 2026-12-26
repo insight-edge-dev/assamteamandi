@@ -540,3 +540,38 @@ Details and evidence: `docs/95_S81_CORE_PLATFORM_HARDENING.md`. "Done locally" m
 | P1-OPS-05  | Done locally. `auth:prune-expired` command; scheduling deferred with hosting.                                                             |
 | P1-CNT-02  | Done locally. Byline from the stored revision author.                                                                                     |
 | Others     | Unchanged by S81.                                                                                                                         |
+
+## Roadmap superseded (26 December 2026)
+
+The owner's S82 continuation brief made this the authoritative roadmap. It replaces section 10.1's S82–S85 sequence and the S82–S85 rows of section 11. Those sections are kept unchanged above as the historical S80 plan.
+
+| Phase | Scope                                              |
+| ----- | -------------------------------------------------- |
+| S78   | Marketplace                                        |
+| S79   | Executive presentation                             |
+| S80   | Recovery and audit                                 |
+| S81   | Core hardening                                     |
+| S82   | Buyer accounts, account security and notifications |
+| S83   | Manufacturer Studio completion                     |
+| S84   | Admin platform completion                          |
+| S85   | Marketplace content, legal pages and final UI/UX   |
+| S86   | Live integrations and staging infrastructure       |
+| S87   | Security, accessibility, performance and launch QA |
+| S88   | Real supplier onboarding and production launch     |
+
+Where the old S82 items went:
+
+- **Account settings and notifications** (P1-BUY-02, P1-NOT-01) stayed in S82.
+- **Studio analytics and team invitations** (P1-STU-05, P1-STU-03) moved to S83.
+- **Admin analytics, users, audit logs and settings** (P1-ADM-04, -01, -02, -05) moved to S84.
+
+The section 11 S82 criterion "no 'Later' placeholders remain in Admin navigation" therefore moves to S84.
+
+Where the old S83–S85 items went:
+
+- Old S83 content and legal moved to S85.
+- Its decisions (D-11/D-12/D-15) are prerequisites for the phases that need them.
+- Old S84 staging became S86.
+- Old S85 launch QA and cohort split into S87 and S88.
+
+See `docs/97_S82_BUYER_ACCOUNTS_AND_NOTIFICATIONS_COMPLETION.md`.
