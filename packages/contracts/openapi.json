@@ -2628,6 +2628,182 @@
         ]
       }
     },
+    "/v1/admin/account-deletions": {
+      "get": {
+        "operationId": "AdminController_accountDeletions",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "open = requested, under review, or approved and waiting for processing.",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "REQUESTED",
+                "UNDER_REVIEW",
+                "APPROVED_PENDING_PROCESSING",
+                "REJECTED",
+                "CANCELLED",
+                "COMPLETED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/account-deletions/{id}": {
+      "get": {
+        "operationId": "AdminController_accountDeletion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/account-deletions/{id}/assign": {
+      "post": {
+        "operationId": "AdminController_assignAccountDeletion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletionVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/v1/admin/account-deletions/{id}/decision": {
+      "post": {
+        "operationId": "AdminController_decideAccountDeletion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletionDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "admin-bridge": [],
+            "admin-session": []
+          }
+        ],
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
     "/v1/admin/auth/status": {
       "get": {
         "operationId": "AdminController_status",
@@ -8698,6 +8874,335 @@
           "validUntil"
         ]
       },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "AccountDeletionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "APPROVED_PENDING_PROCESSING",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "accountEmail": {
+            "type": "string",
+            "format": "email"
+          },
+          "assignedAdminId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignedAdminName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requestedAt",
+          "accountName",
+          "accountEmail",
+          "assignedAdminId",
+          "assignedAdminName"
+        ]
+      },
+      "AccountDeletionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeletionItemDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page"
+        ]
+      },
+      "ImpactLineDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "handling": {
+            "type": "string",
+            "enum": [
+              "blocks",
+              "retain",
+              "erase-later"
+            ],
+            "description": "blocks: must be resolved before approval; retain: kept for audit or business records; erase-later: personal data for final processing under the retention policy."
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count",
+          "handling"
+        ]
+      },
+      "AccountDeletionEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "ASSIGNED",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "previousStatus": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "APPROVED_PENDING_PROCESSING",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "nullable": true
+          },
+          "resultingStatus": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "APPROVED_PENDING_PROCESSING",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "byAccountHolder": {
+            "type": "boolean",
+            "description": "True when the account holder acted (the request itself)."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "previousStatus",
+          "resultingStatus",
+          "actorId",
+          "actorName",
+          "byAccountHolder",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "AccountDeletionDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "APPROVED_PENDING_PROCESSING",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "accountEmail": {
+            "type": "string",
+            "format": "email"
+          },
+          "assignedAdminId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignedAdminName": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accountStatus": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "DELETION_PENDING"
+            ]
+          },
+          "accountCreatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "impact": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpactLineDto"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedDecisions": {
+            "type": "array",
+            "description": "Decisions this administrator may record now.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "reject",
+                "cancel"
+              ]
+            }
+          },
+          "canAssign": {
+            "type": "boolean"
+          },
+          "processingAvailable": {
+            "type": "boolean",
+            "description": "Final processing (erasure) stays unavailable until the owner approves a retention policy."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeletionEventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requestedAt",
+          "accountName",
+          "accountEmail",
+          "assignedAdminId",
+          "assignedAdminName",
+          "version",
+          "accountStatus",
+          "accountCreatedAt",
+          "impact",
+          "blockers",
+          "allowedDecisions",
+          "canAssign",
+          "processingAvailable",
+          "history"
+        ]
+      },
+      "AccountDeletionVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AccountDeletionDecisionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "cancel"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "decision",
+          "reason",
+          "confirmed"
+        ]
+      },
       "AdminAuthStatusDto": {
         "type": "object",
         "properties": {
@@ -8750,10 +9255,6 @@
           "email",
           "permissions"
         ]
-      },
-      "Object": {
-        "type": "object",
-        "properties": {}
       },
       "ManufacturerApplicationDto": {
         "type": "object",

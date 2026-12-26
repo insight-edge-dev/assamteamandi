@@ -17,6 +17,7 @@ import {
   SealCheck,
   SignOut,
   SquaresFour,
+  UserMinus,
   UsersThree,
 } from '@phosphor-icons/react/ssr';
 import type { IconProps } from '@phosphor-icons/react';
@@ -35,6 +36,7 @@ const sections = {
   knowledge: 'Knowledge Hub',
   'reference-rates': 'Wholesale reference rates',
   verifications: 'Business verification',
+  'account-deletions': 'Account deletions',
 } as const;
 type Section = keyof typeof sections;
 
@@ -49,6 +51,7 @@ const icons: Record<Section, ComponentType<IconProps>> = {
   knowledge: BookOpenText,
   'reference-rates': ChartLineUp,
   verifications: SealCheck,
+  'account-deletions': UserMinus,
 };
 
 const groups: { title: string; items: Section[] }[] = [
@@ -62,6 +65,7 @@ const groups: { title: string; items: Section[] }[] = [
       'media-reviews',
       'rate-reviews',
       'verifications',
+      'account-deletions',
     ],
   },
   {

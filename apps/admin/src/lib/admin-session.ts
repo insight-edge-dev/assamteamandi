@@ -200,7 +200,8 @@ export async function adminApplicationRequest(
     | `rate-reviews${string}`
     | `knowledge/${string}`
     | `reference-rates${string}`
-    | `verifications${string}`,
+    | `verifications${string}`
+    | `account-deletions${string}`,
   body?: object,
 ) {
   const session = await browserSession();

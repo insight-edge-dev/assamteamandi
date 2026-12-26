@@ -769,9 +769,34 @@ export class AccountSecurityService {
           'Administrator access must be revoked before this account can be deleted.',
           409,
         );
-      if (existing) return;
-      await tx.accountDeletionRequest.create({
-        data: { userId: account.id },
+      // One request per account: an open one is never duplicated; a
+      // rejected or cancelled one is reopened with its history kept.
+      if (existing && !['REJECTED', 'CANCELLED'].includes(existing.status))
+        return;
+      const now = new Date();
+      const request = existing
+        ? await tx.accountDeletionRequest.update({
+            where: { id: existing.id },
+            data: {
+              status: 'REQUESTED',
+              requestedAt: now,
+              assignedAdminId: null,
+              processedAt: null,
+              updatedAt: now,
+            },
+          })
+        : await tx.accountDeletionRequest.create({
+            data: { userId: account.id, requestedAt: now, updatedAt: now },
+          });
+      await tx.accountDeletionReviewEvent.create({
+        data: {
+          requestId: request.id,
+          actorId: account.id,
+          action: 'REQUESTED',
+          previousStatus: existing?.status ?? null,
+          resultingStatus: 'REQUESTED',
+          createdAt: now,
+        },
       });
       await tx.appUser.update({
         where: { id: account.id },
@@ -788,7 +813,7 @@ export class AccountSecurityService {
       await notify(tx, {
         recipientId: account.id,
         type: 'ACCOUNT_DELETION_REQUESTED',
-        dedupeKey: 'account-deletion',
+        dedupeKey: `account-deletion:${now.toISOString()}`,
       });
       await this.cancelPendingEmailChange(tx, account.id);
       // Access ends everywhere, including this session.

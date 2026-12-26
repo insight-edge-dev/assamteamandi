@@ -84,6 +84,15 @@ import { ReferenceRateService } from '../rates/reference-rate.service';
 import { KnowledgeController } from './knowledge.controller';
 import { KnowledgeService } from './knowledge.service';
 import { CompanyLifecycleService } from './company-lifecycle.service';
+import { AccountDeletionService } from './account-deletion.service';
+import {
+  AccountDeletionDecisionDto,
+  AccountDeletionDetailDto,
+  AccountDeletionPageDto,
+  AccountDeletionQueryDto,
+  AccountDeletionVersionDto,
+} from './account-deletion.dto';
+import { AuthModule } from '../auth/auth.module';
 import {
   CompanyLifecycleDetailDto,
   CompanyLifecycleInputDto,
@@ -127,7 +136,66 @@ export class AdminController {
     private readonly rates: RateReviewService,
     private readonly verifications: VerificationService,
     private readonly lifecycle: CompanyLifecycleService,
+    private readonly deletions: AccountDeletionService,
   ) {}
+
+  @Get('account-deletions')
+  @ApiSecurity({ 'admin-bridge': [], 'admin-session': [] })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOkResponse({ type: AccountDeletionPageDto })
+  async accountDeletions(
+    @Req() request: Request,
+    @Query() query: AccountDeletionQueryDto,
+  ) {
+    await this.auth.me(adminToken(request));
+    return this.deletions.list(query);
+  }
+
+  @Get('account-deletions/:id')
+  @ApiSecurity({ 'admin-bridge': [], 'admin-session': [] })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOkResponse({ type: AccountDeletionDetailDto })
+  async accountDeletion(
+    @Req() request: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const actor = await this.auth.me(adminToken(request));
+    return this.deletions.detail(id, actor.id);
+  }
+
+  @Post('account-deletions/:id/assign')
+  @HttpCode(204)
+  @ApiSecurity({ 'admin-bridge': [], 'admin-session': [] })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiNoContentResponse()
+  async assignAccountDeletion(
+    @Req() request: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: AccountDeletionVersionDto,
+  ) {
+    const actor = await this.auth.me(adminToken(request));
+    await this.deletions.assign(id, actor.id, input.version);
+    process.stdout.write(
+      `${JSON.stringify({ event: 'admin_account_deletion', account_id: actor.id, deletion_request_id: id, action: 'assign', request_id: request.res?.getHeader('x-request-id') })}\n`,
+    );
+  }
+
+  @Post('account-deletions/:id/decision')
+  @HttpCode(204)
+  @ApiSecurity({ 'admin-bridge': [], 'admin-session': [] })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiNoContentResponse()
+  async decideAccountDeletion(
+    @Req() request: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: AccountDeletionDecisionDto,
+  ) {
+    const actor = await this.auth.me(adminToken(request));
+    await this.deletions.decide(id, actor.id, input);
+    process.stdout.write(
+      `${JSON.stringify({ event: 'admin_account_deletion', account_id: actor.id, deletion_request_id: id, action: input.decision, request_id: request.res?.getHeader('x-request-id') })}\n`,
+    );
+  }
 
   @Get('auth/status')
   @ApiSecurity('admin-bridge')
@@ -623,7 +691,7 @@ export class AdminController {
 }
 
 @Module({
-  imports: [DatabaseModule, StudioModule],
+  imports: [DatabaseModule, StudioModule, AuthModule],
   controllers: [
     AdminController,
     KnowledgeController,
@@ -640,6 +708,7 @@ export class AdminController {
     RateReviewService,
     KnowledgeService,
     CompanyLifecycleService,
+    AccountDeletionService,
     ReferenceRateService,
   ],
 })

@@ -805,6 +805,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/account-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_accountDeletions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/account-deletions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_accountDeletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/account-deletions/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminController_assignAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/account-deletions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminController_decideAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/auth/status": {
         parameters: {
             query?: never;
@@ -2714,6 +2778,94 @@ export interface components {
             /** Format: date */
             validUntil: string;
         };
+        Object: Record<string, never>;
+        AccountDeletionItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "UNDER_REVIEW" | "APPROVED_PENDING_PROCESSING" | "REJECTED" | "CANCELLED" | "COMPLETED";
+            /** Format: date-time */
+            requestedAt: string;
+            accountName: string;
+            /** Format: email */
+            accountEmail: string;
+            /** Format: uuid */
+            assignedAdminId: string | null;
+            assignedAdminName: string | null;
+        };
+        AccountDeletionPageDto: {
+            items: components["schemas"]["AccountDeletionItemDto"][];
+            total: number;
+            page: number;
+        };
+        ImpactLineDto: {
+            key: string;
+            label: string;
+            count: number;
+            /**
+             * @description blocks: must be resolved before approval; retain: kept for audit or business records; erase-later: personal data for final processing under the retention policy.
+             * @enum {string}
+             */
+            handling: "blocks" | "retain" | "erase-later";
+        };
+        AccountDeletionEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            action: "REQUESTED" | "ASSIGNED" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /** @enum {string|null} */
+            previousStatus: "REQUESTED" | "UNDER_REVIEW" | "APPROVED_PENDING_PROCESSING" | "REJECTED" | "CANCELLED" | "COMPLETED" | null;
+            /** @enum {string} */
+            resultingStatus: "REQUESTED" | "UNDER_REVIEW" | "APPROVED_PENDING_PROCESSING" | "REJECTED" | "CANCELLED" | "COMPLETED";
+            /** Format: uuid */
+            actorId: string;
+            actorName: string;
+            /** @description True when the account holder acted (the request itself). */
+            byAccountHolder: boolean;
+            reason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AccountDeletionDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "UNDER_REVIEW" | "APPROVED_PENDING_PROCESSING" | "REJECTED" | "CANCELLED" | "COMPLETED";
+            /** Format: date-time */
+            requestedAt: string;
+            accountName: string;
+            /** Format: email */
+            accountEmail: string;
+            /** Format: uuid */
+            assignedAdminId: string | null;
+            assignedAdminName: string | null;
+            /** Format: date-time */
+            version: string;
+            /** @enum {string} */
+            accountStatus: "ACTIVE" | "SUSPENDED" | "DELETION_PENDING";
+            /** Format: date-time */
+            accountCreatedAt: string;
+            impact: components["schemas"]["ImpactLineDto"][];
+            blockers: string[];
+            /** @description Decisions this administrator may record now. */
+            allowedDecisions: ("approve" | "reject" | "cancel")[];
+            canAssign: boolean;
+            /** @description Final processing (erasure) stays unavailable until the owner approves a retention policy. */
+            processingAvailable: boolean;
+            history: components["schemas"]["AccountDeletionEventDto"][];
+        };
+        AccountDeletionVersionDto: {
+            /** Format: date-time */
+            version: string;
+        };
+        AccountDeletionDecisionDto: {
+            /** Format: date-time */
+            version: string;
+            /** @enum {string} */
+            decision: "approve" | "reject" | "cancel";
+            reason: string;
+            confirmed: boolean;
+        };
         AdminAuthStatusDto: {
             ready: boolean;
         };
@@ -2728,7 +2880,6 @@ export interface components {
             email: string;
             permissions: string[];
         };
-        Object: Record<string, never>;
         ManufacturerApplicationDto: {
             id: string;
             version: number;
@@ -5696,6 +5847,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudioRateDto"];
                 };
+            };
+        };
+    };
+    AdminController_accountDeletions: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                /** @description open = requested, under review, or approved and waiting for processing. */
+                status?: "open" | "REQUESTED" | "UNDER_REVIEW" | "APPROVED_PENDING_PROCESSING" | "REJECTED" | "CANCELLED" | "COMPLETED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionPageDto"];
+                };
+            };
+        };
+    };
+    AdminController_accountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionDetailDto"];
+                };
+            };
+        };
+    };
+    AdminController_assignAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionVersionDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_decideAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionDecisionDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
