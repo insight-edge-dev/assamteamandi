@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -119,7 +119,7 @@ async function run(browserArgs: string[]) {
         await app.listen(0, '127.0.0.1');
         const api = new URL(await app.getUrl());
         const emails = ['chromium', 'iphone-webkit'].flatMap((browser) =>
-          ['buyer', 'owner', 'reviewer'].map(
+          ['buyer', 'owner', 'reviewer', 'account', 'account-new', 'other'].map(
             (role) => `s60-${role}-${browser}@fixture.example`,
           ),
         );
@@ -129,14 +129,27 @@ async function run(browserArgs: string[]) {
         try {
           // Exercise the actual email link renderer and capture its SMTP payload offline.
           mailer.createTransport = (() => ({
-            async sendMail(message: { to: string; text: string }) {
+            async sendMail(message: {
+              to: string;
+              subject: string;
+              text: string;
+            }) {
               if (!emails.includes(message.to))
                 throw new Error('Unexpected test recipient.');
-              await writeFile(
-                join(fixtureDir, `${message.to}.email`),
-                message.text,
-                { mode: 0o600 },
-              );
+              // Links overwrite `.email`; link-free security notices are
+              // appended to `.notices` so they never replace a pending link.
+              if (/#token=/.test(message.text))
+                await writeFile(
+                  join(fixtureDir, `${message.to}.email`),
+                  message.text,
+                  { mode: 0o600 },
+                );
+              else
+                await appendFile(
+                  join(fixtureDir, `${message.to}.notices`),
+                  `${message.subject}\n`,
+                  { mode: 0o600 },
+                );
               return { accepted: [message.to], rejected: [] };
             },
           })) as typeof smtpFactory;
@@ -163,7 +176,7 @@ async function run(browserArgs: string[]) {
           email,
           sms: {
             async sendVerificationCode({ to, code }) {
-              if (!/^\+120255501[12][1-3]$/.test(to))
+              if (!/^\+120255501[12][1-9]$/.test(to))
                 throw new Error('Unexpected test phone.');
               await writeFile(join(fixtureDir, `${to}.sms`), code, {
                 mode: 0o600,

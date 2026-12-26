@@ -176,6 +176,9 @@ async function credentialsFor() {
 }
 
 function offlineDelivery(state: State): SelfHostedDelivery {
+  const { linkToken } = runtime(
+    '../dist/src/auth/self-hosted/smtp-email.js',
+  ) as typeof import('../src/auth/self-hosted/smtp-email');
   return {
     baseURL: api,
     secret: state.authSecret,
@@ -186,19 +189,22 @@ function offlineDelivery(state: State): SelfHostedDelivery {
         const target = new URL(link);
         if (target.origin !== api)
           throw new Error('Unexpected local verification origin.');
-        const token =
-          purpose === 'verify-email'
-            ? target.searchParams.get('token')
-            : /^\/v1\/auth\/reset-password\/([^/]+)$/.exec(
-                target.pathname,
-              )?.[1];
-        if (!token || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token))
-          throw new Error('Unexpected local verification token.');
+        const token = linkToken(target, purpose);
+        if (!token) throw new Error('Unexpected local verification token.');
         const page = new URL('/account/' + purpose, web);
         page.hash = new URLSearchParams({ token }).toString();
         await writeFile(
           join(directory, 'messages', to + '.' + purpose),
           page.href,
+          { mode: 0o600 },
+        );
+      },
+      // Security notices land beside the links; no message leaves the machine.
+      async sendNotice({ to, notice }) {
+        if (!/^s61b-[a-z-]+@fixture\.example$/.test(to)) return;
+        await writeFile(
+          join(directory, 'messages', to + '.notice-' + notice),
+          new Date().toISOString(),
           { mode: 0o600 },
         );
       },

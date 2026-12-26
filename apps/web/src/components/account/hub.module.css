@@ -304,6 +304,20 @@ a.rowTitle {
   max-width: 30rem;
 }
 
+/* A pending email change: the address can be long, so it wraps (F-01). */
+.pending {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-card);
+  background: var(--ds-surface);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .check {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

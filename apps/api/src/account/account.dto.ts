@@ -2,12 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsEmail,
   IsInt,
   IsOptional,
   IsString,
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
@@ -58,6 +60,16 @@ export class PhoneChangeRequestDto extends CurrentPasswordDto {
   @IsString()
   @Matches(phoneInputPattern)
   phone!: string;
+}
+
+export class EmailChangeRequestDto extends CurrentPasswordDto {
+  @ApiProperty({ type: String, format: 'email', maxLength: 254 })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsEmail()
+  @MaxLength(254)
+  newEmail!: string;
 }
 
 export class PhoneChangeVerifyDto {
@@ -276,15 +288,27 @@ export class SecurityEventDto {
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
 
+export class PendingEmailChangeDto {
+  @ApiProperty({ format: 'email' }) email!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
 export class SecurityOverviewDto {
   @ApiProperty() emailVerified!: boolean;
   @ApiProperty() phoneVerified!: boolean;
   @ApiProperty() passwordSet!: boolean;
   @ApiProperty({
-    enum: ['unavailable'],
-    description: 'Email address changes are not available yet (docs/96).',
+    enum: ['available'],
+    description: 'Email address changes are confirmed from the new inbox.',
   })
-  emailChange!: 'unavailable';
+  emailChange!: 'available';
+  @ApiProperty({
+    type: () => PendingEmailChangeDto,
+    nullable: true,
+    description:
+      'An unconfirmed change; the current address stays in use until then.',
+  })
+  pendingEmailChange!: PendingEmailChangeDto | null;
   @ApiProperty({ type: [SessionDto] }) sessions!: SessionDto[];
   @ApiProperty({ type: [SecurityEventDto] }) events!: SecurityEventDto[];
 }

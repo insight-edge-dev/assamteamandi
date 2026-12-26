@@ -17,6 +17,7 @@ import { SelfHostedIdentity } from './self-hosted-identity';
 import { createHmac, randomBytes } from 'node:crypto';
 import { jwtVerify } from 'jose';
 import type { SecurityNotice } from './delivery';
+import { emailChangeLinkPath } from './smtp-email';
 
 export const SELF_HOSTED_DELIVERY = Symbol('SELF_HOSTED_DELIVERY');
 export const marketplaceDelivery = {
@@ -94,9 +95,20 @@ export class MarketplaceAuth {
     const onPasswordReset = async (userId: string) => {
       const user = await db.selfHostedUser.findUnique({
         where: { id: userId },
-        select: { email: true },
+        select: { email: true, appUserId: true },
       });
       await db.$transaction([
+        // A pending email change dies with the password it was requested
+        // under, so recovering an account also undoes a hijacker's change.
+        // (An unlinked identity has none; never let a missing id widen the filter.)
+        ...(user?.appUserId
+          ? [
+              db.emailChangeRequest.updateMany({
+                where: { userId: user.appUserId, status: 'PENDING' },
+                data: { status: 'CANCELLED', resolvedAt: new Date() },
+              }),
+            ]
+          : []),
         // The opaque web sessions relaying this user's tokens (and their
         // sealed AuthCredential rows, by cascade).
         db.$executeRaw`DELETE FROM "WebSession" WHERE sid IN (SELECT "sessionId" FROM "AuthCredential" WHERE "providerSubject" = ${userId})`,
@@ -334,6 +346,32 @@ export class MarketplaceAuth {
     const send = this.delivery?.email.sendNotice;
     if (!send) return;
     void send.call(this.delivery!.email, { to, notice }).catch(() => undefined);
+  }
+
+  /**
+   * Sends the link that confirms a new sign-in address (S82), after the
+   * caller's transaction commits. Background hand-off, so the response time
+   * never depends on the provider; honours the email-only rehearsal recipient.
+   */
+  sendEmailChangeLink(to: string, token: string) {
+    const delivery = this.delivery;
+    if (!delivery) return;
+    if (delivery.emailOnlyRecipient && to !== delivery.emailOnlyRecipient)
+      return;
+    const link = new URL(emailChangeLinkPath, delivery.baseURL);
+    link.searchParams.set('token', token);
+    setImmediate(() => {
+      void delivery.email
+        .sendLink({ to, link: link.href, purpose: 'change-email' })
+        .catch(() =>
+          console.error(
+            JSON.stringify({
+              event: 'auth_email_action_failed',
+              purpose: 'change-email',
+            }),
+          ),
+        );
+    });
   }
 
   /**

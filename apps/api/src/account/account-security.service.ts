@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseService } from '../database/database.module';
 import { ApiProblem } from '../common/api-problem';
 import { authConfig } from '../auth/auth.config';
@@ -10,12 +11,33 @@ import {
 } from '../auth/self-hosted/self-hosted-auth';
 import { MarketplaceAuth } from '../auth/self-hosted/marketplace-auth';
 import { authUnavailable } from '../auth/auth.config';
-import type { Prisma } from '../generated/prisma/client';
+import { emailSchema } from '../auth/identity-policy';
+import { emailChangeLifetimeMinutes } from '../auth/self-hosted/delivery';
+import { Prisma } from '../generated/prisma/client';
 import { notify } from './notifications';
 
 type Tx = Prisma.TransactionClient;
 
 export const deletionConfirmation = 'DELETE MY ACCOUNT';
+/** Email-change requests one account may start in 24 hours. */
+export const emailChangeDailyLimit = 5;
+
+/** Only this digest of an email-change link token is ever stored. */
+export const emailChangeTokenHash = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+
+const invalidChangeLink = () =>
+  new ApiProblem(
+    'EMAIL_CHANGE_LINK_INVALID',
+    'This link is invalid, expired or already used. Request a new email change from your account.',
+    400,
+  );
+const unavailableAddress = () =>
+  new ApiProblem(
+    'EMAIL_CHANGE_UNAVAILABLE',
+    'This email address cannot be used for your account. Request a change to a different address.',
+    409,
+  );
 
 const rejected = () =>
   new ApiProblem(
@@ -124,10 +146,20 @@ export class AccountSecurityService {
     await this.checkPassword(user.email, user.id, password);
   }
 
-  private async revokeOthers(tx: Tx, userId: string, keepSessionId?: string) {
+  private async revokeOthers(
+    tx: Tx,
+    userId: string,
+    keepSessionId?: string,
+    { includeAdmin = false } = {},
+  ) {
     const webSids = await this.webSessions(tx, userId);
     const sessions = await tx.selfHostedSession.findMany({
-      where: { userId, NOT: { id: { startsWith: adminSessionPrefix } } },
+      where: {
+        userId,
+        ...(!includeAdmin && {
+          NOT: { id: { startsWith: adminSessionPrefix } },
+        }),
+      },
       select: { id: true, token: true },
     });
     const removed = sessions.filter((session) => session.id !== keepSessionId);
@@ -218,6 +250,8 @@ export class AccountSecurityService {
       await tx.selfHostedPhoneChallenge.deleteMany({
         where: { userId: user.id },
       });
+      // So does an email change requested under it.
+      await this.cancelPendingEmailChange(tx, account.id);
       const count = input.signOutOtherSessions
         ? await this.revokeOthers(tx, user.id, current)
         : 0;
@@ -241,6 +275,241 @@ export class AccountSecurityService {
       message: signedOut
         ? `Password changed. ${signedOut} other session${signedOut === 1 ? ' was' : 's were'} signed out.`
         : 'Password changed.',
+    };
+  }
+
+  private cancelPendingEmailChange(tx: Tx, accountId: string) {
+    return tx.emailChangeRequest.updateMany({
+      where: { userId: accountId, status: 'PENDING' },
+      data: { status: 'CANCELLED', resolvedAt: new Date() },
+    });
+  }
+
+  /**
+   * Starts a sign-in email change (S82). The current address stays in use;
+   * the new one takes over only when the link sent to it is opened
+   * (confirmEmailChange). A new request supersedes any pending one. Whether
+   * the new address already belongs to an account never changes the
+   * response: a taken address gets a request that can never be confirmed,
+   * and no link is sent to it.
+   */
+  async requestEmailChange(
+    principal: Principal,
+    input: { currentPassword: string; newEmail: string },
+  ) {
+    const parsed = emailSchema.safeParse(input.newEmail);
+    if (!parsed.success)
+      throw new ApiProblem(
+        'EMAIL_INVALID',
+        'Enter a valid email address.',
+        422,
+      );
+    const newEmail = parsed.data;
+    const { account, user } = await this.identity(principal);
+    if (newEmail === user.email)
+      throw new ApiProblem(
+        'EMAIL_UNCHANGED',
+        'This is already your sign-in email.',
+        422,
+      );
+    const current = await this.currentSessionId(principal);
+    await this.confirmPassword(principal, input.currentPassword);
+    const token = randomBytes(32).toString('base64url');
+    const now = new Date();
+    const deliverable = await this.db.$transaction(async (tx) => {
+      const live = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "AppUser" WHERE id = ${account.id}::uuid AND status = 'ACTIVE' FOR UPDATE
+      `;
+      if (!live.length)
+        throw new ApiProblem(
+          'ACCOUNT_RESTRICTED',
+          'This account is restricted.',
+          403,
+        );
+      const recent = await tx.emailChangeRequest.count({
+        where: {
+          userId: account.id,
+          createdAt: { gt: new Date(now.getTime() - 24 * 3600_000) },
+        },
+      });
+      if (recent >= emailChangeDailyLimit)
+        throw new ApiProblem(
+          'EMAIL_CHANGE_RATE_LIMITED',
+          'Too many email change requests today. Try again tomorrow.',
+          429,
+        );
+      const [identities, accounts] = await Promise.all([
+        tx.selfHostedUser.count({ where: { email: newEmail } }),
+        tx.appUser.count({ where: { emailNormalized: newEmail } }),
+      ]);
+      await tx.emailChangeRequest.updateMany({
+        where: { userId: account.id, status: 'PENDING' },
+        data: { status: 'SUPERSEDED', resolvedAt: now },
+      });
+      await tx.emailChangeRequest.create({
+        data: {
+          userId: account.id,
+          newEmailNormalized: newEmail,
+          tokenHash: emailChangeTokenHash(token),
+          requestedSessionId: current,
+          expiresAt: new Date(
+            now.getTime() + emailChangeLifetimeMinutes * 60_000,
+          ),
+        },
+      });
+      await tx.accountSecurityEvent.create({
+        data: { userId: account.id, type: 'EMAIL_CHANGE_REQUESTED' },
+      });
+      return identities === 0 && accounts === 0;
+    });
+    if (deliverable) this.marketplace.sendEmailChangeLink(newEmail, token);
+    this.marketplace.sendSecurityNotice(user.email, 'email-change-requested');
+    return {
+      ok: true,
+      message: `If ${newEmail} can be used for an account, a confirmation link is on its way to it. It expires in ${emailChangeLifetimeMinutes} minutes. Your current email stays in use until you confirm.`,
+    };
+  }
+
+  async cancelEmailChange(principal: Principal) {
+    const { account } = await this.identity(principal);
+    const { count } = await this.db.$transaction((tx) =>
+      this.cancelPendingEmailChange(tx, account.id),
+    );
+    return {
+      ok: true,
+      message: count
+        ? 'The pending email change was cancelled.'
+        : 'No email change was pending.',
+    };
+  }
+
+  /**
+   * Completes an email change from the link sent to the new address. Needs
+   * no session: opening the link proves control of the new inbox, and the
+   * request itself was made after password re-confirmation. One transaction,
+   * under the identity lock shared with email confirmation and password
+   * reset, moves the address in both identity records, so they never
+   * disagree. The account id, ownership, admin access, saved items and
+   * contact history are keyed by id and stay as they are. Outstanding reset
+   * links (sent to the old inbox) and every other session end; the session
+   * that asked for the change stays signed in.
+   */
+  async confirmEmailChange(token: string) {
+    const found = await this.db.emailChangeRequest.findUnique({
+      where: { tokenHash: emailChangeTokenHash(token) },
+      select: {
+        id: true,
+        userId: true,
+        user: { select: { selfHostedIdentity: { select: { id: true } } } },
+      },
+    });
+    const identityId = found?.user.selfHostedIdentity?.id;
+    if (!found || !identityId) throw invalidChangeLink();
+    const attempt = () =>
+      this.db.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`identity:${identityId}`}, 0))`;
+          const [request] = await tx.$queryRaw<
+            {
+              status: string;
+              expiresAt: Date;
+              newEmailNormalized: string;
+              requestedSessionId: string | null;
+            }[]
+          >`
+            SELECT status, "expiresAt", "newEmailNormalized", "requestedSessionId"
+            FROM "EmailChangeRequest" WHERE id = ${found.id}::uuid FOR UPDATE
+          `;
+          const now = new Date();
+          if (request?.status !== 'PENDING' || request.expiresAt <= now)
+            return { outcome: 'invalid' as const };
+          const [person] = await tx.$queryRaw<
+            { status: string; emailNormalized: string }[]
+          >`SELECT status, "emailNormalized" FROM "AppUser" WHERE id = ${found.userId}::uuid FOR UPDATE`;
+          const [identity] = await tx.$queryRaw<{ email: string }[]>`
+            SELECT email FROM "SelfHostedUser" WHERE id = ${identityId} FOR UPDATE
+          `;
+          const close = (status: 'CANCELLED') =>
+            tx.emailChangeRequest.update({
+              where: { id: found.id },
+              data: { status, resolvedAt: now },
+            });
+          if (
+            person?.status !== 'ACTIVE' ||
+            !identity ||
+            person.emailNormalized !== identity.email
+          ) {
+            await close('CANCELLED');
+            return { outcome: 'invalid' as const };
+          }
+          const newEmail = request.newEmailNormalized;
+          const [identities, accounts] = await Promise.all([
+            tx.selfHostedUser.count({ where: { email: newEmail } }),
+            tx.appUser.count({ where: { emailNormalized: newEmail } }),
+          ]);
+          if (identities || accounts) {
+            await close('CANCELLED');
+            return { outcome: 'unavailable' as const };
+          }
+          await tx.selfHostedUser.update({
+            where: { id: identityId },
+            data: { email: newEmail, emailVerified: true },
+          });
+          await tx.appUser.update({
+            where: { id: found.userId },
+            data: { emailNormalized: newEmail, emailVerifiedAt: now },
+          });
+          await tx.emailChangeRequest.update({
+            where: { id: found.id },
+            data: { status: 'COMPLETED', resolvedAt: now },
+          });
+          // Reset links went to the old inbox; they must not outlive it.
+          await tx.selfHostedVerification.deleteMany({
+            where: { value: identityId },
+          });
+          const keep = request.requestedSessionId ?? undefined;
+          const signedOut = await this.revokeOthers(tx, identityId, keep, {
+            includeAdmin: true,
+          });
+          await tx.accountSecurityEvent.create({
+            data: { userId: found.userId, type: 'EMAIL_CHANGED' },
+          });
+          if (signedOut)
+            await tx.accountSecurityEvent.create({
+              data: { userId: found.userId, type: 'OTHER_SESSIONS_REVOKED' },
+            });
+          await notify(tx, {
+            recipientId: found.userId,
+            type: 'EMAIL_CHANGED',
+            destination: '/account/security',
+          });
+          return { outcome: 'changed' as const, previous: identity.email };
+        },
+        { maxWait: 10_000, timeout: 30_000 },
+      );
+    let result: Awaited<ReturnType<typeof attempt>>;
+    try {
+      result = await attempt();
+    } catch (error) {
+      // Another account took the address between the check and the write.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        await this.db.emailChangeRequest.updateMany({
+          where: { id: found.id, status: 'PENDING' },
+          data: { status: 'CANCELLED', resolvedAt: new Date() },
+        });
+        throw unavailableAddress();
+      }
+      throw error;
+    }
+    if (result.outcome === 'invalid') throw invalidChangeLink();
+    if (result.outcome === 'unavailable') throw unavailableAddress();
+    this.marketplace.sendSecurityNotice(result.previous, 'email-changed');
+    return {
+      ok: true,
+      message: 'Email address changed. Use it the next time you sign in.',
     };
   }
 
@@ -289,7 +558,7 @@ export class AccountSecurityService {
     const { account, user } = await this.identity(principal);
     const current = await this.currentSessionId(principal);
     const now = new Date();
-    const [sessions, web, events] = await Promise.all([
+    const [sessions, web, events, pending] = await Promise.all([
       this.db.selfHostedSession.findMany({
         where: {
           userId: user.id,
@@ -305,6 +574,14 @@ export class AccountSecurityService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 10,
         select: { type: true, createdAt: true },
+      }),
+      this.db.emailChangeRequest.findFirst({
+        where: {
+          userId: account.id,
+          status: 'PENDING',
+          expiresAt: { gt: now },
+        },
+        select: { newEmailNormalized: true, expiresAt: true },
       }),
     ]);
     const byToken = new Map(web.map((item) => [item.token, item]));
@@ -346,7 +623,13 @@ export class AccountSecurityService {
       emailVerified: true,
       phoneVerified: Boolean(account.phoneVerifiedAt),
       passwordSet: true,
-      emailChange: 'unavailable' as const,
+      emailChange: 'available' as const,
+      pendingEmailChange: pending
+        ? {
+            email: pending.newEmailNormalized,
+            expiresAt: pending.expiresAt.toISOString(),
+          }
+        : null,
       sessions: items,
       events: events.map((event) => ({
         type: event.type,
@@ -507,6 +790,7 @@ export class AccountSecurityService {
         type: 'ACCOUNT_DELETION_REQUESTED',
         dedupeKey: 'account-deletion',
       });
+      await this.cancelPendingEmailChange(tx, account.id);
       // Access ends everywhere, including this session.
       await this.revokeOthers(tx, user.id);
     });

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { MarketplaceAuth } from '../../src/auth/self-hosted/marketplace-auth';
 import type { SelfHostedDelivery } from '../../src/auth/self-hosted/live-delivery';
+import type { SecurityNotice } from '../../src/auth/self-hosted/delivery';
 
 /*
  * Test-only Better Auth identities (S81). Users are created through the same
@@ -14,20 +15,27 @@ import type { SelfHostedDelivery } from '../../src/auth/self-hosted/live-deliver
 export type CapturedDelivery = SelfHostedDelivery & {
   links: Map<string, string[]>;
   codes: Map<string, string[]>;
+  /** Fixed security notices by recipient, in send order. */
+  notices: Map<string, SecurityNotice[]>;
 };
 
 export function capturedDelivery(baseURL = 'http://localhost:4000') {
   const links = new Map<string, string[]>();
   const codes = new Map<string, string[]>();
+  const notices = new Map<string, SecurityNotice[]>();
   const delivery: CapturedDelivery = {
     baseURL,
     secret: randomBytes(32).toString('hex'),
     otpKey: randomBytes(32),
     links,
     codes,
+    notices,
     email: {
       async sendLink({ to, link }) {
         links.set(to, [...(links.get(to) ?? []), link]);
+      },
+      async sendNotice({ to, notice }) {
+        notices.set(to, [...(notices.get(to) ?? []), notice]);
       },
     },
     sms: {

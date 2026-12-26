@@ -24,53 +24,56 @@ enum ProfessionalPurpose {
 }
 
 model AppUser {
-  id                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  issuer                   String                   @db.VarChar(300)
-  providerSubject          String                   @db.Uuid
-  fullName                 String                   @db.VarChar(120)
-  emailNormalized          String                   @unique @db.VarChar(254)
-  phoneE164                String                   @db.VarChar(16)
-  emailVerifiedAt          DateTime                 @db.Timestamptz(3)
-  phoneVerifiedAt          DateTime                 @db.Timestamptz(3)
-  status                   AccountStatus            @default(ACTIVE)
-  createdAt                DateTime                 @default(now()) @db.Timestamptz(3)
-  updatedAt                DateTime                 @updatedAt @db.Timestamptz(3)
+  id                       String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  issuer                   String                       @db.VarChar(300)
+  providerSubject          String                       @db.Uuid
+  fullName                 String                       @db.VarChar(120)
+  emailNormalized          String                       @unique @db.VarChar(254)
+  phoneE164                String                       @db.VarChar(16)
+  emailVerifiedAt          DateTime                     @db.Timestamptz(3)
+  phoneVerifiedAt          DateTime                     @db.Timestamptz(3)
+  status                   AccountStatus                @default(ACTIVE)
+  createdAt                DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                     @updatedAt @db.Timestamptz(3)
   professionalProfile      ProfessionalProfile?
   contactEvents            CTAEvent[]
   memberships              OrganizationMembership[]
-  createdRevisions         OrganizationRevision[]   @relation("RevisionCreator")
-  reviewedRevisions        OrganizationRevision[]   @relation("RevisionReviewer")
-  uploadedEvidence         BusinessEvidenceAsset[]  @relation("EvidenceUploader")
-  submittedVerifications   BusinessVerification[]   @relation("VerificationSubmitter")
-  reviewedVerifications    BusinessVerification[]   @relation("VerificationReviewer")
-  revokedVerifications     BusinessVerification[]   @relation("VerificationRevoker")
-  uploadedMedia            MediaAsset[]             @relation("MediaUploader")
+  createdRevisions         OrganizationRevision[]       @relation("RevisionCreator")
+  reviewedRevisions        OrganizationRevision[]       @relation("RevisionReviewer")
+  uploadedEvidence         BusinessEvidenceAsset[]      @relation("EvidenceUploader")
+  submittedVerifications   BusinessVerification[]       @relation("VerificationSubmitter")
+  reviewedVerifications    BusinessVerification[]       @relation("VerificationReviewer")
+  revokedVerifications     BusinessVerification[]       @relation("VerificationRevoker")
+  uploadedMedia            MediaAsset[]                 @relation("MediaUploader")
   reviewedMedia            MediaReview[]
-  submittedProductReviews  ProductReview[]          @relation("ProductReviewSubmitter")
-  reviewedProducts         ProductReview[]          @relation("ProductReviewReviewer")
-  submittedRateReviews     RateReview[]             @relation("RateReviewSubmitter")
-  reviewedRates            RateReview[]             @relation("RateReviewReviewer")
-  rateTakedowns            WholesaleRateTakedown[]  @relation("RateTakedownActor")
-  authoredKnowledge        KnowledgeRevision[]      @relation("KnowledgeAuthor")
-  submittedKnowledge       KnowledgeRevision[]      @relation("KnowledgeSubmitter")
-  reviewedKnowledge        KnowledgeRevision[]      @relation("KnowledgeReviewer")
-  archivedKnowledge        KnowledgeArticle[]       @relation("KnowledgeArchiver")
+  submittedProductReviews  ProductReview[]              @relation("ProductReviewSubmitter")
+  reviewedProducts         ProductReview[]              @relation("ProductReviewReviewer")
+  submittedRateReviews     RateReview[]                 @relation("RateReviewSubmitter")
+  reviewedRates            RateReview[]                 @relation("RateReviewReviewer")
+  rateTakedowns            WholesaleRateTakedown[]      @relation("RateTakedownActor")
+  authoredKnowledge        KnowledgeRevision[]          @relation("KnowledgeAuthor")
+  submittedKnowledge       KnowledgeRevision[]          @relation("KnowledgeSubmitter")
+  reviewedKnowledge        KnowledgeRevision[]          @relation("KnowledgeReviewer")
+  archivedKnowledge        KnowledgeArticle[]           @relation("KnowledgeArchiver")
   companyLifecycleEvents   CompanyLifecycleEvent[]
-  contactProposals         ContactChannelProposal[] @relation("ContactProposalCreator")
-  reviewedContactProposals ContactChannelProposal[] @relation("ContactProposalReviewer")
+  contactProposals         ContactChannelProposal[]     @relation("ContactProposalCreator")
+  reviewedContactProposals ContactChannelProposal[]     @relation("ContactProposalReviewer")
   adminAccess              AdminAccess?
   adminGrantEvents         AdminGrantEvent[]
   selfHostedIdentity       SelfHostedUser?
-  createdReferenceRates    ReferenceRate[]          @relation("ReferenceRateCreator")
-  updatedReferenceRates    ReferenceRate[]          @relation("ReferenceRateUpdater")
+  createdReferenceRates    ReferenceRate[]              @relation("ReferenceRateCreator")
+  updatedReferenceRates    ReferenceRate[]              @relation("ReferenceRateUpdater")
   referenceRateEvents      ReferenceRateEvent[]
   referenceRateImports     ReferenceRateImport[]
   notifications            Notification[]
   notificationPreference   NotificationPreference?
   securityEvents           AccountSecurityEvent[]
+  emailChangeRequests      EmailChangeRequest[]
+  assignedDeletionRequests AccountDeletionRequest[]     @relation("DeletionAssignee")
+  deletionReviewEvents     AccountDeletionReviewEvent[] @relation("DeletionReviewActor")
   savedSuppliers           SavedSupplier[]
   savedTeaProducts         SavedTeaProduct[]
-  deletionRequest          AccountDeletionRequest?
+  deletionRequest          AccountDeletionRequest?      @relation("DeletionRequester")
   contactChannelEvents     ContactChannelEvent[]
 
   @@unique([issuer, providerSubject])
@@ -1106,6 +1109,8 @@ enum NotificationType {
   BUSINESS_VERIFICATION_UPDATED
   SUPPLIER_QUOTE_UNPUBLISHED
   ORGANIZATION_STATUS_CHANGED
+  EMAIL_CHANGED
+  ACCOUNT_DELETION_UPDATED
 }
 
 enum NotificationCategory {
@@ -1154,6 +1159,8 @@ enum AccountSecurityEventType {
   OTHER_SESSIONS_REVOKED
   DELETION_REQUESTED
   EMAIL_VERIFIED_ELSEWHERE
+  EMAIL_CHANGE_REQUESTED
+  EMAIL_CHANGED
 }
 
 // Append-only record of security changes. No IP address, device or password data.
@@ -1194,17 +1201,76 @@ enum AccountDeletionStatus {
   REQUESTED
   COMPLETED
   CANCELLED
+  UNDER_REVIEW
+  APPROVED_PENDING_PROCESSING
+  REJECTED
 }
 
-// A tracked request. Final erasure of personal data waits for the owner's
-// retention decision; access ends when the request is recorded.
+// A tracked request, reviewed by an administrator (S82). Final erasure of
+// personal data waits for the owner's retention decision (docs/97): nothing
+// sets COMPLETED yet, and access ends when the request is recorded.
 model AccountDeletionRequest {
-  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId      String                @unique @db.Uuid
-  user        AppUser               @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status      AccountDeletionStatus @default(REQUESTED)
-  requestedAt DateTime              @default(now()) @db.Timestamptz(3)
-  processedAt DateTime?             @db.Timestamptz(3)
+  id              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String                       @unique @db.Uuid
+  user            AppUser                      @relation("DeletionRequester", fields: [userId], references: [id], onDelete: Restrict)
+  status          AccountDeletionStatus        @default(REQUESTED)
+  requestedAt     DateTime                     @default(now()) @db.Timestamptz(3)
+  processedAt     DateTime?                    @db.Timestamptz(3)
+  assignedAdminId String?                      @db.Uuid
+  assignedAdmin   AppUser?                     @relation("DeletionAssignee", fields: [assignedAdminId], references: [id], onDelete: Restrict)
+  updatedAt       DateTime                     @default(now()) @db.Timestamptz(3)
+  events          AccountDeletionReviewEvent[]
+
+  @@index([status, requestedAt, id])
+}
+
+enum AccountDeletionAction {
+  REQUESTED
+  ASSIGNED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+// Append-only review history; never edited or erased with the request.
+model AccountDeletionReviewEvent {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId       String                 @db.Uuid
+  request         AccountDeletionRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  actorId         String                 @db.Uuid
+  actor           AppUser                @relation("DeletionReviewActor", fields: [actorId], references: [id], onDelete: Restrict)
+  action          AccountDeletionAction
+  previousStatus  AccountDeletionStatus?
+  resultingStatus AccountDeletionStatus
+  reason          String?                @db.VarChar(2000)
+  createdAt       DateTime               @default(now()) @db.Timestamptz(3)
+
+  @@index([requestId, createdAt, id])
+}
+
+enum EmailChangeStatus {
+  PENDING
+  COMPLETED
+  SUPERSEDED
+  CANCELLED
+}
+
+// A new sign-in address awaiting proof of control (S82). The current address
+// stays in use until the link is confirmed; only the link token's SHA-256 is
+// stored. At most one PENDING request per account (partial unique index).
+model EmailChangeRequest {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String            @db.Uuid
+  user               AppUser           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  newEmailNormalized String            @db.VarChar(254)
+  tokenHash          String            @unique @db.Char(64)
+  status             EmailChangeStatus @default(PENDING)
+  requestedSessionId String?           @db.VarChar(200)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  expiresAt          DateTime          @db.Timestamptz(3)
+  resolvedAt         DateTime?         @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
 }
 
 enum ContactChannelAction {

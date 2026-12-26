@@ -315,7 +315,8 @@ test('S82 profile and security show identity, change forms and sessions', async 
         json: {
           emailVerified: true,
           phoneVerified: true,
-          emailChange: 'unavailable',
+          emailChange: 'available',
+          pendingEmailChange: null,
           sessions: [
             {
               id: 'session-current',
@@ -352,7 +353,9 @@ test('S82 profile and security show identity, change forms and sessions', async 
     page.getByRole('heading', { name: 'Email and phone' }),
   ).toBeVisible();
   await expect(page.locator('main')).toContainText(me.email);
-  await expect(page.getByText('cannot be changed yet')).toBeVisible();
+  await expect(
+    page.getByText('A new email takes over only after you confirm it'),
+  ).toBeVisible();
 
   await page.goto('/account/security');
   const sessions = page.getByRole('list', { name: 'Active sessions' });
@@ -402,6 +405,107 @@ test('S82 profile and security show identity, change forms and sessions', async 
   await expect(
     page.getByRole('button', { name: /^Sign out web browser session/ }),
   ).toHaveCount(0);
+});
+
+test('S82 email change asks for the password, shows the pending address and can cancel it', async ({
+  page,
+}) => {
+  const bodies: Record<string, unknown> = {};
+  let pending: { email: string; expiresAt: string } | null = null;
+  const longAddress =
+    'a.very.long.synthetic.mailbox.name.for.wrapping@subdomain.example.invalid';
+  await relay(page, (path, method, body) => {
+    if (path === '/me/security')
+      return {
+        json: {
+          emailVerified: true,
+          phoneVerified: true,
+          emailChange: 'available',
+          pendingEmailChange: pending,
+          sessions: [],
+          events: [],
+        },
+      };
+    if (path === '/me/security/email/request' && method === 'POST') {
+      bodies[path] = body;
+      pending = { email: longAddress, expiresAt: '2026-12-10T10:00:00.000Z' };
+      return { json: { message: 'Link on its way for the fixture.' } };
+    }
+    if (path === '/me/security/email/cancel' && method === 'POST') {
+      pending = null;
+      return { json: { message: 'The pending email change was cancelled.' } };
+    }
+  });
+  await page.goto('/account/security');
+  await expect(page.getByText(`Current email: ${me.email}`)).toBeVisible();
+  await page.getByLabel('New email address').fill(longAddress);
+  await page.locator('#emailCurrentPassword').fill('synthetic-old-pass');
+  await page.getByRole('button', { name: 'Send confirmation link' }).click();
+  await expect(
+    page.getByText('Link on its way for the fixture.'),
+  ).toBeVisible();
+  expect(bodies['/me/security/email/request']).toEqual({
+    currentPassword: 'synthetic-old-pass',
+    newEmail: longAddress,
+  });
+  // The form clears, and the pending address is shown without overflowing.
+  await expect(page.getByLabel('New email address')).toHaveValue('');
+  await expect(page.getByText('Waiting for confirmation from')).toContainText(
+    longAddress,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole('button', { name: 'Cancel email change' }).click();
+  await expect(
+    page.getByText('The pending email change was cancelled.'),
+  ).toBeVisible();
+  await expect(page.getByText('Waiting for confirmation from')).toHaveCount(0);
+});
+
+test('S82 email change link is consumed from the fragment and confirmed only on request', async ({
+  page,
+}) => {
+  const token = 'Synthetic_Change_Token_0123456789abcdefghij';
+  const bodies: unknown[] = [];
+  let reply: { status: number; json: unknown } = {
+    status: 200,
+    json: {
+      message: 'Email address changed. Use it the next time you sign in.',
+    },
+  };
+  await relay(page, (path, method, body) => {
+    if (path === '/auth/email-change/confirm-link' && method === 'POST') {
+      bodies.push(body);
+      return reply;
+    }
+  });
+  await page.goto(`/account/change-email#token=${token}`);
+  const confirm = page.getByRole('button', { name: 'Confirm new email' });
+  await expect(confirm).toBeVisible();
+  // The token leaves the address bar before anything is sent.
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+  expect(bodies).toEqual([]);
+  await confirm.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sign-in email changed' }),
+  ).toBeVisible();
+  expect(bodies).toEqual([{ token }]);
+
+  reply = { status: 400, json: { error_code: 'EMAIL_CHANGE_LINK_INVALID' } };
+  await page.goto(`/account/change-email#token=${token}`);
+  await page.getByRole('button', { name: 'Confirm new email' }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'This link cannot be used' }),
+  ).toContainText('invalid, expired or already used');
+  await expect(
+    page.getByRole('button', { name: 'Confirm new email' }),
+  ).toHaveCount(0);
+
+  await page.goto('/account/change-email');
+  await expect(page.getByText('Open the link from your email')).toBeVisible();
 });
 
 test('S82 preferences keep essential notices on and save optional consent', async ({

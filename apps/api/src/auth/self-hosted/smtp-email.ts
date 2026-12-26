@@ -1,7 +1,12 @@
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import { emailSchema } from '../identity-policy';
-import type { AuthEmailDelivery, SecurityNotice } from './delivery';
+import {
+  emailChangeLifetimeMinutes,
+  type AuthEmailDelivery,
+  type EmailLinkPurpose,
+  type SecurityNotice,
+} from './delivery';
 
 /*
  * Provider-neutral SMTP delivery for account email (S81). Any SMTP service
@@ -90,30 +95,49 @@ export function createSmtpTransport(env: SmtpSettings) {
  */
 export function accountEmail(
   link: string,
-  purpose: 'verify-email' | 'reset-password',
+  purpose: EmailLinkPurpose,
   api: URL,
   web: URL,
 ) {
   const target = new URL(link);
   if (target.origin !== api.origin || target.username || target.password)
     throw new Error('Unexpected account link.');
-  const verify = purpose === 'verify-email';
-  const token = verify
-    ? target.pathname === '/v1/auth/verify-email' &&
-      target.searchParams.get('token')
-    : /^\/v1\/auth\/reset-password\/([^/]+)$/.exec(target.pathname)?.[1];
-  if (!token || !/^[A-Za-z0-9._~-]{1,4096}$/.test(token))
-    throw new Error('Unexpected account link.');
+  const token = linkToken(target, purpose);
+  if (!token) throw new Error('Unexpected account link.');
   const page = new URL(`/account/${purpose}`, web);
   page.hash = new URLSearchParams({ token }).toString();
-  const subject = verify
-    ? 'Verify your Assam Tea Mandi email'
-    : 'Reset your Assam Tea Mandi password';
-  const text = verify
-    ? `${subject}\n\nConfirm this email address for your Assam Tea Mandi account:\n${page.href}\n\nThis link expires in 15 minutes and works once. If you did not create an account, ignore this email.`
-    : `${subject}\n\nUse this link to choose a new password:\n${page.href}\n\nThis link expires in 15 minutes and works once. If you did not ask to reset your password, ignore this email; your password is unchanged.`;
-  return { subject, text };
+  const subjects: Record<EmailLinkPurpose, string> = {
+    'verify-email': 'Verify your Assam Tea Mandi email',
+    'reset-password': 'Reset your Assam Tea Mandi password',
+    'change-email': 'Confirm your new Assam Tea Mandi email',
+  };
+  const bodies: Record<EmailLinkPurpose, string> = {
+    'verify-email': `Confirm this email address for your Assam Tea Mandi account:\n${page.href}\n\nThis link expires in 15 minutes and works once. If you did not create an account, ignore this email.`,
+    'reset-password': `Use this link to choose a new password:\n${page.href}\n\nThis link expires in 15 minutes and works once. If you did not ask to reset your password, ignore this email; your password is unchanged.`,
+    'change-email': `Confirm that this address should become the sign-in email for your Assam Tea Mandi account:\n${page.href}\n\nThis link expires in ${emailChangeLifetimeMinutes} minutes and works once. Until you confirm, the account keeps its current email. If you did not ask for this change, ignore this email.`,
+  };
+  const subject = subjects[purpose];
+  return { subject, text: `${subject}\n\n${bodies[purpose]}` };
 }
+
+/**
+ * The token in an API link of the given purpose, or null. Shared by the
+ * email renderer and the offline harnesses so they accept the same links.
+ */
+export function linkToken(target: URL, purpose: EmailLinkPurpose) {
+  const token =
+    purpose === 'verify-email'
+      ? target.pathname === '/v1/auth/verify-email' &&
+        target.searchParams.get('token')
+      : purpose === 'change-email'
+        ? target.pathname === emailChangeLinkPath &&
+          target.searchParams.get('token')
+        : /^\/v1\/auth\/reset-password\/([^/]+)$/.exec(target.pathname)?.[1];
+  return token && /^[A-Za-z0-9._~-]{1,4096}$/.test(token) ? token : null;
+}
+
+/** API path carried by change-email links; the web page posts the token back. */
+export const emailChangeLinkPath = '/v1/auth/email-change/confirm';
 
 /** Fixed security notices (S82). No link, code, address or account detail. */
 export function securityNoticeEmail(notice: SecurityNotice, web: URL) {
@@ -122,14 +146,29 @@ export function securityNoticeEmail(notice: SecurityNotice, web: URL) {
   const subjects: Record<SecurityNotice, string> = {
     'password-changed': 'Your Assam Tea Mandi password was changed',
     'phone-changed': 'Your Assam Tea Mandi phone number was changed',
+    'email-change-requested':
+      'A change to your Assam Tea Mandi sign-in email was requested',
+    'email-changed': 'Your Assam Tea Mandi sign-in email was changed',
     'account-deletion-requested':
       'Your Assam Tea Mandi account deletion request',
+    'account-deletion-approved':
+      'Your Assam Tea Mandi account deletion request was approved',
+    'account-deletion-rejected':
+      'Your Assam Tea Mandi account deletion request was not approved',
+    'account-deletion-cancelled':
+      'Your Assam Tea Mandi account deletion request was cancelled',
   };
   const bodies: Record<SecurityNotice, string> = {
     'password-changed': `The password for your account was just changed.\n\nIf this was you, no action is needed. If not, reset your password now: ${recovery}\nThen review your sessions: ${security}`,
     'phone-changed': `The verified phone number on your account was just changed.\n\nIf this was you, no action is needed. If not, reset your password now: ${recovery}`,
+    'email-change-requested': `Someone signed in to your account asked to use a different sign-in email. Your account keeps this address unless the new one is confirmed within ${emailChangeLifetimeMinutes} minutes.\n\nIf this was you, no action is needed. If not, reset your password now, which cancels the change: ${recovery}`,
+    'email-changed': `The sign-in email for your account was just changed, and this address no longer signs in to it. Other sessions were signed out.\n\nIf you did not make this change, contact platform support straight away.`,
     'account-deletion-requested':
       'We recorded a request to delete your account, and signed it out everywhere.\n\nIf you did not make this request, reply to this email or contact platform support.',
+    'account-deletion-approved':
+      'An administrator approved your request to delete your account. The account stays closed while it is processed under our data retention policy; nothing more is needed from you.',
+    'account-deletion-rejected': `An administrator did not approve your request to delete your account, and the account is open again. You can sign in as before: ${security}\n\nContact platform support if you have questions.`,
+    'account-deletion-cancelled': `Your request to delete your account was cancelled, and the account is open again. You can sign in as before: ${security}`,
   };
   return {
     subject: subjects[notice],

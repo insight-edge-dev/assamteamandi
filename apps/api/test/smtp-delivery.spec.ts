@@ -7,9 +7,13 @@ import {
   accountEmail,
   backgroundEmail,
   createSmtpTransport,
+  emailChangeLinkPath,
+  linkToken,
   parseSmtpSettings,
+  securityNoticeEmail,
   smtpEmailDelivery,
 } from '../src/auth/self-hosted/smtp-email';
+import type { SecurityNotice } from '../src/auth/self-hosted/delivery';
 import {
   normalizePhoneInput,
   phoneInputPattern,
@@ -190,6 +194,62 @@ describe('production SMTP account delivery', () => {
       ).text,
     ).toContain(
       `${web.origin}/account/reset-password#token=fixture-reset-token`,
+    );
+  });
+
+  it('renders change-email links to the web confirmation page, token in the fragment only', () => {
+    const link = `${api.origin}${emailChangeLinkPath}?token=fixture_change_token_0123456789`;
+    const { subject, text } = accountEmail(link, 'change-email', api, web);
+    expect(subject).toBe('Confirm your new Assam Tea Mandi email');
+    expect(text).toContain(
+      `${web.origin}/account/change-email#token=fixture_change_token_0123456789`,
+    );
+    expect(text).toContain('expires in 30 minutes and works once');
+    expect(text).not.toContain(api.origin);
+    // A change-email token is accepted only on its own path, and vice versa.
+    for (const [path, purpose] of [
+      [
+        '/v1/auth/verify-email?token=fixture_change_token_0123456789',
+        'change-email',
+      ],
+      [
+        `${emailChangeLinkPath}?token=fixture_change_token_0123456789`,
+        'verify-email',
+      ],
+      [`${emailChangeLinkPath}?token=bad%20token`, 'change-email'],
+    ] as const)
+      expect(linkToken(new URL(path, api), purpose)).toBeNull();
+    expect(() =>
+      accountEmail(
+        `https://elsewhere.example.invalid${emailChangeLinkPath}?token=fixture_change_token_0123456789`,
+        'change-email',
+        api,
+        web,
+      ),
+    ).toThrow('Unexpected account link.');
+  });
+
+  it('renders every security notice as fixed text without links to anything but the site', () => {
+    const notices: SecurityNotice[] = [
+      'password-changed',
+      'phone-changed',
+      'email-change-requested',
+      'email-changed',
+      'account-deletion-requested',
+      'account-deletion-approved',
+      'account-deletion-rejected',
+      'account-deletion-cancelled',
+    ];
+    for (const notice of notices) {
+      const { subject, text } = securityNoticeEmail(notice, web);
+      expect(subject).toMatch(/Assam Tea Mandi/);
+      expect(text.startsWith(subject)).toBe(true);
+      for (const url of text.match(/https?:\/\/\S+/g) ?? [])
+        expect(new URL(url).origin).toBe(web.origin);
+      expect(text).not.toMatch(/token|code:/i);
+    }
+    expect(securityNoticeEmail('email-change-requested', web).text).toContain(
+      '/account/recovery',
     );
   });
 

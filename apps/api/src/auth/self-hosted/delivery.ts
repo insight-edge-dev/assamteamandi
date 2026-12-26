@@ -1,13 +1,25 @@
 export const phoneOtpLifetimeMinutes = 10;
+/** Lifetime of an email-address change link (S82). */
+export const emailChangeLifetimeMinutes = 30;
+
+export type EmailLinkPurpose =
+  'verify-email' | 'reset-password' | 'change-email';
 
 export type SecurityNotice =
-  'password-changed' | 'phone-changed' | 'account-deletion-requested';
+  | 'password-changed'
+  | 'phone-changed'
+  | 'email-change-requested'
+  | 'email-changed'
+  | 'account-deletion-requested'
+  | 'account-deletion-approved'
+  | 'account-deletion-rejected'
+  | 'account-deletion-cancelled';
 
 export interface AuthEmailDelivery {
   sendLink(message: {
     to: string;
     link: string;
-    purpose: 'verify-email' | 'reset-password';
+    purpose: EmailLinkPurpose;
   }): Promise<void>;
   /** Fixed-text security notice; carries no link, code or account data. */
   sendNotice?(message: { to: string; notice: SecurityNotice }): Promise<void>;

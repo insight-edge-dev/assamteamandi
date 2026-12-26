@@ -5649,6 +5649,74 @@
         ]
       }
     },
+    "/v1/me/security/email/request": {
+      "post": {
+        "operationId": "AccountController_requestEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
+    "/v1/me/security/email/cancel": {
+      "post": {
+        "operationId": "AccountController_cancelEmail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "Own account"
+        ]
+      }
+    },
     "/v1/me/security/phone/request": {
       "post": {
         "operationId": "AccountController_requestPhone",
@@ -5857,6 +5925,37 @@
         ],
         "tags": [
           "Own account"
+        ]
+      }
+    },
+    "/v1/auth/email-change/confirm-link": {
+      "post": {
+        "operationId": "EmailChangeLinkController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
         ]
       }
     },
@@ -12688,6 +12787,23 @@
           "educationalUpdates"
         ]
       },
+      "PendingEmailChangeDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "email",
+          "expiresAt"
+        ]
+      },
       "SessionDto": {
         "type": "object",
         "properties": {
@@ -12759,9 +12875,19 @@
           "emailChange": {
             "type": "string",
             "enum": [
-              "unavailable"
+              "available"
             ],
-            "description": "Email address changes are not available yet (docs/96)."
+            "description": "Email address changes are confirmed from the new inbox."
+          },
+          "pendingEmailChange": {
+            "nullable": true,
+            "description": "An unconfirmed change; the current address stays in use until then.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingEmailChangeDto"
+              }
+            ]
           },
           "sessions": {
             "type": "array",
@@ -12781,6 +12907,7 @@
           "phoneVerified",
           "passwordSet",
           "emailChange",
+          "pendingEmailChange",
           "sessions",
           "events"
         ]
@@ -12809,6 +12936,26 @@
           "currentPassword",
           "newPassword",
           "signOutOtherSessions"
+        ]
+      },
+      "EmailChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          },
+          "newEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newEmail"
         ]
       },
       "PhoneChangeRequestDto": {

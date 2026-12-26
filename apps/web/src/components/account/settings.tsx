@@ -72,8 +72,8 @@ export function ProfileSettings({
           </div>
         </dl>
         <p className={account.hint}>
-          Change your phone number from Security. Your email address is your
-          sign-in name and cannot be changed yet.
+          Change your phone number or sign-in email from Security. A new email
+          takes over only after you confirm it from that inbox.
         </p>
       </section>
     </>
@@ -83,7 +83,8 @@ export function ProfileSettings({
 type Security = {
   emailVerified: boolean;
   phoneVerified: boolean;
-  emailChange: 'unavailable';
+  emailChange: 'available';
+  pendingEmailChange: { email: string; expiresAt: string } | null;
   sessions: {
     id: string;
     kind: 'browser' | 'app';
@@ -102,6 +103,8 @@ const eventLabels: Record<string, string> = {
   OTHER_SESSIONS_REVOKED: 'Other sessions were signed out',
   DELETION_REQUESTED: 'Account deletion requested',
   EMAIL_VERIFIED_ELSEWHERE: 'Email confirmed in another browser',
+  EMAIL_CHANGE_REQUESTED: 'Email change requested',
+  EMAIL_CHANGED: 'Sign-in email changed',
 };
 
 export function SecuritySettings({ me }: { me: Me }) {
@@ -124,13 +127,11 @@ export function SecuritySettings({ me }: { me: Me }) {
           <Sessions data={data} onChanged={reload} />
         )}
       </section>
-      <section className={styles.card} aria-labelledby="email-title">
-        <h2 id="email-title">Email address</h2>
-        <p>
-          {me.email} is your sign-in name. Changing it is not available yet;
-          contact platform support if you no longer use this address.
-        </p>
-      </section>
+      <EmailForm
+        me={me}
+        pending={data?.pendingEmailChange}
+        onChanged={reload}
+      />
       {data && data.events.length > 0 && (
         <section className={styles.card} aria-labelledby="events-title">
           <h2 id="events-title">Recent security changes</h2>
@@ -244,6 +245,125 @@ function PasswordForm({ onChanged }: { onChanged: () => void }) {
             className={`${ds.btn} ${ds.primary}`}
           >
             {busy ? 'Changing…' : 'Change password'}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function EmailForm({
+  me,
+  pending,
+  onChanged,
+}: {
+  me: Me;
+  pending: Security['pendingEmailChange'] | undefined;
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [problem, setProblem] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setBusy(true);
+    setMessage('');
+    setProblem('');
+    try {
+      const result = await accountRequest<{ message: string }>(
+        '/me/security/email/request',
+        'POST',
+        {
+          currentPassword: values.get('currentPassword'),
+          newEmail: values.get('newEmail'),
+        },
+      );
+      form.reset();
+      setMessage(result.message);
+      onChanged();
+    } catch (reason) {
+      setProblem(problemOf(reason, 'The email change could not be started.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function cancel() {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    setProblem('');
+    try {
+      const result = await accountRequest<{ message: string }>(
+        '/me/security/email/cancel',
+        'POST',
+        {},
+      );
+      setMessage(result.message);
+      onChanged();
+    } catch (reason) {
+      setProblem(problemOf(reason, 'The change could not be cancelled.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={styles.card} aria-labelledby="email-title">
+      <h2 id="email-title">Change sign-in email</h2>
+      <p>
+        Current email: <strong>{me.email}</strong>. It stays in use until you
+        open the confirmation link we send to the new address. We also tell this
+        address about the change.
+      </p>
+      {pending && (
+        <div className={styles.pending} role="status">
+          <p>
+            Waiting for confirmation from <strong>{pending.email}</strong>. The
+            link expires {dateTime(pending.expiresAt)}.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={cancel}
+            className={`${ds.btn} ${ds.secondary}`}
+          >
+            Cancel email change
+          </button>
+        </div>
+      )}
+      <form onSubmit={submit} className={styles.form} aria-busy={busy}>
+        <Field label="New email address" name="newEmail">
+          <TextInput
+            id="newEmail"
+            name="newEmail"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            spellCheck={false}
+            autoCapitalize="none"
+          />
+        </Field>
+        <Field label="Current password" name="emailCurrentPassword">
+          <TextInput
+            id="emailCurrentPassword"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+          />
+        </Field>
+        <Feedback message={message} problem={problem} />
+        <div>
+          <button
+            type="submit"
+            disabled={busy}
+            className={`${ds.btn} ${ds.primary}`}
+          >
+            {busy ? 'Sending…' : 'Send confirmation link'}
           </button>
         </div>
       </form>

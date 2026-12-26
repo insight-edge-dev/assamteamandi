@@ -29,7 +29,8 @@ import { AuthSessions } from '../auth/auth-sessions';
 import { authConfig } from '../auth/auth.config';
 import { requireVerifiedIdentity } from '../auth/identity-policy';
 import type { AuthRequest } from '../auth/auth.guards';
-import { ActionResultDto } from '../auth/auth.dto';
+import { ActionResultDto, EmailLinkDto } from '../auth/auth.dto';
+import { PublicRoute } from '../common/public-route';
 import { AccountService } from './account.service';
 import { AccountSecurityService } from './account-security.service';
 import { NotificationService } from './notifications';
@@ -39,6 +40,7 @@ import {
   ContactActivityPageDto,
   DeletionRequestDto,
   DeletionStatusDto,
+  EmailChangeRequestDto,
   NotificationPageDto,
   NotificationPreferencesDto,
   NotificationPreferencesInputDto,
@@ -218,6 +220,26 @@ export class AccountController {
   }
 
   @HttpCode(200)
+  @Post('security/email/request')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ActionResultDto })
+  requestEmail(@Req() req: AuthRequest, @Body() body: EmailChangeRequestDto) {
+    owner(req);
+    return this.security.requestEmailChange(req.principal!, body);
+  }
+
+  @HttpCode(200)
+  @Post('security/email/cancel')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ActionResultDto })
+  cancelEmail(@Req() req: AuthRequest) {
+    owner(req);
+    return this.security.cancelEmailChange(req.principal!);
+  }
+
+  @HttpCode(200)
   @Post('security/phone/request')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Header('Cache-Control', 'no-store')
@@ -293,9 +315,30 @@ export class AccountController {
   }
 }
 
+/**
+ * The link sent to a new sign-in address (S82). Public, because the new
+ * inbox may be opened anywhere; still CSRF-checked like every POST. The
+ * token travels in the body, never in a URL the server logs.
+ */
+@ApiTags('Authentication')
+@Controller('auth/email-change')
+export class EmailChangeLinkController {
+  constructor(private readonly security: AccountSecurityService) {}
+
+  @HttpCode(200)
+  @Post('confirm-link')
+  @PublicRoute()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ActionResultDto })
+  confirm(@Body() body: EmailLinkDto) {
+    return this.security.confirmEmailChange(body.token);
+  }
+}
+
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [AccountController],
+  controllers: [AccountController, EmailChangeLinkController],
   providers: [AccountService, AccountSecurityService, NotificationService],
   exports: [NotificationService],
 })

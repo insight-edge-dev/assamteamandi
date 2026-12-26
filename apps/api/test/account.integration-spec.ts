@@ -543,7 +543,8 @@ describe('S82 buyer accounts, security and notifications', () => {
     const browser = await browserLogin(buyerB);
     const me = as(buyerB);
     const overview = (await me.get('/me/security')).body;
-    expect(overview.emailChange).toBe('unavailable');
+    expect(overview.emailChange).toBe('available');
+    expect(overview.pendingEmailChange).toBeNull();
     const current = overview.sessions.filter(
       (session: { current: boolean }) => session.current,
     );

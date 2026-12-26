@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import { emailSchema } from '../identity-policy';
 import type { AuthEmailDelivery } from './delivery';
-import { accountEmail } from './smtp-email';
+import { accountEmail, securityNoticeEmail } from './smtp-email';
 
 export const resendSmtpSettings = z.object({
   AUTH_SMTP_HOST: z.literal('smtp.resend.com'),
@@ -89,6 +89,24 @@ export function resendEmailDelivery(
           receipt.rejected.length ||
           receipt.accepted[0]?.toLowerCase() !== destination
         )
+          throw new Error();
+      } catch {
+        throw new Error('Email delivery unavailable.');
+      }
+    },
+    // Same recipient allowlist as links: the rehearsal never mails anyone else.
+    async sendNotice({ to, notice }) {
+      try {
+        const destination = emailSchema.parse(to);
+        if (!recipients.has(destination)) return;
+        const { subject, text } = securityNoticeEmail(notice, web);
+        const receipt = await transport.sendMail({
+          from: env.AUTH_SMTP_FROM,
+          to: destination,
+          subject,
+          text,
+        });
+        if (receipt.accepted.length !== 1 || receipt.rejected.length)
           throw new Error();
       } catch {
         throw new Error('Email delivery unavailable.');

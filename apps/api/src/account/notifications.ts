@@ -34,9 +34,24 @@ const clean = (value: string, max = 120) =>
     .trim()
     .slice(0, max);
 
-type Params = { company?: string; product?: string; reason?: string };
+type Params = {
+  company?: string;
+  product?: string;
+  reason?: string;
+  outcome?: 'approved' | 'rejected' | 'cancelled';
+};
+/**
+ * Which email, if any, accompanies the in-app notice (S82 groundwork):
+ * - 'security-notice': a fixed SecurityNotice sent after commit (live now);
+ * - 'studio-decision': a review decision for business owners; the email is
+ *   wired in S83 and delivered live from S86, so today it is in-app only;
+ * - 'in-app-only': never emailed.
+ * There is no promotional email: optional categories stay in-app.
+ */
+export type EmailPolicy = 'security-notice' | 'studio-decision' | 'in-app-only';
 type Template = {
   category: NotificationCategory;
+  email: EmailPolicy;
   title: (p: Params) => string;
   message: (p: Params) => string;
 };
@@ -46,42 +61,49 @@ const companyName = (p: Params) => clean(p.company ?? 'your company');
 export const notificationTemplates: Record<NotificationType, Template> = {
   ACCOUNT_VERIFIED: {
     category: 'ACCOUNT',
+    email: 'in-app-only',
     title: () => 'Your account is verified',
     message: () =>
       'Your email and phone are confirmed. You can save suppliers and contact them directly.',
   },
   PASSWORD_CHANGED: {
     category: 'SECURITY',
+    email: 'security-notice',
     title: () => 'Your password was changed',
     message: () =>
       'If you did not make this change, reset your password now and sign out other sessions.',
   },
   PHONE_CHANGED: {
     category: 'SECURITY',
+    email: 'security-notice',
     title: () => 'Your phone number was changed',
     message: () =>
       'Your account now uses a newly verified phone number. If this was not you, reset your password.',
   },
   SESSIONS_REVOKED: {
     category: 'SECURITY',
+    email: 'in-app-only',
     title: () => 'Sessions were signed out',
     message: () =>
       'One or more sessions on your account were signed out from your security settings.',
   },
   ACCOUNT_DELETION_REQUESTED: {
     category: 'SECURITY',
+    email: 'security-notice',
     title: () => 'Account deletion requested',
     message: () =>
       'Your request to delete this account was recorded and access has ended.',
   },
   SUBMISSION_RECEIVED: {
     category: 'ACCOUNT',
+    email: 'in-app-only',
     title: (p) => `${companyName(p)} was submitted for review`,
     message: () =>
       'An administrator will review it. Nothing is public until it is approved.',
   },
   PUBLICATION_APPROVED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)} was approved`,
     message: (p) =>
       p.product
@@ -90,6 +112,7 @@ export const notificationTemplates: Record<NotificationType, Template> = {
   },
   PUBLICATION_REJECTED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)}: submission not approved`,
     message: (p) =>
       p.reason
@@ -98,6 +121,7 @@ export const notificationTemplates: Record<NotificationType, Template> = {
   },
   CORRECTION_REQUESTED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)}: corrections requested`,
     message: (p) =>
       p.reason
@@ -106,18 +130,42 @@ export const notificationTemplates: Record<NotificationType, Template> = {
   },
   BUSINESS_VERIFICATION_UPDATED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)}: business verification updated`,
     message: () =>
       'Open Manufacturer Studio to see the current verification status.',
   },
   SUPPLIER_QUOTE_UNPUBLISHED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)}: a wholesale quote was taken down`,
     message: () =>
       'An administrator removed the quote from the public rate board. Open Manufacturer Studio to submit a corrected quote.',
   },
+  EMAIL_CHANGED: {
+    category: 'SECURITY',
+    email: 'security-notice',
+    title: () => 'Your sign-in email was changed',
+    message: () =>
+      'Your account now signs in with a newly confirmed email address. Other sessions were signed out.',
+  },
+  ACCOUNT_DELETION_UPDATED: {
+    category: 'SECURITY',
+    email: 'security-notice',
+    title: (p) =>
+      p.outcome === 'approved'
+        ? 'Account deletion approved'
+        : p.outcome === 'rejected'
+          ? 'Account deletion not approved'
+          : 'Account deletion cancelled',
+    message: (p) =>
+      p.outcome === 'approved'
+        ? 'Your deletion request was approved and is waiting for processing.'
+        : 'Your deletion request was closed and your account is open again.',
+  },
   ORGANIZATION_STATUS_CHANGED: {
     category: 'ACCOUNT',
+    email: 'studio-decision',
     title: (p) => `${companyName(p)}: listing status changed`,
     message: (p) =>
       p.reason

@@ -255,6 +255,14 @@ export function accountMessage(code: string, status = 0): string {
     PASSWORD_UNCHANGED:
       'Choose a new password that differs from the current one.',
     PHONE_UNCHANGED: 'This is already your phone number.',
+    EMAIL_INVALID: 'Enter a valid email address.',
+    EMAIL_UNCHANGED: 'This is already your sign-in email.',
+    EMAIL_CHANGE_RATE_LIMITED:
+      'Too many email change requests today. Try again tomorrow.',
+    EMAIL_CHANGE_LINK_INVALID:
+      'This link is invalid, expired or already used. Request a new email change from your account.',
+    EMAIL_CHANGE_UNAVAILABLE:
+      'This email address cannot be used for your account. Request a change to a different address.',
     CURRENT_SESSION: 'Use Sign out to end the session you are using.',
     SESSION_NOT_FOUND: 'This session has already ended.',
     NOTIFICATION_NOT_FOUND: 'This notice is no longer available.',

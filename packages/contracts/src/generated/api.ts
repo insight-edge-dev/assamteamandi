@@ -1830,6 +1830,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/security/email/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_requestEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/security/email/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountController_cancelEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/security/phone/request": {
         parameters: {
             query?: never;
@@ -1904,6 +1936,22 @@ export interface paths {
         get: operations["AccountController_deletionStatus"];
         put?: never;
         post: operations["AccountController_requestDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email-change/confirm-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailChangeLinkController_confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3707,6 +3755,12 @@ export interface components {
             productUpdates: boolean;
             educationalUpdates: boolean;
         };
+        PendingEmailChangeDto: {
+            /** Format: email */
+            email: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         SessionDto: {
             id: string;
             /** @enum {string} */
@@ -3732,10 +3786,12 @@ export interface components {
             phoneVerified: boolean;
             passwordSet: boolean;
             /**
-             * @description Email address changes are not available yet (docs/96).
+             * @description Email address changes are confirmed from the new inbox.
              * @enum {string}
              */
-            emailChange: "unavailable";
+            emailChange: "available";
+            /** @description An unconfirmed change; the current address stays in use until then. */
+            pendingEmailChange: components["schemas"]["PendingEmailChangeDto"] | null;
             sessions: components["schemas"]["SessionDto"][];
             events: components["schemas"]["SecurityEventDto"][];
         };
@@ -3744,6 +3800,11 @@ export interface components {
             newPassword: string;
             /** @description Sign out every other browser and app session. */
             signOutOtherSessions: boolean;
+        };
+        EmailChangeRequestDto: {
+            currentPassword: string;
+            /** Format: email */
+            newEmail: string;
         };
         PhoneChangeRequestDto: {
             currentPassword: string;
@@ -7198,6 +7259,48 @@ export interface operations {
             };
         };
     };
+    AccountController_requestEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    AccountController_cancelEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
     AccountController_requestPhone: {
         parameters: {
             query?: never;
@@ -7313,6 +7416,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DeletionRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResultDto"];
+                };
+            };
+        };
+    };
+    EmailChangeLinkController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailLinkDto"];
             };
         };
         responses: {
