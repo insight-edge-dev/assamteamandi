@@ -41,8 +41,19 @@
   min-width: 0;
 }
 
-/* Section navigation: a scrolling tab row on phones, a rail on desktop. */
+/* A grid item may not shrink below its content by default; without this the
+   unwrapped tab row (about 1100px) widened the single-column grid and every
+   card in it on phones (docs/96 F-01). */
+.nav {
+  min-width: 0;
+}
+
+/* Section navigation: a scrolling tab row on phones, a rail on desktop.
+   Positioned so absolutely positioned descendants (the visually hidden
+   "unread" text) stay inside the scrolling strip instead of widening the
+   page (docs/96 F-01). The desktop rail overrides this with sticky. */
 .nav ul {
+  position: relative;
   display: flex;
   gap: 0.35rem;
   margin: 0 -1rem;
@@ -271,6 +282,9 @@ a.rowTitle {
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-r-card);
   background: var(--ds-surface);
+  /* Unbroken user values (an email address, a long name) may break anywhere,
+     so they never set a minimum width wider than the phone (docs/96 F-01). */
+  overflow-wrap: anywhere;
 }
 
 .card h2 {
