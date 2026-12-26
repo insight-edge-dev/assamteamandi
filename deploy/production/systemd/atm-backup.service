@@ -1,0 +1,24 @@
+# Nightly logical backup of the ATM database (pg_dump custom format) followed
+# by a restore check into a scratch database inside the ATM instance only.
+[Unit]
+Description=Assam Tea Mandi database backup and restore check
+After=atm-postgres.service
+Requires=atm-postgres.service
+
+[Service]
+Type=oneshot
+User=atmdb
+Group=atmdb
+Slice=atm.slice
+Nice=10
+IOSchedulingClass=idle
+Environment=ATM_APPLY=1
+ExecStart=/opt/atm/bin/backup.sh --apply --verify
+SyslogIdentifier=atm-backup
+MemoryMax=512M
+ReadWritePaths=/var/backups/atm
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077

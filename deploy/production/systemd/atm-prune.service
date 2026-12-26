@@ -1,0 +1,24 @@
+# Deletes expired sessions, verification codes and similar auth state
+# (apps/api/scripts/prune-auth-state.ts). Application role, DML only.
+[Unit]
+Description=Assam Tea Mandi expired auth-state pruning
+After=atm-postgres.service atm-api.service
+
+[Service]
+Type=oneshot
+User=atm
+Group=atm
+Slice=atm.slice
+Nice=10
+IOSchedulingClass=idle
+WorkingDirectory=/opt/atm/current/apps/api
+EnvironmentFile=/etc/atm/api.env
+Environment=PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin
+ExecStart=/opt/atm/current/apps/api/node_modules/.bin/tsx scripts/prune-auth-state.ts --confirm=PRUNE_EXPIRED_AUTH
+SyslogIdentifier=atm-prune
+MemoryMax=384M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0027

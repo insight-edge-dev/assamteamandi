@@ -1,0 +1,4 @@
+# /etc/nginx/atm/private/robots.conf, marketplace host only. Before launch
+# keep the site out of search indexes; at launch make this file empty.
+# (The Admin and API send their own noindex headers.)
+add_header X-Robots-Tag "noindex, nofollow, noarchive" always;

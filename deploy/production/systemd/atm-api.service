@@ -1,0 +1,59 @@
+[Unit]
+Description=Assam Tea Mandi API (127.0.0.1:4400)
+After=network-online.target atm-postgres.service
+Wants=network-online.target
+PartOf=atm.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=atm
+Group=atm
+Slice=atm.slice
+WorkingDirectory=/opt/atm/current/apps/api
+EnvironmentFile=/etc/atm/api.env
+Environment=PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin
+Environment=NODE_OPTIONS=--max-old-space-size=512
+ExecStart=/opt/atm/runtime/node/bin/node dist/src/main.js
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+TimeoutStopSec=20
+KillMode=mixed
+SyslogIdentifier=atm-api
+MemoryHigh=512M
+MemoryMax=768M
+CPUQuota=100%
+CPUWeight=50
+TasksMax=256
+LimitNOFILE=8192
+
+# Hardening: read-only system, private /tmp, no privilege gain.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0027
+
+[Install]
+WantedBy=atm.target

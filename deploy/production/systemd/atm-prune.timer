@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Assam Tea Mandi auth-state pruning (03:30 IST)
+
+[Timer]
+OnCalendar=*-*-* 22:00:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+Unit=atm-prune.service
+
+[Install]
+WantedBy=timers.target

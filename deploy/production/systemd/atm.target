@@ -1,0 +1,7 @@
+[Unit]
+Description=Assam Tea Mandi application stack
+Wants=atm-postgres.service atm-api.service atm-web.service atm-admin.service
+After=atm-postgres.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+# Ceiling for deploy-time builds (pnpm install, Prisma generate, Next.js and
+# Nest builds), started by deploy.sh with systemd-run --slice=atm-build.slice.
+[Unit]
+Description=Assam Tea Mandi builds
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=2G
+MemoryMax=2560M
+CPUQuota=100%
+CPUWeight=20
+IOWeight=10
+TasksMax=512

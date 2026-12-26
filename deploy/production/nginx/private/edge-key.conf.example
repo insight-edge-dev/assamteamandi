@@ -1,0 +1,3 @@
+# /etc/nginx/atm/private/edge-key.conf (root:root 0600). Written by
+# scripts/generate-secrets.sh with the INGRESS_EDGE_KEY from /etc/atm/api.env.
+proxy_set_header X-ATM-Ingress-Key "<INGRESS_EDGE_KEY>";
