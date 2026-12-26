@@ -176,6 +176,14 @@ export class AccountSecurityService {
     return removed.length;
   }
 
+  /** Ends this identity's Admin sessions (bearer only, no web relay). */
+  private async revokeAdminSessions(tx: Tx, userId: string) {
+    const { count } = await tx.selfHostedSession.deleteMany({
+      where: { userId, id: { startsWith: adminSessionPrefix } },
+    });
+    return count;
+  }
+
   /** Browser sessions relaying this user's Better Auth sessions. */
   private async webSessions(
     db: Tx | DatabaseService['client'],
@@ -252,9 +260,12 @@ export class AccountSecurityService {
       });
       // So does an email change requested under it.
       await this.cancelPendingEmailChange(tx, account.id);
+      // Admin sessions opened with the old password always end (S82
+      // security review): an administrator whose password leaked must not
+      // keep Admin access after changing it. Buyer sessions follow the choice.
       const count = input.signOutOtherSessions
-        ? await this.revokeOthers(tx, user.id, current)
-        : 0;
+        ? await this.revokeOthers(tx, user.id, current, { includeAdmin: true })
+        : await this.revokeAdminSessions(tx, user.id);
       await tx.accountSecurityEvent.create({
         data: { userId: account.id, type: 'PASSWORD_CHANGED' },
       });
