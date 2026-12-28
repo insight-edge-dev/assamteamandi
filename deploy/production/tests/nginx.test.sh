@@ -44,7 +44,7 @@ EOF
   grep -rl '/etc/nginx/atm\|/etc/letsencrypt' "$root/atm" | xargs sed -i -e "s#/etc/nginx/atm#$root/atm#g" -e "s#/etc/letsencrypt/live#$root/le/live#g" -e "s#/etc/letsencrypt#$root/le#g"
   write_main() { # include-atm(0|1)
     {
-      echo "pid $root/nginx.pid; error_log stderr; events {}"
+      echo "user www-data; pid $root/nginx.pid; error_log stderr; events {}" # as on the server: workers read the password files
       echo "http { access_log off; include $root/conf.d/*.conf;"
       [[ "$1" == 1 ]] && echo "include $root/atm/atm.conf;"
       echo "}"
