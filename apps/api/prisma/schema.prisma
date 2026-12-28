@@ -60,6 +60,7 @@ model AppUser {
   reviewedContactProposals ContactChannelProposal[]     @relation("ContactProposalReviewer")
   adminAccess              AdminAccess?
   adminGrantEvents         AdminGrantEvent[]
+  initialAdminGrant        InitialAdminGrant?
   selfHostedIdentity       SelfHostedUser?
   createdReferenceRates    ReferenceRate[]              @relation("ReferenceRateCreator")
   updatedReferenceRates    ReferenceRate[]              @relation("ReferenceRateUpdater")
@@ -182,6 +183,24 @@ model AdminAccess {
   grantedBy String    @db.VarChar(120)
   reason    String    @db.VarChar(500)
   revokedAt DateTime? @db.Timestamptz(3)
+}
+
+/// One row at most: the initial administrator request and its audit record.
+model InitialAdminGrant {
+  singleton          Boolean   @id @default(true)
+  identityId         String
+  digest             String?   @db.VarChar(64)
+  attempts           Int       @default(0)
+  requests           Int       @default(1)
+  requestedAt        DateTime  @db.Timestamptz(3)
+  expiresAt          DateTime  @db.Timestamptz(3)
+  operator           String    @db.VarChar(120)
+  databaseActor      String    @db.VarChar(120)
+  verificationMethod String    @db.VarChar(40)
+  reason             String    @db.VarChar(500)
+  targetId           String?   @unique @db.Uuid
+  target             AppUser?  @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  completedAt        DateTime? @db.Timestamptz(3)
 }
 
 model AdminGrantEvent {

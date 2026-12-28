@@ -23,6 +23,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "admin:provision": "tsx scripts/provision-admin.ts",
+    "admin:initial": "tsx scripts/initial-admin.ts",
     "admin:revoke": "tsx scripts/admin-grant.ts revoke",
     "admin:reprovision": "tsx scripts/admin-grant.ts reprovision",
     "auth:link-existing": "tsx scripts/link-auth-account.ts",

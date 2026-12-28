@@ -42,7 +42,7 @@ Follow docs/98 section 15 in order:
 13. taxonomy bootstrap
 14. the neighbour-impact comparison
 
-The first Admin account can be created only after live email is approved and verified (blocker B-4). That account registers on the marketplace, verifies its email, and is then granted access with `admin:provision --user-id … --operator … --reason … --confirm=GRANT_ADMIN_ACCESS`. Run it like the taxonomy command in docs/98 §15, using `/etc/atm/migrate.env`.
+The first Admin account can be created only after live email is approved and verified (blocker B-4). Production has no SMS, so that one account uses the one-time command in docs/100. Later Admins need a normally verified phone and `admin:provision`.
 
 ## 4. Deploy
 
