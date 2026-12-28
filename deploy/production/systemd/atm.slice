@@ -1,15 +1,22 @@
-# Aggregate ceiling for every long-running ATM process (API, web, Admin,
-# PostgreSQL). Keeps ATM from starving the other workloads on this host.
+# Aggregate ceiling for everything ATM runs on this shared host. systemd nests
+# slices by name, so atm-runtime.slice and atm-build.slice are its children:
+#
+#   atm.slice            <= 5 GB, 1.5 of 2 vCPUs, half the default weight
+#   |- atm-runtime.slice <= 2.5 GB   API, web, Admin, PostgreSQL, timers
+#   `- atm-build.slice   <= 2.5 GB   deploy builds and migrations, 1 vCPU
+#
+# MemoryMax is the sum of the children, so neither child can use up the
+# other's share. There is deliberately no MemoryHigh here: it would throttle
+# the services because of a build. The CPU quota covers both together, so the
+# other workloads keep at least half a vCPU even during a build.
 [Unit]
-Description=Assam Tea Mandi services
+Description=Assam Tea Mandi (all)
 Before=slices.target
 
 [Slice]
 MemoryAccounting=yes
-MemoryHigh=2G
-MemoryMax=2560M
-# At most 1.5 of the 2 vCPUs, and half the default weight under contention.
+MemoryMax=5G
 CPUQuota=150%
 CPUWeight=50
 IOWeight=50
-TasksMax=1024
+TasksMax=1536

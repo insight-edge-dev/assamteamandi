@@ -8,7 +8,7 @@
 # Requires: root, PostgreSQL 17 binaries in ATM_PG_BIN, an OS user atmdb,
 # runuser, node. Never run on a server.
 set -uo pipefail
-[[ "$(id -u)" == 0 && -f /.dockerenv ]] || { echo "run inside the throwaway test container only"; exit 2; }
+[[ "$(id -u)" == 0 && ( -f /.dockerenv || -f /etc/atm-rehearsal ) ]] || { echo "run inside the throwaway test container only"; exit 2; }
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo="$(cd "$kit/../.." && pwd)"
 scripts="$kit/scripts"
@@ -76,6 +76,26 @@ roles() { atm_pg psql -X -q -d postgres -v owner_password_file="$ATM_PREFIX/etc/
 check "roles.sql creates roles and database" roles
 check "roles.sql is idempotent" roles
 
+# ---- Empty database (first deploy) before any migration exists.
+newest() { ls -t "$ATM_PREFIX"/var/backups/atm/atm-*-"$1".dump 2>/dev/null | head -1; }
+refuse_because() { local name="$1" pattern="$2"; shift 2; local out; if out="$("$@" 2>&1)"; then bad "$name (was allowed)" "$out"; elif grep -qE "$pattern" <<<"$out"; then ok "$name"; else bad "$name (wrong reason)" "$out"; fi; }
+check "empty database: backup --verify --allow-empty" "$scripts/backup.sh" --apply --verify --allow-empty --label=empty
+grep -q 'genuinely empty database restored' <<<"$LAST" && ok "empty database: restore was proven, not skipped" || bad "empty restore proven" "$LAST"
+empty_dump="$(newest empty)"
+refuse_because "empty database: --verify alone still fails" "backup is empty" "$scripts/backup.sh" --apply --verify --label=empty-strict
+refuse_because "empty dump: the default check rejects it" "backup is empty" "$scripts/verify-backup.sh" "$empty_dump" --apply
+check "restore.sh returns to the proven empty state" "$scripts/restore.sh" "$empty_dump" --confirm=RESTORE_ATM_DATABASE --expect-empty --apply
+if grep -q 'systemctl start' "$CALLS"; then bad "empty restore starts no service" "$(cat "$CALLS")"; else ok "empty restore starts no service"; fi
+[[ "$(user_object_count atm)" == 0 ]] && ok "restored empty database has no user objects" || bad "restored empty database has objects"
+atm_pg dropdb "$(atm_pg psql -d postgres -XAtc "select datname from pg_database where datname like 'atm_before_restore_%'")"
+atm_pg psql -X -q -d atm -c "create type atm_probe as enum ('x')"
+refuse_because "one stray type is not 'empty', even with --allow-empty" "backup is empty" "$scripts/backup.sh" --apply --verify --allow-empty --label=stray
+refuse_because "stray type: --expect-empty rejects the dump" "expected an empty backup" "$scripts/verify-backup.sh" "$(newest stray)" --apply --expect-empty
+atm_pg psql -X -q -d atm -c "drop type atm_probe"
+atm_pg psql -X -q -d atm -c "create table atm_probe (id int)"
+refuse_because "tables without migration history are rejected" "no migration history" "$scripts/backup.sh" --apply --verify --allow-empty --label=nohistory
+atm_pg psql -X -q -d atm -c "drop table atm_probe"
+
 tcp() { # role password sql...
   local role="$1" pw="$2"
   shift 2
@@ -124,12 +144,29 @@ cp "$dump" "$T/tampered.dump"
 printf 'x' >>"$dump"
 refuse "verify-backup rejects a tampered dump" "$scripts/verify-backup.sh" "$dump" --apply
 cp "$T/tampered.dump" "$dump"
+# Damage that a matching checksum would hide must still fail the restore.
+resum() { (cd "$(dirname "$1")" && sha256sum "$(basename "$1")" >"$(basename "$1").sha256" && chown atmdb:atmdb "$(basename "$1")"*); }
+bad_dump="$ATM_PREFIX/var/backups/atm/atm-20000101T000000Z-damaged.dump"
+head -c "$(($(stat -c %s "$dump") / 2))" "$dump" >"$bad_dump"; resum "$bad_dump"
+refuse "truncated dump with a valid checksum is rejected" "$scripts/verify-backup.sh" "$bad_dump" --apply
+refuse "truncated dump is rejected with --expect-empty too" "$scripts/verify-backup.sh" "$bad_dump" --apply --expect-empty
+: >"$bad_dump"; resum "$bad_dump"
+refuse "zero-byte dump is rejected with --expect-empty" "$scripts/verify-backup.sh" "$bad_dump" --apply --expect-empty
+rm -f "$bad_dump"
+refuse "dump without a checksum file is rejected" bash -c "cp '$dump' '$bad_dump' && chown atmdb '$bad_dump' && '$scripts/verify-backup.sh' '$bad_dump' --apply"
+rm -f "$bad_dump" "$bad_dump.sha256"
+refuse_because "populated dump is rejected with --expect-empty" "expected an empty backup" "$scripts/verify-backup.sh" "$dump" --apply --expect-empty
+refuse "restore.sh refuses a populated dump with --expect-empty" "$scripts/restore.sh" "$dump" --confirm=RESTORE_ATM_DATABASE --expect-empty --apply
+check "populated database: --allow-empty changes nothing" "$scripts/backup.sh" --apply --verify --allow-empty --label=populated
+grep -q '24 migrations restored' <<<"$LAST" && ok "populated database: full check ran (24 migrations)" || bad "full check ran" "$LAST"
+left="$(atm_pg psql -d postgres -XAtc "select count(*) from pg_database where datname like 'atm_verify_%'")"
+[[ "$left" == 0 ]] && ok "failed checks leave no scratch database" || bad "$left scratch databases left"
 
 tcp atm_app "$app_pw" -c "INSERT INTO \"KnowledgeTag\" (id, slug, name, \"updatedAt\") VALUES (gen_random_uuid(), 'after-backup', 'Lost on restore', now())"
 : >"$CALLS"
 check "restore.sh --apply" "$scripts/restore.sh" "$dump" --confirm=RESTORE_ATM_DATABASE --apply
 grep -q 'systemctl stop atm-admin.service atm-web.service atm-api.service' "$CALLS" && ok "restore stopped ATM services only" || bad "restore stopped ATM services only" "$(cat "$CALLS")"
-if grep -v -E 'systemctl (stop|start) (atm-[a-z]+\.service ?)+$' "$CALLS" | grep -q .; then bad "restore touched only ATM units" "$(cat "$CALLS")"; else ok "restore touched only ATM units"; fi
+if grep -v -E 'systemctl (stop|start|reset-failed) (atm-[a-z]+\.service ?)+$' "$CALLS" | grep -q .; then bad "restore touched only ATM units" "$(cat "$CALLS")"; else ok "restore touched only ATM units"; fi
 rows="$(tcp atm_app "$app_pw" -XAtc "select string_agg(slug, ',' order by slug) from \"KnowledgeTag\" where slug in ('before-backup','after-backup')")"
 [[ "$rows" == before-backup ]] && ok "restored data matches the backup" || bad "restored rows: $rows"
 kept="$(atm_pg psql -d postgres -XAtc "select count(*) from pg_database where datname like 'atm_before_restore_%'")"

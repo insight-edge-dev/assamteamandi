@@ -7,7 +7,6 @@
 #   bash deploy/production/tests/scripts.test.sh
 set -uo pipefail
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-repo="$(cd "$kit/../.." && pwd)"
 scripts="$kit/scripts"
 pass=0
 fail=0
@@ -89,6 +88,39 @@ expect_failure "atm_systemctl refuses a non-ATM unit" "non-ATM unit" bash -c ". 
 expect_failure "atm_systemctl refuses PM2-style units" "non-ATM unit" bash -c ". '$scripts/lib.sh'; atm_systemctl stop pm2-root.service"
 expect_failure "atm_systemctl refuses daemon-wide verbs" "not permitted" bash -c ". '$scripts/lib.sh'; atm_systemctl isolate atm.target"
 expect_success "atm_systemctl allows ATM units" bash -c ". '$scripts/lib.sh'; atm_systemctl restart atm-api.service atm-web.service"
+for unit in atm.slice atm-runtime.slice atm-build.slice; do
+  expect_success "atm_systemctl allows $unit" bash -c ". '$scripts/lib.sh'; atm_systemctl status $unit"
+done
+for unit in system.slice user.slice machine.slice -.slice atm-other.slice atm-build-x.slice atmx.slice xatm-build.slice \
+  postgresql@16-main.service mariadb.service php8.3-fpm.service ssh.service example-atm-api.service multi-user.target atm-api.socket; do
+  : >"$CALLS"
+  expect_failure "allowlist rejects $unit" "non-ATM unit" bash -c ". '$scripts/lib.sh'; atm_unit_allowed '$unit' || die 'non-ATM unit'"
+done
+: >"$CALLS"
+expect_failure "one foreign unit rejects the whole call" "non-ATM unit" bash -c ". '$scripts/lib.sh'; atm_systemctl restart atm-api.service nginx.service"
+[[ ! -s "$CALLS" ]] && ok "a rejected call never reaches systemctl" || bad "a rejected call reached systemctl" "$(cat "$CALLS")"
+expect_success "every unit in the kit passes the allowlist" bash -c ". '$scripts/lib.sh'; for u in '$kit'/systemd/*; do atm_unit_allowed \"\$(basename \"\$u\")\" || die \"\$u\"; done"
+
+# ---------- slices ----------
+slices="$(grep -h '^Slice=' "$kit"/systemd/*.service | sort -u)"
+[[ "$slices" == "Slice=atm-runtime.slice" ]] && ok "every service runs in atm-runtime.slice" || bad "service slices" "$slices"
+grep -q -- '--slice=atm-build.slice' "$scripts/deploy.sh" && ! grep -qE -- '--slice=atm(-runtime)?\.slice' "$scripts/deploy.sh" && ok "builds run in atm-build.slice only" || bad "build slice"
+mib() { local v; v="$(sed -n "s/^MemoryMax=//p" "$kit/systemd/$1")"; case "$v" in *G) echo $((${v%G} * 1024)) ;; *M) echo "${v%M}" ;; esac; }
+(($(mib atm-runtime.slice) + $(mib atm-build.slice) <= $(mib atm.slice))) && ok "the parent ceiling covers both children" || bad "parent ceiling is below the children's sum"
+! grep -q '^MemoryHigh' "$kit/systemd/atm.slice" && ok "the parent does not throttle services because of a build" || bad "MemoryHigh on atm.slice"
+
+# ---------- prepare-server.sh ----------
+for tool in nginx certbot; do printf '#!/bin/sh\nexit 0\n' >"$T/shims/$tool"; chmod +x "$T/shims/$tool"; done
+before_prepare="$(snapshot)"
+expect_success "prepare-server dry run reaches the end" "$scripts/prepare-server.sh"
+[[ "$(snapshot)" == "$before_prepare" ]] && ok "prepare-server dry run changed no file" || bad "prepare-server dry run changed files"
+for unit in atm.slice atm-runtime.slice atm-build.slice; do grep -q "systemd/system/$unit" <<<"$LAST" && ok "prepare-server installs $unit" || bad "prepare-server installs $unit"; done
+[[ "$(grep -c 'corepack.* PATH=\|env PATH=.*runtime/node/bin:.*corepack' <<<"$LAST")" == 2 ]] && ok "both Corepack calls put the private Node.js first on PATH" || bad "Corepack PATH" "$(grep corepack <<<"$LAST")"
+badkit="$T/badkit"; cp -r "$kit" "$badkit"; echo '[Unit]' >"$badkit/systemd/other.service"
+expect_failure "prepare-server refuses a foreign unit before any change" "non-ATM unit: other.service" "$badkit/scripts/prepare-server.sh"
+! grep -q 'useradd\|install -d' <<<"$LAST" && ok "the refusal comes before users and directories" || bad "refusal came late" "$LAST"
+expect_failure "a missing private Node.js is an error, not a fallback" "expected v24" bash -c ". '$scripts/lib.sh'; ATM_NODE_DIR=/nonexistent; require_private_node 24.11.0"
+
 expect_failure "release removal refuses paths outside releases" "not under" bash -c ". '$scripts/lib.sh'; safe_remove_release /etc"
 expect_failure "release removal refuses the active release" "active release" bash -c ". '$scripts/lib.sh'; safe_remove_release \"\$ATM_RELEASES/$old\""
 
@@ -142,11 +174,25 @@ expect_success "deploy accepts a port held by an ATM unit" \
   env SHIM_SS='LISTEN 0 511 127.0.0.1:4400 0.0.0.0:* users:(("node",pid=4242,fd=20))' SHIM_SS_PORT=4400 SHIM_PS_UNIT=atm-api.service "$scripts/deploy.sh" "$new"
 expect_failure "deploy refuses the current release" "already the current release" "$scripts/deploy.sh" "$old"
 
+! grep -q -- '--allow-empty' <<<"$("$scripts/deploy.sh" "$new" 2>&1)" && ok "a later deploy never accepts an empty database" || bad "later deploy passes --allow-empty"
+rm -f "$ATM_PREFIX/opt/atm/current"
+[[ "$(bash -c ". '$scripts/lib.sh'; current_release")" == none ]] && ok "no current link means no release" || bad "current_release without a link"
+ln -s "$ATM_PREFIX/opt/atm/releases/missing" "$ATM_PREFIX/opt/atm/current"
+expect_failure "a dangling current link is an error, not a first deploy" "missing release" "$scripts/deploy.sh" "$new"
+rm -f "$ATM_PREFIX/opt/atm/current"
+expect_success "first deploy dry run" "$scripts/deploy.sh" "$new"
+grep -q 'current=none' <<<"$LAST" && ok "first deploy sees no previous release" || bad "first deploy previous release" "$LAST"
+grep -q -- '--allow-empty' <<<"$LAST" && ok "first deploy may back up an empty database" || bad "first deploy --allow-empty" "$LAST"
+echo '{"result":"success"}' >"$ATM_PREFIX/opt/atm/deployments.log"
+! grep -q -- '--allow-empty' <<<"$("$scripts/deploy.sh" "$new" 2>&1)" && ok "a lost current link does not make it a first deploy" || bad "lost current link passes --allow-empty"
+rm -f "$ATM_PREFIX/opt/atm/deployments.log"
+
 # ---------- rollback.sh ----------
 rm -rf "$ATM_PREFIX/opt/atm/current"
 ln -s "$ATM_PREFIX/opt/atm/releases/$new" "$ATM_PREFIX/opt/atm/current"
 printf '%s\n' 1_base 2_additive >"$APPLIED"
 expect_success "rollback dry run across an additive migration" "$scripts/rollback.sh" "$old"
+grep -qF "atm_systemctl reset-failed atm-api.service atm-web.service atm-admin.service" <<<"$LAST" && ok "rollback clears a crash loop's start limit first" || bad "rollback reset-failed" "$LAST"
 grep -qF "atm_systemctl restart atm-api.service" <<<"$LAST" && ok "rollback restarts ATM services only" || bad "rollback restarts ATM services only" "$LAST"
 for kind in 3_conditional 4_breaking; do
   rm -rf "$ATM_PREFIX/opt/atm/releases/$new"
@@ -185,7 +231,14 @@ if [[ "$(id -u)" == 0 ]]; then
   leaked=0
   while IFS='=' read -r _ v; do [[ ${#v} -ge 32 && "$out" == *"$v"* ]] && leaked=1; done < <(grep -E '^[A-Z_]+=' "$ATM_PREFIX/etc/atm/api.env")
   ((leaked == 0)) && ok "generate-secrets printed no value" || bad "generate-secrets printed a value"
+  id atmdb >/dev/null 2>&1 || useradd --system --no-create-home -g atmdb atmdb 2>/dev/null || adduser -S -D -H -G atmdb atmdb
+  etc_mode() { stat -c '%a %U:%G' "$ATM_PREFIX/etc/atm"; }
+  [[ "$(etc_mode)" == "710 root:atmdb" ]] && ok "/etc/atm is 0710 root:atmdb after generate-secrets" || bad "/etc/atm is $(etc_mode)"
+  bash -c ". '$scripts/lib.sh'; ATM_APPLY=1; ensure_atm_etc" 2>/dev/null
+  [[ "$(etc_mode)" == "710 root:atmdb" ]] && ok "/etc/atm keeps that mode on repeated runs" || bad "/etc/atm became $(etc_mode)"
+  sums="$(sha256sum "$ATM_PREFIX"/etc/atm/*.env)"
   expect_failure "generate-secrets never overwrites" "refusing to overwrite" "$scripts/generate-secrets.sh" --apply
+  [[ "$(sha256sum "$ATM_PREFIX"/etc/atm/*.env)" == "$sums" && "$(etc_mode)" == "710 root:atmdb" ]] && ok "the refused rerun changed no secret and no mode" || bad "refused rerun changed something"
   # Fill the pending SMTP values with synthetic data; then the real check must pass.
   sed -i -e 's/^AUTH_SMTP_HOST=$/AUTH_SMTP_HOST=smtp.provider.test/' -e 's/^AUTH_SMTP_USER=$/AUTH_SMTP_USER=synthetic/' \
     -e 's/^AUTH_SMTP_PASSWORD=$/AUTH_SMTP_PASSWORD=synthetic-test-credential/' "$ATM_PREFIX/etc/atm/api.env"
@@ -199,5 +252,4 @@ else
 fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
-((fail == 0))
-: "$repo"
+((fail == 0)) # must stay last: it is the exit status

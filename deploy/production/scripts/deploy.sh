@@ -24,6 +24,8 @@
 # 12 restart          atm-api, atm-web, atm-admin only (never anything else)
 # 13 health           loopback liveness and readiness (database and email)
 # 14 record           deployments.log; old releases pruned (keep 3)
+# Every Node.js step uses the private runtime in /opt/atm/runtime, never the
+# host's global Node.js; the first build step proves it.
 # On a failed health check the previous release is restored automatically
 # when every applied migration was additive (or conditional and accepted);
 # after breaking migrations the ATM services are stopped and restore.sh is
@@ -74,15 +76,28 @@ awk -v l="$load" -v max="${ATM_MAX_LOAD:-1.5}" 'BEGIN{exit !(l < max)}' || die "
 for port in "${ATM_PORTS[@]}"; do
   port_available_for_atm "$port" || die "port $port is held by a non-ATM process"
 done
+if [[ "$ATM_APPLY" == 1 ]]; then
+  # shellcheck source=../versions.env
+  . "$([[ -f "$here/versions.env" ]] && echo "$here/versions.env" || echo "$here/../versions.env")"
+  require_private_node "$NODE_VERSION"
+fi
 atm_systemctl is-active --quiet atm-postgres.service || die "atm-postgres.service is not running"
 
 fail() {
   log "deploy failed: $*"
+  if ((switched)) && [[ "$previous" == none ]]; then
+    # First deploy: there is nothing to return to. Leave no half-active release
+    # behind, so that the same commit can be deployed again after the fix.
+    run atm_systemctl stop "${ATM_APP_UNITS[@]}"
+    run rm -f -- "$ATM_CURRENT"
+    record_deployment failed "$sha" "$previous" "first deploy: $*"
+    die "first deploy failed: ATM services stopped, no release is current. The build and the migrated database are kept; fix the cause and re-run deploy.sh"
+  fi
   if ((switched)); then
     if [[ "$plan_class" == additive || ("$plan_class" == conditional && "$accept_conditional" == 1) ]] && [[ "$previous" != none ]]; then
       log "restoring previous release $previous (applied migrations: $plan_class)"
       switch_release "$ATM_RELEASES/$previous"
-      run atm_systemctl restart "${ATM_APP_UNITS[@]}"
+      restart_apps || log "a service did not restart; checking health"
       if [[ "$ATM_APPLY" != 1 ]] || health_check; then
         record_deployment rolled-back "$sha" "$previous" "$*"
         die "deploy of $sha failed and $previous is serving again"
@@ -164,7 +179,12 @@ case "$plan_class" in
 esac
 
 # 7. Backup before anything changes, proven restorable.
-run runuser -u "$ATM_DB_OSUSER" -- "$here/backup.sh" --apply --verify "--label=pre-deploy-${sha:0:12}" || fail "pre-deploy backup failed"
+# Only a true first deploy may find an empty database; backup.sh still proves it.
+backup_args=(--apply --verify "--label=pre-deploy-${sha:0:12}")
+if [[ "$previous" == none ]] && ! grep -qs '"result":"success"' "$ATM_DEPLOY_LOG"; then
+  backup_args+=(--allow-empty)
+fi
+run runuser -u "$ATM_DB_OSUSER" -- "$here/backup.sh" "${backup_args[@]}" || fail "pre-deploy backup failed"
 
 # 8. Builds: sequential, capped, unprivileged.
 build() { # env-file description command...
@@ -172,6 +192,7 @@ build() { # env-file description command...
   shift 2
   local -a props=(--uid="$ATM_USER" --gid="$ATM_USER" --slice=atm-build.slice --wait --pipe --collect --quiet
     -p MemoryHigh=2G -p MemoryMax=2560M -p CPUQuota=100% -p CPUWeight=20 -p Nice=19
+    -p OOMScoreAdjust=900 # if the host ever runs short, the build goes first
     -p IOSchedulingClass=idle -p RuntimeMaxSec=2400 -p NoNewPrivileges=yes -p PrivateTmp=yes
     -p "WorkingDirectory=$staging"
     -E HOME="$ATM_HOME" -E "PATH=$ATM_RUNTIME/bin:$ATM_NODE_DIR/bin:/usr/bin:/bin"
@@ -183,6 +204,7 @@ build() { # env-file description command...
   run systemd-run "${props[@]}" -- "$@" || fail "build step failed: $what"
 }
 if ((!reuse)); then
+  build "" "private runtime check" env node -e 'const d = require("fs").realpathSync(process.argv[1]); if (process.version !== process.argv[2] || !process.execPath.startsWith(d + "/")) { console.error("wrong Node.js: " + process.execPath + " " + process.version); process.exit(1); }' "$ATM_NODE_DIR" "v${NODE_VERSION:-}"
   build "" "dependencies" "$ATM_PNPM" install --frozen-lockfile --store-dir "$ATM_HOME/pnpm-store"
   build "" "prisma client" env DATABASE_URL=postgresql://build@127.0.0.1:5433/atm "$ATM_PNPM" db:generate
   build "" "api" "$ATM_PNPM" --filter @assam/api build
@@ -213,8 +235,7 @@ run atm_pg psql -X -q -d "$ATM_DB" -c 'REVOKE ALL ON TABLE public._prisma_migrat
 # 11-12. Switch and restart ATM services only.
 switch_release "$release"
 switched=1
-run atm_systemctl restart atm-api.service
-run atm_systemctl restart atm-web.service atm-admin.service
+restart_apps || fail "ATM services did not restart"
 
 # 13. Health.
 if [[ "$ATM_APPLY" == 1 ]]; then

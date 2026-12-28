@@ -43,7 +43,7 @@ The existing CI workflow is unchanged.
 | Pins        | `deploy/production/versions.env`                                                                                                                                                                                                                                        |
 | Environment | `env/api.env.example`, `web.env.example`, `admin.env.example`, `migrate.env.example`; `check.mjs`, `check.test.mjs`                                                                                                                                                     |
 | Edge        | `nginx/atm.conf`; `nginx/snippets/{acme,proxy,tls,security-headers}.conf`; `nginx/sites/{web,admin,api}{,.pending}.conf`; `nginx/private/*.example`                                                                                                                     |
-| Services    | `systemd/atm-{api,web,admin,postgres,backup,prune}.service`, `atm-{backup,prune}.timer`, `atm.slice`, `atm-build.slice`, `atm.target`                                                                                                                                   |
+| Services    | `systemd/atm-{api,web,admin,postgres,backup,prune}.service`, `atm-{backup,prune}.timer`, `atm.slice`, `atm-runtime.slice`, `atm-build.slice`, `atm.target`                                                                                                              |
 | Database    | `postgresql/postgresql.conf`, `pg_hba.conf`, `pg_ident.conf`, `roles.sql`                                                                                                                                                                                               |
 | Scripts     | `scripts/lib.sh`, `prepare-server.sh`, `setup-postgres.sh`, `generate-secrets.sh`, `deploy.sh`, `rollback.sh`, `backup.sh`, `verify-backup.sh`, `restore.sh`, `config-backup.sh`, `nginx-site.sh`, `status.sh`, `remove-atm.sh`, `migrations.mjs`, `nginx-defaults.mjs` |
 | Tests       | `tests/migrations.test.mjs`, `nginx-defaults.test.mjs`, `scripts.test.sh`, `postgres.test.sh`, `run-in-container.sh`                                                                                                                                                    |
@@ -66,8 +66,9 @@ No application code was changed.
                                                      │ atm_app (DML only), scram
                                          127.0.0.1:5433  atm-postgres (PostgreSQL 17,
                                                      own binaries, user atmdb)
-  atm.slice: API + web + Admin + PostgreSQL ≤ 2.5 GB, ≤ 1.5 vCPU, half CPU weight
-  atm-build.slice: deploy builds ≤ 2.5 GB, ≤ 1 vCPU, nice 19, idle I/O
+  atm.slice: everything ATM ≤ 5 GB, ≤ 1.5 vCPU, half CPU weight
+    atm-runtime.slice: API + web + Admin + PostgreSQL ≤ 2.5 GB
+    atm-build.slice: deploy builds ≤ 2.5 GB, ≤ 1 vCPU, nice 19, idle I/O
   Outside the host: SMTP (account email) · Cloudinary (media, launch stage)
 ```
 
@@ -94,6 +95,7 @@ The four ports were confirmed free and unreferenced on the host during P01b. `de
 | `/opt/atm/runtime`                            | root              | Private Node.js 24.11.0 and Corepack pnpm 11.9.0. The host's global Node is not touched |
 | `/opt/atm/pgsql/<release>`                    | root              | Unpacked PostgreSQL 17 binaries                                                         |
 | `/opt/atm/bin`                                | root              | Installed kit scripts                                                                   |
+| `/etc/atm`                                    | `root:atmdb 0710` | Only `atmdb` may pass through it, to its two directories below; nobody else can enter   |
 | `/etc/atm/*.env`                              | `root:root 0600`  | Environment files, read by systemd                                                      |
 | `/etc/atm/secrets`, `/etc/atm/postgresql`     | `root:atmdb 0640` | Role passwords and database configuration                                               |
 | `/var/lib/atm-postgres/17/data`               | `atmdb 0700`      | Database files                                                                          |
@@ -107,8 +109,9 @@ The three Node services run with `ProtectSystem=strict`, a private `/tmp`, an em
 
 Host baseline from P01b: 2 vCPU, 7.9 GB RAM, **no swap** (the owner did not authorize one), 96 GB disk. Over nine days of history, the other workloads peaked at 8.6% CPU and 16.6% memory.
 
-- **Running services.** The four services together are capped at 2.5 GB memory and 1.5 vCPU, with half the default CPU weight. Under contention the other workloads keep 0.5 vCPU and win CPU time.
-- **Builds.** They run only during a manual deploy, on the server: `pnpm install --frozen-lockfile`, Prisma generate, then the API, web and Admin builds, one after another. Each step is a transient unit in `atm-build.slice`: 2.5 GB memory, 1 vCPU, nice 19, idle I/O, a 1.5 GB V8 heap and a 40-minute limit. A build that hits the memory cap fails inside its own cgroup and cannot push the host into out-of-memory.
+- **Hierarchy.** systemd nests slices by name, so `atm-runtime.slice` and `atm-build.slice` are both children of `atm.slice`. The parent caps everything ATM does at 5 GB and 1.5 vCPU, with half the default CPU weight. Under contention, even during a build, the other workloads keep at least 0.5 vCPU and win CPU time.
+- **Running services.** The four services and the backup and prune jobs share `atm-runtime.slice`: 2.5 GB memory. Against a build they have five times the CPU weight.
+- **Builds.** They run only during a manual deploy, on the server: `pnpm install --frozen-lockfile`, Prisma generate, then the API, web and Admin builds, one after another. Each step is a transient unit in `atm-build.slice`: 2.5 GB memory, 1 vCPU, nice 19, idle I/O, a 1.5 GB V8 heap and a 40-minute limit. A build is throttled from 2 GB (file cache is dropped first) and killed at 2.5 GB, inside its own cgroup. One that stays stuck at the throttle ends at the time limit. Either way it cannot take memory from the ATM services or push the host into out-of-memory. If the host itself ever ran short, the kernel would choose the build first (`OOMScoreAdjust=900`).
 - **Preflight.** A deploy starts only with at least 3.5 GB available memory, 8 GB free disk and a load average below 1.5.
 - **Worst case.** Services and a build at their caps would hold 5 GB. Existing workloads peak at about 1.3 GB. Without swap that leaves about 1.5 GB of headroom, which is why the preflight exists. Typical use is far lower.
 
@@ -140,7 +143,7 @@ Sizing: `shared_buffers` 256 MB, `effective_cache_size` 1 GB, `work_mem` 8 MB, 4
 4. `git archive` into `releases/<sha>.tmp`; stop if any `.env` file is present.
 5. Run `check.mjs` from that commit, including the permission check.
 6. Plan the migrations against the live database (section 9). Stop if the database has migrations the commit doesn't know (an older release).
-7. Take a `pg_dump` labelled `pre-deploy-<sha>` and restore it into a scratch database.
+7. Take a `pg_dump` labelled `pre-deploy-<sha>` and restore it into a scratch database. Before the first deploy the database is empty; that is accepted only on a true first deploy, and only when the live database and the restored copy are both proven to hold no object at all.
 8. Run the capped builds (section 6).
 9. Check the artifacts.
 10. Run `prisma migrate deploy` as `atm_owner`, then revoke the app role's access to the migration table.
@@ -149,7 +152,7 @@ Sizing: `shared_buffers` 256 MB, `effective_cache_size` 1 GB, `work_mem` 8 MB, 4
 13. Check liveness and readiness on loopback. Readiness requires database `ok` and email `ok`; email may be waived only with `--allow-email-not-ready`.
 14. Record the result in `deployments.log` and keep three releases.
 
-If the health check fails, the previous release returns automatically, provided every applied migration was additive, or conditional and accepted. After breaking migrations the ATM services are stopped and `restore.sh` is the path, with owner approval.
+If the health check fails, the previous release returns automatically, provided every applied migration was additive, or conditional and accepted. If a first deploy fails, there is nothing to return to: the ATM services stop, no release stays current, and the same commit can be deployed again after the fix. After breaking migrations the ATM services are stopped and `restore.sh` is the path, with owner approval.
 
 ## 9. Migration compatibility
 
@@ -191,7 +194,7 @@ The host's existing security posture is outside this kit and was not changed. It
 
 ## 11. Backup, restore and rollback
 
-- **Nightly backup.** `atm-backup.service` runs `pg_dump -Fc` with a SHA-256 checksum. It then restores the dump into a scratch database inside the ATM instance only, compares the table count and applied migrations, and drops the scratch database.
+- **Nightly backup.** `atm-backup.service` runs `pg_dump -Fc` with a SHA-256 checksum. It then restores the dump into a scratch database inside the ATM instance only, compares the table count and applied migrations, and drops the scratch database. A backup without tables or migration history fails.
 - **Retention.** Nightly dumps are kept for 14 days (always at least 7); `pre-deploy` and `pre-restore` dumps for 30 days.
 - **Restore.** `restore.sh <dump> --confirm=RESTORE_ATM_DATABASE --apply` verifies the dump and stops the three ATM app services. It takes a pre-restore dump, restores into `atm_restore_<time>` and swaps database names, keeping the old one as `atm_before_restore_<time>`. It then reapplies grants, starts the services and checks health.
 - **Rollback.** `rollback.sh [<sha>]` switches code only, subject to the migration classes in section 9.
@@ -255,7 +258,7 @@ What the real PostgreSQL test proves:
 - `backup.sh --verify` proves the restore and drops the scratch database. A tampered dump is rejected.
 - `restore.sh` restores the backed-up data, keeps the previous database, keeps the grants and object ownership, and touches only ATM units.
 
-**Not validated locally** (needs the server in P03, or Linux CI):
+**Not validated in P02** (section 17 closes most of these):
 
 - library resolution and relocated start of the PGDG binaries on Ubuntu 24.04 (read-only preflight in P03)
 - the systemd sandbox at runtime
@@ -315,6 +318,7 @@ K=/root/atm-kit/deploy/production
 bash $K/scripts/prepare-server.sh                    # dry run: review
 bash $K/scripts/prepare-server.sh --apply
 bash $K/scripts/generate-secrets.sh --apply          # writes /etc/atm/*.env, role passwords, edge key
+stat -c "%a %U:%G" /etc/atm                          # expect 710 root:atmdb
 nano /etc/atm/api.env                                # owner fills AUTH_SMTP_HOST/USER/PASSWORD (A7)
 /opt/atm/runtime/node/bin/node $K/check.mjs --stage=infrastructure --permissions
 ```
@@ -366,6 +370,8 @@ nginx -T > /root/atm-p03/nginx-after.txt 2>&1
 /opt/atm/runtime/node/bin/node /opt/atm/bin/nginx-defaults.mjs /root/atm-p03/nginx-before.txt /root/atm-p03/nginx-after.txt
 ```
 
+If the first deploy fails its health check, it stops the ATM services and leaves no release current. Fix the cause and run the same command again: the finished build is reused. Right after a build the retry can be refused because of the load average; wait a few minutes.
+
 Then check from an allowlisted workstation:
 
 - `curl https://api.assamteamandi.com/v1/health` returns 200.
@@ -398,3 +404,42 @@ After the comparison, delete `/root/atm-p03/nginx-*.txt` and `/root/atm-kit` (`s
 | B-16 | Off-host copies of the database backups (target and encryption to be chosen)                                                                                                                                                                                                  | Owner decision             |
 | B-17 | `apps/web/src/components/contact-options.tsx` fetches the API through the public edge instead of the loopback ingress. All visitors then share the server's address and one rate-limit bucket. It needs a one-line change to use `readRelayConfig(...).api` like `lib/api.ts` | Development                |
 | B-18 | Gate files switched to `allow all;` for the marketplace and API at launch; the Admin gate stays restricted                                                                                                                                                                    | Operator, at launch        |
+
+## 17. P03R: defects found by rehearsal, and their fixes (28 December 2026)
+
+The P03 preflight ran the first-time setup end to end for the first time and found defects that the P02 suites, which tested the parts separately, had missed. Local work only: no server was contacted, and nothing was pushed or deployed.
+
+| #    | Root cause                                                 | Effect before the fix                                                                   | Fix                                                                                                                                        |
+| ---- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| K-1  | `atm_unit_allowed` did not list `atm-build.slice`          | `prepare-server.sh` stopped halfway                                                     | The three ATM slices are allowed by exact name; foreign units are refused before anything changes                                          |
+| K-2  | `generate-secrets.sh` reset `/etc/atm` to `root:root 0750` | `atmdb` could not reach its configuration; PostgreSQL did not start                     | One shared function sets `root:atmdb 0710`; `setup-postgres.sh` checks readability first                                                   |
+| K-3  | The restore check always required migration history        | The backup before the first deploy failed                                               | An empty database is accepted only on a true first deploy and only when proven empty, live and restored. The default check became stricter |
+| K-4  | systemd nests `atm-build.slice` in `atm.slice` by name     | Builds and services shared one 2.5 GB cap                                               | `atm-runtime.slice` and `atm-build.slice` are siblings under a 5 GB, 1.5 vCPU parent (section 6)                                           |
+| K-5  | `readlink -f` succeeds for a link that does not exist      | Every first deploy stopped at the migration plan, looking for a release named "current" | `current_release` reports "none"; a dangling link is an error                                                                              |
+| K-6  | A crash-looping release uses up its units' start limit     | systemd refused to start the good release, so automatic and manual rollback failed      | Start limits are cleared before every restart; a failed restart leads to the health check, not to an abort                                 |
+| K-7  | A failed first deploy left its release current             | The same commit could not be deployed again                                             | The services stop and no release stays current; the build is reused                                                                        |
+| Node | Corepack's launcher takes `node` from PATH                 | The host's global Node.js 20 ran the pnpm setup                                         | The private runtime comes first on PATH. Its version is checked before a deploy and inside the build                                       |
+
+Two smaller corrections: a normal stop of the Next.js services (exit code 143) no longer counts as a failure, and `scripts.test.sh` now returns a failing exit status when a test fails (it always returned success before).
+
+### Rehearsal
+
+`tests/rehearsal/run.sh` boots a disposable Ubuntu 24.04 with real systemd 255 and cgroup v2, limited to 2 CPUs and 8 GB without swap. Stand-in neighbours (Nginx 1.24 with five sites, PostgreSQL 16, an application on global Node.js 20) run beside ATM. The run follows section 15 with real builds and deploys: **128/128 checks passed**, including the Node suites 25/25, guard tests 100/100, PostgreSQL tests 52/52, the Nginx suite and shellcheck.
+
+| Measured                                        | Result                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Build while the services run                    | 84 s; build peak 2,047 MiB, of which 1,800 MiB cannot be reclaimed; services peak 445 MiB; all ATM 2,481 MiB; no OOM kill |
+| Neighbour during that build                     | no missed probe; the API missed 1 of 82 during its own restart                                                            |
+| Runaway build                                   | held at 2,127 MiB by the throttle; with the throttle lifted, killed at 2.5 GB; the services kept running in both cases    |
+| CPU with neighbour, services and build all busy | neighbour 133 %, ATM 66 % (services 54 %, build 11 %) of one core                                                         |
+| ATM alone at full load                          | 150 % of one core, its quota                                                                                              |
+
+The web build needs about 1.8 GB, close to the 2 GB throttle. If the application grows, builds slow down before they fail; watch the build time.
+
+### Still to be checked on the server
+
+- the real CPU speed, and so the build time there
+- I/O priorities (`IOWeight` depends on the disk scheduler)
+- certbot issuance and renewal, DNS, and the public path including IPv6
+- SMTP readiness against the live provider
+- start at boot, and the behaviour next to the real workloads

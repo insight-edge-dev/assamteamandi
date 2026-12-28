@@ -109,6 +109,12 @@ for file in postgresql.conf pg_hba.conf pg_ident.conf roles.sql; do
   run install -o root -g atmdb -m 0640 "$kit/postgresql/$file" "$ATM_ETC/postgresql/$file"
 done
 
+if [[ "$ATM_APPLY" == 1 ]]; then
+  for file in "$ATM_ETC"/postgresql/{postgresql,pg_hba,pg_ident}.conf "$secrets"/db-{owner,app}.password; do
+    runuser -u atmdb -- test -r "$file" || die "atmdb cannot read $file (check the modes of $ATM_ETC)"
+  done
+fi
+
 # 7. Cluster initialisation, once. The superuser is atmdb (peer, socket only).
 if [[ -s "$ATM_PGDATA/PG_VERSION" ]]; then
   log "data directory already initialised"

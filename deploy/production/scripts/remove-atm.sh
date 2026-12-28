@@ -23,7 +23,8 @@ fi
 # 2. ATM units only.
 units=(atm-backup.timer atm-prune.timer atm-admin.service atm-web.service atm-api.service atm-postgres.service atm.target)
 run atm_systemctl disable --now "${units[@]}"
-for unit in "${units[@]}" atm-backup.service atm-prune.service atm.slice atm-build.slice; do
+run atm_systemctl reset-failed "${units[@]}" || true # leave no failed entry behind
+for unit in "${units[@]}" atm-backup.service atm-prune.service atm-runtime.slice atm-build.slice atm.slice; do
   run rm -f "$ATM_PREFIX/etc/systemd/system/$unit"
 done
 run atm_systemctl daemon-reload

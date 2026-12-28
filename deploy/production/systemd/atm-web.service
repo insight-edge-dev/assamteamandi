@@ -10,12 +10,14 @@ StartLimitBurst=5
 Type=simple
 User=atm
 Group=atm
-Slice=atm.slice
+Slice=atm-runtime.slice
 WorkingDirectory=/opt/atm/current/apps/web
 EnvironmentFile=/etc/atm/web.env
 Environment=PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin
 Environment=NODE_OPTIONS=--max-old-space-size=512
 ExecStart=/opt/atm/runtime/node/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3400
+# Next.js exits 143 on a normal SIGTERM stop; without this a stop looks failed.
+SuccessExitStatus=143
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=60

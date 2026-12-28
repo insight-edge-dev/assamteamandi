@@ -2,7 +2,13 @@
 # Logical backup of the ATM database. Dry run unless --apply.
 # Runs as atmdb (atm-backup.service) or as root (switches to atmdb).
 #
-#   backup.sh --apply [--label=pre-deploy-<sha>] [--verify]
+#   backup.sh --apply [--label=pre-deploy-<sha>] [--verify [--allow-empty]]
+#
+# --allow-empty (deploy.sh, first deploy only) lets --verify accept a database
+# with no user objects. Emptiness is measured on the live database before the
+# dump and proven again on the restored copy. Without it, or as soon as the
+# database holds anything, the full check applies: an empty nightly backup
+# after launch would mean lost data and must fail.
 #
 # Writes /var/backups/atm/atm-<UTC time>-<label>.dump (pg_dump custom format)
 # plus a .sha256 file. Retention: nightly dumps older than ATM_BACKUP_DAYS
@@ -20,10 +26,12 @@ umask 077
 parse_apply_flag "$@"
 label=nightly
 verify=0
+allow_empty=0
 for arg in "$@"; do
   case "$arg" in
     --label=*) label="${arg#--label=}" ;;
     --verify) verify=1 ;;
+    --allow-empty) allow_empty=1 ;;
     --apply) ;;
     *) die "unknown argument: $arg" ;;
   esac
@@ -35,6 +43,15 @@ file="$ATM_BACKUPS/atm-$stamp-$label.dump"
 free_kb="$(df -Pk "$ATM_BACKUPS" 2>/dev/null | awk 'NR==2{print $4}')"
 ((${free_kb:-0} > 2 * 1024 * 1024)) || [[ "$ATM_APPLY" != 1 ]] || die "less than 2 GB free for backups"
 
+verify_args=(--apply)
+if ((verify && allow_empty)) && [[ "$ATM_APPLY" == 1 ]]; then
+  objects="$(user_object_count "$ATM_DB")" || die "cannot inspect the database"
+  if [[ "$objects" == 0 ]]; then
+    log "the database is genuinely empty (first deploy)"
+    verify_args+=(--expect-empty)
+  fi
+fi
+
 run atm_pg pg_dump -d "$ATM_DB" --format=custom --compress=6 --no-password --file="$file.partial"
 if [[ "$ATM_APPLY" == 1 ]]; then
   atm_pg pg_restore --list "$file.partial" >/dev/null || die "backup is unreadable"
@@ -44,7 +61,7 @@ if [[ "$ATM_APPLY" == 1 ]]; then
 fi
 
 if ((verify)); then
-  run "$here/verify-backup.sh" "$file" --apply
+  run "$here/verify-backup.sh" "$file" "${verify_args[@]}"
 fi
 
 # Retention (only files this script names; never anything else).

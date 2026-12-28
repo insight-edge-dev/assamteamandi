@@ -10,7 +10,7 @@ PartOf=atm.target
 Type=notify
 User=atmdb
 Group=atmdb
-Slice=atm.slice
+Slice=atm-runtime.slice
 Environment=LD_LIBRARY_PATH=/opt/atm/pgsql/current/usr/lib/x86_64-linux-gnu
 Environment=PGDATA=/var/lib/atm-postgres/17/data
 ExecStart=/opt/atm/pgsql/current/usr/lib/postgresql/17/bin/postgres -D /var/lib/atm-postgres/17/data -c config_file=/etc/atm/postgresql/postgresql.conf

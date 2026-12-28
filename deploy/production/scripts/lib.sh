@@ -71,11 +71,24 @@ require_ubuntu_2404() {
   [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 24.04 ]] || die "expected Ubuntu 24.04"
 }
 
+# /etc/atm: root owns it, atmdb may only traverse it (to reach postgresql/ and
+# secrets/), nobody else can enter and only root can list it. The one place
+# this mode is set, so that no script can undo another's (K-2).
+ensure_atm_etc() { run install -d -o root -g "$ATM_DB_OSUSER" -m 0710 "$ATM_ETC"; }
+
+# ATM never runs on the host's global Node.js: fail instead of falling back.
+require_private_node() {
+  local want="v$1" got
+  got="$("$ATM_NODE_DIR/bin/node" -p 'process.version' 2>/dev/null || true)"
+  [[ "$got" == "$want" ]] || die "private Node.js at $ATM_NODE_DIR is '${got:-missing}', expected $want (run prepare-server.sh)"
+}
+
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 
 atm_unit_allowed() {
   case "$1" in
-    atm-*.service | atm-*.timer | atm.target | atm.slice) return 0 ;;
+    atm-*.service | atm-*.timer | atm.target) return 0 ;;
+    atm.slice | atm-runtime.slice | atm-build.slice) return 0 ;; # exact names only
     *) return 1 ;;
   esac
 }
@@ -97,6 +110,15 @@ atm_systemctl() {
   systemctl "$verb" "$@"
 }
 
+# A crash-looping release uses up its units' start limit; systemd would then
+# refuse to start the good release too. Clear that before every (re)start.
+clear_start_limits() { run atm_systemctl reset-failed "${ATM_APP_UNITS[@]}" || true; }
+restart_apps() {
+  clear_start_limits
+  run atm_systemctl restart atm-api.service &&
+    run atm_systemctl restart atm-web.service atm-admin.service
+}
+
 # Refuse to remove anything that is not an ATM release directory.
 safe_remove_release() {
   local dir="$1" name
@@ -108,7 +130,19 @@ safe_remove_release() {
   run rm -rf -- "$dir"
 }
 
-current_release() { basename "$(readlink -f "$ATM_CURRENT" 2>/dev/null || echo none)"; }
+# The active release's name, or "none" before the first deploy. (readlink -f
+# would succeed for a link that does not exist yet and report "current".) A
+# link to a missing release is an error, never "none": deploy.sh relaxes its
+# migration rules when nothing has been deployed.
+current_release() {
+  local target
+  if [[ ! -L "$ATM_CURRENT" && ! -e "$ATM_CURRENT" ]]; then
+    echo none
+    return
+  fi
+  target="$(readlink -e "$ATM_CURRENT")" || die "$ATM_CURRENT points to a missing release"
+  basename "$target"
+}
 
 # Atomically point current at a release directory.
 switch_release() {
@@ -128,6 +162,18 @@ atm_pg() {
     runuser -u "$ATM_DB_OSUSER" -- env LD_LIBRARY_PATH="$ATM_PG_LIB" \
       "$ATM_PG_BIN/$tool" -h "$ATM_PGSOCK" -p "$ATM_PGPORT" "$@"
   fi
+}
+
+# Everything a user could have created in a database: relations, functions,
+# types, extra schemas and extra extensions. 0 means genuinely empty.
+user_object_count() {
+  atm_pg psql -d "$1" -v ON_ERROR_STOP=1 -XAtc "
+    with ns as (select oid, nspname from pg_namespace where nspname !~ '^pg_' and nspname <> 'information_schema')
+    select (select count(*) from pg_class where relnamespace in (select oid from ns))
+         + (select count(*) from pg_proc where pronamespace in (select oid from ns))
+         + (select count(*) from pg_type where typnamespace in (select oid from ns))
+         + (select count(*) from ns where nspname <> 'public')
+         + (select count(*) from pg_extension where extname <> 'plpgsql')"
 }
 
 applied_migrations() {

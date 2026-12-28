@@ -46,6 +46,10 @@ for unit in "${ATM_APP_UNITS[@]}" atm-postgres.service; do
   fi
 done
 
+for unit in "$kit"/systemd/*; do # before anything changes, not halfway through
+  atm_unit_allowed "$(basename "$unit")" || die "kit contains a non-ATM unit: $(basename "$unit")"
+done
+
 # 3. System users without login shells or sudo rights.
 ensure_user() {
   local user="$1" home="$2"
@@ -59,6 +63,7 @@ ensure_user atm /opt/atm
 ensure_user atmdb /var/lib/atm-postgres
 
 # 4. Directories (owner:group mode path).
+ensure_atm_etc
 while read -r owner mode path; do
   run install -d -o "${owner%%:*}" -g "${owner##*:}" -m "$mode" "$ATM_PREFIX$path"
 done <<'EOF'
@@ -70,7 +75,6 @@ root:root 0755 /opt/atm/pgsql
 atm:atm 0750 /opt/atm/repo
 atm:atm 0750 /opt/atm/pnpm-store
 atm:atm 0750 /opt/atm/cache
-root:root 0711 /etc/atm
 root:atmdb 0750 /etc/atm/postgresql
 root:atmdb 0750 /etc/atm/secrets
 atmdb:atmdb 0700 /var/lib/atm-postgres
@@ -104,10 +108,14 @@ fi
 run ln -sfn "$node_dir" "$ATM_NODE_DIR"
 
 # 6. pnpm via the Corepack bundled with that Node.js, shims in /opt/atm/runtime/bin.
+# Corepack's launcher is "#!/usr/bin/env node", so the private Node.js must come
+# first on PATH here: otherwise the host's global Node.js would run it.
+[[ "$ATM_APPLY" != 1 ]] || require_private_node "$NODE_VERSION"
+private_path="$ATM_NODE_DIR/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export COREPACK_HOME="$ATM_RUNTIME/corepack"
 run install -d -o root -g root -m 0755 "$ATM_RUNTIME/bin" "$COREPACK_HOME"
-run "$ATM_NODE_DIR/bin/corepack" enable --install-directory "$ATM_RUNTIME/bin" pnpm
-run env COREPACK_HOME="$COREPACK_HOME" COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$ATM_NODE_DIR/bin/corepack" install -g "pnpm@$PNPM_VERSION"
+run env PATH="$private_path" COREPACK_HOME="$COREPACK_HOME" "$ATM_NODE_DIR/bin/corepack" enable --install-directory "$ATM_RUNTIME/bin" pnpm
+run env PATH="$private_path" COREPACK_HOME="$COREPACK_HOME" COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$ATM_NODE_DIR/bin/corepack" install -g "pnpm@$PNPM_VERSION"
 run chmod -R a+rX "$COREPACK_HOME"
 
 # 7. Repository clone (public, read-only for deploys; no credentials stored).
@@ -126,7 +134,6 @@ done
 run install -o root -g root -m 0644 "$kit/versions.env" "$ATM_BIN/versions.env"
 for unit in "$kit"/systemd/*; do
   name="$(basename "$unit")"
-  atm_unit_allowed "$name" || die "kit contains a non-ATM unit: $name"
   run install -o root -g root -m 0644 "$unit" "$ATM_PREFIX/etc/systemd/system/$name"
 done
 run atm_systemctl daemon-reload

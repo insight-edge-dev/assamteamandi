@@ -9,7 +9,7 @@ Requires=atm-postgres.service
 Type=oneshot
 User=atmdb
 Group=atmdb
-Slice=atm.slice
+Slice=atm-runtime.slice
 Nice=10
 IOSchedulingClass=idle
 Environment=ATM_APPLY=1

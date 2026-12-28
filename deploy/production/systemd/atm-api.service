@@ -10,7 +10,7 @@ StartLimitBurst=5
 Type=simple
 User=atm
 Group=atm
-Slice=atm.slice
+Slice=atm-runtime.slice
 WorkingDirectory=/opt/atm/current/apps/api
 EnvironmentFile=/etc/atm/api.env
 Environment=PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin

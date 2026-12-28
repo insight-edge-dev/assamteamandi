@@ -1,5 +1,6 @@
 # Ceiling for deploy-time builds (pnpm install, Prisma generate, Next.js and
-# Nest builds), started by deploy.sh with systemd-run --slice=atm-build.slice.
+# Nest builds) and migrations. Child of atm.slice, sibling of
+# atm-runtime.slice: a build that hits its memory cap fails alone. Started by deploy.sh with systemd-run --slice=atm-build.slice.
 [Unit]
 Description=Assam Tea Mandi builds
 Before=slices.target

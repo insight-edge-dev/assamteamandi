@@ -13,15 +13,15 @@ For the operator of the Assam Tea Mandi production server. Architecture and desi
 
 ## 2. Quick reference
 
-| Item           | Value                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Units          | `atm-api` (4400), `atm-web` (3400), `atm-admin` (3401), `atm-postgres` (5433), `atm-backup.timer`, `atm-prune.timer`, all under `atm.target` and `atm.slice`                          |
-| Logs           | `journalctl -u atm-api -u atm-web -u atm-admin -u atm-postgres --since -1h`; Nginx: `/var/log/nginx/atm-{web,admin,api}.{access,error}.log`                                           |
-| Status         | `/opt/atm/bin/status.sh` (read-only)                                                                                                                                                  |
-| Releases       | `/opt/atm/releases/<sha>`, `/opt/atm/current`, `/opt/atm/deployments.log`                                                                                                             |
-| Configuration  | `/etc/atm/{api,web,admin,migrate}.env` (root 0600), `/etc/atm/postgresql/`, `/etc/nginx/atm/`                                                                                         |
-| Backups        | `/var/backups/atm/atm-<UTC>-<label>.dump` plus `.sha256`; configuration archives in `/var/backups/atm-config/`                                                                        |
-| Database shell | `runuser -u atmdb -- env LD_LIBRARY_PATH=/opt/atm/pgsql/current/usr/lib/x86_64-linux-gnu /opt/atm/pgsql/current/usr/lib/postgresql/17/bin/psql -h /run/atm-postgresql -p 5433 -d atm` |
+| Item           | Value                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Units          | `atm-api` (4400), `atm-web` (3400), `atm-admin` (3401), `atm-postgres` (5433), `atm-backup.timer`, `atm-prune.timer`, all under `atm.target` and `atm-runtime.slice` (builds: `atm-build.slice`; both inside `atm.slice`) |
+| Logs           | `journalctl -u atm-api -u atm-web -u atm-admin -u atm-postgres --since -1h`; Nginx: `/var/log/nginx/atm-{web,admin,api}.{access,error}.log`                                                                               |
+| Status         | `/opt/atm/bin/status.sh` (read-only)                                                                                                                                                                                      |
+| Releases       | `/opt/atm/releases/<sha>`, `/opt/atm/current`, `/opt/atm/deployments.log`                                                                                                                                                 |
+| Configuration  | `/etc/atm/{api,web,admin,migrate}.env` (root 0600), `/etc/atm/postgresql/`, `/etc/nginx/atm/`                                                                                                                             |
+| Backups        | `/var/backups/atm/atm-<UTC>-<label>.dump` plus `.sha256`; configuration archives in `/var/backups/atm-config/`                                                                                                            |
+| Database shell | `runuser -u atmdb -- env LD_LIBRARY_PATH=/opt/atm/pgsql/current/usr/lib/x86_64-linux-gnu /opt/atm/pgsql/current/usr/lib/postgresql/17/bin/psql -h /run/atm-postgresql -p 5433 -d atm`                                     |
 
 ## 3. First-time setup
 
@@ -72,6 +72,7 @@ If a deploy refuses to start, read its last line:
   - Across conditional migrations it needs `--accept-conditional`.
   - It refuses across breaking ones.
   - It changes code only, never the database.
+- **First deploy failed.** The ATM services are stopped and no release is current. The finished build and the migrated database are kept. Read `journalctl -u atm-api`, fix the cause and run the same `deploy.sh` command again. To go back to the empty database instead (owner approval), use the `pre-deploy-<sha>` dump with `restore.sh … --expect-empty`; the services then stay stopped.
 - **`failed-needs-restore`.** Breaking migrations were applied and the new code is unhealthy, so the ATM services are stopped. With owner approval, restore the `pre-deploy-<sha>` dump (section 6). Then deploy or roll back the code.
 - **Never** use a full server snapshot restore as an ATM rollback: it would roll back the other applications too.
 
@@ -80,6 +81,7 @@ If a deploy refuses to start, read its last line:
 - **Nightly.** Runs at 02:30 IST through `atm-backup.timer`, with a restore check into a scratch database. Check it with `systemctl status atm-backup.service` and `journalctl -u atm-backup --since -2d`.
 - **On demand.** Run `/opt/atm/bin/backup.sh --apply --verify --label=manual-<reason>`. It runs as `atmdb` even when started as root.
 - **Check an existing dump.** Run `/opt/atm/bin/verify-backup.sh /var/backups/atm/<file>.dump --apply`.
+- **Empty backups fail.** After the first deploy, a backup without tables or migrations means lost data: stop and investigate. `--allow-empty` and `--expect-empty` exist only for the moment before the first deploy, and still prove that the database is empty.
 - **Restore** (owner approval). Run `/opt/atm/bin/restore.sh /var/backups/atm/<file>.dump --confirm=RESTORE_ATM_DATABASE`, then repeat with `--apply`.
   - The previous database is kept as `atm_before_restore_<time>`.
   - Drop it only after the owner confirms the restore, with `dropdb` in the ATM instance (section 2, database shell).
@@ -125,7 +127,7 @@ It checks:
 - **SMTP:** complete and coherent (465 with `tls`, or 587 with `starttls`), and the sender domain must equal `AUTH_SMTP_VERIFIED_DOMAIN`.
 - **Cloudinary:** a warning at the infrastructure stage, required at launch.
 - **No forbidden or unexpected variables:** no SMS or JSK, staging switches, demo, private-evidence, legacy OIDC or operator variables, and no server secrets in the web, Admin or migration files.
-- **Permissions:** each file owned by root with mode 0600.
+- **Permissions:** each file owned by root with mode 0600. `/etc/atm` itself must stay `root:atmdb 0710`; with a tighter mode PostgreSQL cannot read its configuration.
 
 ## 10. Readiness checklist before public launch
 
@@ -147,7 +149,7 @@ It checks:
 
 Update only in a reviewed commit that changes `versions.env`, never in place:
 
-- **Node.js:** a new version directory under `/opt/atm/runtime`, with the `node` symlink swapped during a quiet period, followed by restarting the ATM units.
+- **Node.js:** a new version directory under `/opt/atm/runtime`, with the `node` symlink swapped during a quiet period, followed by restarting the ATM units. `deploy.sh` stops if the private runtime is missing or has another version; it never falls back to the host's Node.js.
 - **pnpm:** follows `packageManager` in `package.json`.
 - **PostgreSQL minor:** unpack the new release beside the current one with `setup-postgres.sh --apply --fetch-only`. Take a backup, swap `/opt/atm/pgsql/current`, then `systemctl restart atm-postgres`.
 

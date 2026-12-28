@@ -4,6 +4,10 @@
 #
 #   restore.sh /var/backups/atm/atm-<time>-<label>.dump --confirm=RESTORE_ATM_DATABASE --apply
 #
+# Add --expect-empty only to return to the empty state from before the first
+# deploy (its pre-deploy dump): the dump must then be provably empty, and the
+# ATM services stay stopped because there is no schema for them to use.
+#
 # Steps: verify the dump; stop atm-api, atm-web and atm-admin (nothing else);
 # take a pre-restore backup; restore into atm_restore_<time>; swap names so
 # the current database is kept as atm_before_restore_<time> (never dropped
@@ -17,12 +21,14 @@ require_root
 dump="${1:-}"
 [[ "$dump" == "$ATM_BACKUPS"/atm-*.dump ]] || die "usage: restore.sh $ATM_BACKUPS/atm-<...>.dump --confirm=RESTORE_ATM_DATABASE [--apply]"
 [[ " $* " == *" --confirm=RESTORE_ATM_DATABASE "* ]] || die "add --confirm=RESTORE_ATM_DATABASE"
+verify_args=(--apply)
+[[ " $* " == *" --expect-empty "* ]] && verify_args+=(--expect-empty)
 
 stamp="$(date -u +%Y%m%d%H%M%S)"
 fresh="atm_restore_$stamp"
 kept="atm_before_restore_$stamp"
 
-run "$here/verify-backup.sh" "$dump" --apply
+run "$here/verify-backup.sh" "$dump" "${verify_args[@]}"
 run atm_systemctl stop atm-admin.service atm-web.service atm-api.service
 run "$here/backup.sh" --apply --label=pre-restore
 run atm_pg createdb --template=template0 --encoding=UTF8 --owner=atm_owner "$fresh"
@@ -34,6 +40,12 @@ run atm_pg psql -X -q -d postgres \
   -v owner_password_file="$ATM_ETC/secrets/db-owner.password" \
   -v app_password_file="$ATM_ETC/secrets/db-app.password" \
   -f "$ATM_ETC/postgresql/roles.sql"
+if [[ " ${verify_args[*]} " == *" --expect-empty "* ]]; then
+  record_deployment restore "$(current_release)" "$(current_release)" "empty database from $(basename "$dump"); previous data kept as $kept"
+  log "restored the empty pre-deploy database. ATM services stay stopped; deploy again with deploy.sh. Previous database kept as $kept."
+  exit 0
+fi
+clear_start_limits
 run atm_systemctl start atm-api.service atm-web.service atm-admin.service
 if [[ "$ATM_APPLY" == 1 ]]; then
   health_check || die "services unhealthy after restore; previous data kept as $kept"

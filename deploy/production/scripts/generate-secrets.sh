@@ -73,7 +73,7 @@ render() {
 
 ingress=(INGRESS_EDGE_KEY INGRESS_RELAY_KEY)
 admin_bridge=(ADMIN_API_SHARED_KEY ADMIN_SESSION_ENCRYPTION_KEY)
-run install -d -o root -g root -m 0750 "$ATM_ETC"
+ensure_atm_etc # same owner and mode as prepare-server.sh: atmdb must reach postgresql/
 render "$kit/env/api.env.example" "$ATM_ETC/api.env" "$app_password" "${!value[@]}"
 render "$kit/env/web.env.example" "$ATM_ETC/web.env" "" "${ingress[@]}"
 render "$kit/env/admin.env.example" "$ATM_ETC/admin.env" "" "${ingress[@]}" "${admin_bridge[@]}"

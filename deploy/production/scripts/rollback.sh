@@ -57,12 +57,11 @@ esac
 
 log "rollback $current -> $target (migrations since target: $class)"
 switch_release "$release"
-run atm_systemctl restart atm-api.service
-run atm_systemctl restart atm-web.service atm-admin.service
+restart_apps || log "a service did not restart; checking health"
 if [[ "$ATM_APPLY" == 1 ]] && ! health_check; then
   log "target unhealthy; returning to $current"
   switch_release "$ATM_RELEASES/$current"
-  run atm_systemctl restart "${ATM_APP_UNITS[@]}"
+  restart_apps || true
   record_deployment rollback-failed "$target" "$current" "target unhealthy"
   die "rollback to $target failed; $current restored"
 fi

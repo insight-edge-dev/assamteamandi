@@ -1,0 +1,15 @@
+# Ceiling for every long-running ATM process (API, web, Admin, PostgreSQL)
+# and the backup and prune jobs. Child of atm.slice, sibling of
+# atm-build.slice: under contention it gets five times the build's CPU.
+[Unit]
+Description=Assam Tea Mandi services
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=2G
+MemoryMax=2560M
+CPUQuota=150%
+CPUWeight=100
+IOWeight=100
+TasksMax=1024
