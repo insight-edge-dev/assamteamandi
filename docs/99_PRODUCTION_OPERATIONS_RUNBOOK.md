@@ -53,7 +53,7 @@ The first Admin account can be created only after live email is approved and ver
    - **Conditional:** read the listed reasons. Accept only if the currently running code tolerates the change (for example, it never reads the new enum value before the switch). Then add `--accept-conditional`.
    - **Breaking:** agree downtime with the owner, then add `--allow-breaking`. The ATM services stop before the migration.
 4. The script runs everything else (docs/98 §8). Watch it to the end; a deploy takes the build time plus about a minute.
-5. Confirm with `status.sh` and from an allowlisted browser.
+5. Confirm with `status.sh` and from a browser that holds an access cookie.
 
 If a deploy refuses to start, read its last line:
 
@@ -94,11 +94,12 @@ If a deploy refuses to start, read its last line:
 - **Switching a host** between `pending` and `live`. Run `ATM_KIT=/opt/atm/current/deploy/production /opt/atm/bin/nginx-site.sh <web|admin|api> <pending|live> --apply`, then add `--reload` after approval. Before the reload, the script must pass `nginx -t` and the neighbour-impact check. If either fails, it restores the previous ATM state by itself.
 - **IPv6.** If the host has no other site on `[::]:80` or `[::]:443`, set `ATM_NGINX_SKIP_IPV6="80"` (or `"80 443"`) on every `nginx-site.sh` run.
 - **Gates** (`/etc/nginx/atm/private/`):
-  - `gate.conf` covers the marketplace and API. Before launch it holds the owner addresses, the server's own IPv4 and IPv6, and `deny all;`. At launch it becomes `allow all;`.
-  - `admin-gate.conf` stays owner-only.
-  - `auth.conf` adds optional basic auth for the web and Admin.
+  - `web-access.conf` holds the temporary marketplace gate. At launch, replace its include with a comment.
+  - `admin-access.conf` holds the Admin gate. It stays after launch.
+  - `api-access.conf` includes `api-prelaunch.conf`; at launch, `api-public.conf`.
   - `robots.conf` holds the pre-launch noindex for the marketplace; empty it at launch.
-  - After editing any of them, re-run `nginx-site.sh` for the affected host with `--reload`.
+  - People get in with `gate-access.sh` (`grant`, `renew`, `revoke`, `list`), from any network and without a reload.
+  - After editing any of these files, re-run `nginx-site.sh` for the affected host with `--reload`.
 - **`nginx -T` dumps** contain the edge key and other sites' configuration. Keep them in root-only directories and delete them after use.
 - **Certificates.** `atm-api`, `atm-admin` and later `atm-web` are issued with `certbot --webroot -w /var/www/atm-acme`. They renew with the host's existing certbot timer, and the deploy hook runs `nginx -t && systemctl reload nginx`. Check them with `certbot certificates --cert-name atm-api`. Never edit other sites' certificates or renewal files.
 
@@ -139,7 +140,7 @@ It checks:
 - [ ] The taxonomy is bootstrapped. No demo companies, teas or users exist: `select count(*) from "Organization"` shows only real suppliers.
 - [ ] The latest nightly backup and its restore check succeeded. The off-host copy is in place (B-16).
 - [ ] The apex and `www` point to this server, `atm-web` is issued, and `nginx-site.sh web live` is done.
-- [ ] `gate.conf` is `allow all;`, `robots.conf` is empty, and `admin-gate.conf` is still restricted.
+- [ ] `web-access.conf` and `api-access.conf` are open, `robots.conf` is a comment, and the Admin gate is still on.
 - [ ] The privacy policy and terms pages are published.
 - [ ] The final iPhone regression has passed against production.
 - [ ] GitHub CI is green for the launch commit.

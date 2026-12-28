@@ -1,0 +1,3 @@
+# Public API surface. Pre-launch: a short read-only list. At public launch:
+# include /etc/nginx/atm/snippets/api-public.conf;
+include /etc/nginx/atm/snippets/api-prelaunch.conf;

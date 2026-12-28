@@ -129,6 +129,7 @@ neighbours_ok "after preparation"
 phase "PostgreSQL 17"
 check "setup-postgres --apply" bash $K/scripts/setup-postgres.sh --apply
 check "setup-postgres --apply again" bash $K/scripts/setup-postgres.sh --apply
+is "PostgreSQL is not enabled at boot" "$(systemctl is-enabled atm-postgres)" disabled
 is "atm-postgres is active under its sandbox" "$(systemctl is-active atm-postgres)" active
 check "prepare-server while atm-postgres holds 5433" bash $K/scripts/prepare-server.sh --apply
 as() { runuser -u "$1" -- "${@:2}"; }
@@ -142,8 +143,9 @@ done
 refuse "atmdb cannot change its configuration" "Permission denied" as atmdb bash -c 'echo x >>/etc/atm/postgresql/postgresql.conf'
 
 phase "Nginx pending hosts"
-for f in gate admin-gate auth robots; do install -m 600 $K/nginx/private/$f.conf.example /etc/nginx/atm/private/$f.conf; done
-printf 'allow 127.0.0.1;\ndeny all;\n' | tee /etc/nginx/atm/private/gate.conf >/etc/nginx/atm/private/admin-gate.conf
+for f in web-access admin-access api-access robots; do install -m 600 $K/nginx/private/$f.conf.example /etc/nginx/atm/private/$f.conf; done
+check "access slots" bash $K/scripts/gate-access.sh init --apply
+refuse "slots are never replaced" "refusing to replace" bash $K/scripts/gate-access.sh init --apply
 export ATM_KIT=$K
 check "api pending --apply --reload" bash $K/scripts/nginx-site.sh api pending --apply --reload
 refuse "live is refused without a certificate" "does not exist yet" bash $K/scripts/nginx-site.sh api live --apply
@@ -152,6 +154,11 @@ is "pending host refuses TLS" "$(code --resolve api.assamteamandi.com:443:127.0.
 for h in api admin; do mkdir -p /etc/letsencrypt/live/atm-$h; cp /etc/ssl/n.pem /etc/letsencrypt/live/atm-$h/fullchain.pem; cp /etc/ssl/n.key /etc/letsencrypt/live/atm-$h/privkey.pem
   check "$h live --apply --reload" bash $K/scripts/nginx-site.sh $h live --apply --reload; done
 neighbours_ok "after the Nginx reloads"
+saved="$(find /etc/nginx/atm -type f -o -type l | sort | xargs sha256sum | sha256sum)"
+cp -r $K /root/badkit && echo 'broken_directive on;' >>/root/badkit/nginx/snippets/proxy.conf
+refuse "a broken ATM file is rejected" "nginx -t failed" env ATM_KIT=/root/badkit bash $K/scripts/nginx-site.sh api live --apply --reload
+is "every ATM file is restored after the rejection" "$(find /etc/nginx/atm -type f -o -type l | sort | xargs sha256sum | sha256sum)" "$saved"
+check "nginx still valid" nginx -t
 
 phase "empty database"
 check "empty backup with proof" /opt/atm/bin/backup.sh --apply --verify --allow-empty --label=manual-empty

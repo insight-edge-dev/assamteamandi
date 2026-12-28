@@ -12,6 +12,8 @@
 #   sudo deploy/production/scripts/setup-postgres.sh --apply
 #   sudo deploy/production/scripts/setup-postgres.sh --apply --fetch-only
 #        (download, verify, unpack and check libraries only; no instance)
+#   ... --apply --enable-at-boot
+#        (also start with the server; never done unless this is given)
 #
 # Requires generate-secrets.sh to have written /etc/atm/secrets/db-*.password.
 # Older pinned releases leave the main index: set PGDG_BASE to
@@ -27,6 +29,8 @@ kit="$(cd "$here/.." && pwd)"
 parse_apply_flag "$@"
 fetch_only=0
 [[ " $* " == *" --fetch-only "* ]] && fetch_only=1
+enable_at_boot=0
+[[ " $* " == *" --enable-at-boot "* ]] && enable_at_boot=1
 require_root
 ((fetch_only)) || require_ubuntu_2404
 
@@ -126,7 +130,8 @@ else
 fi
 
 # 8. Start the ATM instance only, then create roles and the database.
-run atm_systemctl enable atm-postgres.service
+# Boot start is an explicit choice: without the option it is left as it is.
+if ((enable_at_boot)); then run atm_systemctl enable atm-postgres.service; fi
 run atm_systemctl start atm-postgres.service
 if [[ "$ATM_APPLY" == 1 ]]; then
   for _ in $(seq 1 30); do

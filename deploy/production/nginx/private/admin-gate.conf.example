@@ -1,6 +1,0 @@
-# /etc/nginx/atm/private/admin-gate.conf (root:root 0600): who may reach the
-# Admin. Owner-approved addresses only, before AND after launch.
-#
-# allow 203.0.113.10;        # owner office (example address)
-# allow 2001:db8::/64;       # owner IPv6 (example range)
-deny all;

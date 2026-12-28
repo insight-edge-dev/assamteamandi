@@ -1,0 +1,3 @@
+# Marketplace access. Pre-launch: the temporary gate. At public launch replace
+# the include with a comment and reload; nothing else depends on it.
+include /etc/nginx/atm/snippets/gate-web.conf;

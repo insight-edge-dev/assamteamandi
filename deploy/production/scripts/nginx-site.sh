@@ -28,8 +28,8 @@ etc="$ATM_PREFIX/etc/nginx/atm"
 entry="$ATM_PREFIX/etc/nginx/sites-enabled/zz-assamteamandi.conf"
 node="$ATM_NODE_DIR/bin/node"
 
-for file in edge-key.conf gate.conf admin-gate.conf auth.conf robots.conf; do
-  [[ -s "$etc/private/$file" || "$ATM_APPLY" != 1 ]] || die "missing $etc/private/$file (see nginx/private/*.example)"
+for file in edge-key.conf gate-map.conf web-access.conf admin-access.conf api-access.conf robots.conf; do
+  [[ -s "$etc/private/$file" || "$ATM_APPLY" != 1 ]] || die "missing $etc/private/$file (gate-access.sh init writes gate-map.conf; the others: nginx/private/*.example)"
 done
 if [[ "$mode" == live && "$ATM_APPLY" == 1 ]]; then
   [[ -s "/etc/letsencrypt/live/atm-$host/fullchain.pem" ]] || die "certificate atm-$host does not exist yet"
@@ -39,14 +39,23 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 if [[ "$ATM_APPLY" == 1 ]]; then
   nginx -T >"$work/before.txt" 2>/dev/null || die "nginx -T failed before any change"
-  cp -a "$etc/enabled" "$work/enabled.saved"
+  # Everything this script overwrites, not only the links: a broken ATM file
+  # left on disk would block the next reload of every site on this server.
+  managed=(atm.conf snippets sites enabled)
+  install -d -m 0700 "$work/saved"
+  for item in "${managed[@]}"; do
+    [[ ! -e "$etc/$item" ]] || cp -a "$etc/$item" "$work/saved/$item"
+  done
   had_entry=0
   [[ -L "$entry" ]] && had_entry=1
 fi
 
 restore() {
   log "restoring previous ATM Nginx state: $*"
-  rm -rf "$etc/enabled" && cp -a "$work/enabled.saved" "$etc/enabled"
+  for item in "${managed[@]}"; do
+    rm -rf -- "${etc:?}/${item:?}"
+    [[ ! -e "$work/saved/$item" ]] || cp -a "$work/saved/$item" "$etc/$item"
+  done
   ((had_entry)) || rm -f "$entry"
   die "$*"
 }

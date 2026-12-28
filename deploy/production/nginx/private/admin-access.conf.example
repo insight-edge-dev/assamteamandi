@@ -1,0 +1,3 @@
+# Admin access. The owner keeps this extra password gate after launch, until
+# Admin authentication and MFA are reviewed. The gate itself is not MFA.
+include /etc/nginx/atm/snippets/gate-admin.conf;

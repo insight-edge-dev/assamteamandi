@@ -128,7 +128,7 @@ fi
 # 8. Kit scripts and unit files (atm-* only), then a daemon-reload, which
 # rereads unit files and restarts nothing.
 for file in lib.sh deploy.sh rollback.sh backup.sh verify-backup.sh restore.sh status.sh \
-  config-backup.sh nginx-site.sh remove-atm.sh migrations.mjs nginx-defaults.mjs; do
+  config-backup.sh nginx-site.sh gate-access.sh remove-atm.sh migrations.mjs nginx-defaults.mjs; do
   run install -o root -g root -m 0755 "$here/$file" "$ATM_BIN/$file"
 done
 run install -o root -g root -m 0644 "$kit/versions.env" "$ATM_BIN/versions.env"

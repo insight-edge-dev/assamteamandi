@@ -56,7 +56,7 @@ No application code was changed.
 ```
  Internet ──► shared Nginx (80/443)
                 │  zz-assamteamandi.conf → /etc/nginx/atm/atm.conf (loads last)
-                │  per host: address gate · noindex (pre-launch) · edge key stamped
+                │  per host: access gate · noindex (pre-launch) · edge key stamped
                 │  forwarding headers stripped · 12 MB body cap · atm_ rate limits
                 ├─ assamteamandi.com ─────────► 127.0.0.1:3400  atm-web   (Next.js)
                 │   (www → 301 apex)                 │ server-side calls over loopback,
@@ -283,7 +283,7 @@ What the real PostgreSQL test proves:
 | A6  | Let's Encrypt certificates `atm-api` and `atm-admin` with certbot `--webroot`. This adds two renewal configurations to the shared certbot, and renewals reload Nginx |
 | A7  | Owner SMTP credentials in `/etc/atm/api.env`. The API's readiness probe will authenticate to the SMTP server; no mail is sent                                        |
 | A8  | The commit to deploy. The `infra/p01-production` head contains S82 plus this kit; `main` does not contain S82                                                        |
-| A9  | The owner IP addresses for the gates                                                                                                                                 |
+| A9  | The access gate (section 18): who gets a slot. No address is ever allowlisted                                                                                        |
 
 Live email tests, first-admin provisioning, Cloudinary, SMS and public launch are later approvals.
 
@@ -335,8 +335,8 @@ Nginx, pending hosts first (A4, A9):
 
 ```sh
 cd /etc/nginx/atm/private
-for f in gate admin-gate auth robots; do cp $K/nginx/private/$f.conf.example $f.conf; chmod 600 $f.conf; done
-nano gate.conf admin-gate.conf                       # owner IPs; gate.conf also the server's own IPv4/IPv6
+for f in web-access admin-access api-access robots; do install -m 600 $K/nginx/private/$f.conf.example $f.conf; done
+bash $K/scripts/gate-access.sh init --apply          # then: grant <web|admin> <slot> --apply
 # If the preflight showed no [::]:80 (or [::]:443) socket: export ATM_NGINX_SKIP_IPV6="80" (or "80 443")
 ATM_KIT=$K bash $K/scripts/nginx-site.sh api pending --apply          # checks only, no reload
 ATM_KIT=$K bash $K/scripts/nginx-site.sh api pending --apply --reload
@@ -372,11 +372,11 @@ nginx -T > /root/atm-p03/nginx-after.txt 2>&1
 
 If the first deploy fails its health check, it stops the ATM services and leaves no release current. Fix the cause and run the same command again: the finished build is reused. Right after a build the retry can be refused because of the load average; wait a few minutes.
 
-Then check from an allowlisted workstation:
+Then check from any network:
 
 - `curl https://api.assamteamandi.com/v1/health` returns 200.
-- `https://admin.assamteamandi.com/login` loads.
-- A request from an address that is not allowlisted gets 403.
+- `https://admin.assamteamandi.com/login` loads after the access password.
+- Without the access cookie, the Admin answers 403.
 
 `db:seed` is never run in production: the demo data stays out.
 
@@ -384,26 +384,28 @@ After the comparison, delete `/root/atm-p03/nginx-*.txt` and `/root/atm-kit` (`s
 
 ## 16. Launch blocker register
 
-| #    | Blocker                                                                                                                                                                                                                                                                       | Owner of the fix           |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| B-1  | JSK DLT entity ID                                                                                                                                                                                                                                                             | Owner                      |
-| B-2  | JSK DLT template ID                                                                                                                                                                                                                                                           | Owner                      |
-| B-3  | Reviewed SMS provider contract and integration (SMS stays off in production until then)                                                                                                                                                                                       | Owner, then development    |
-| B-4  | Live SMTP delivery verification (readiness proves login only)                                                                                                                                                                                                                 | Owner approval, then P03+  |
-| B-5  | Cloudinary production credentials and verification (`check.mjs --stage=launch` fails without them)                                                                                                                                                                            | Owner                      |
-| B-6  | Decision D-16, private evidence storage (evidence uploads return 503 in production until decided)                                                                                                                                                                             | Owner                      |
-| B-7  | Real suppliers onboarded                                                                                                                                                                                                                                                      | Owner                      |
-| B-8  | Demo data kept out of production (only `db:bootstrap-taxonomy`)                                                                                                                                                                                                               | Operator, verify at launch |
-| B-9  | Privacy policy                                                                                                                                                                                                                                                                | Owner                      |
-| B-10 | Terms of use                                                                                                                                                                                                                                                                  | Owner                      |
-| B-11 | Final iPhone regression, including the S82 acceptance WebKit rerun that was stopped                                                                                                                                                                                           | Development                |
-| B-12 | GitHub CI running (section 12)                                                                                                                                                                                                                                                | Owner settings             |
-| B-13 | Shared-host security posture accepted, or hardened by its owners, or ATM moved to a dedicated server (private P01 audit)                                                                                                                                                      | Owner decision             |
-| B-14 | Owner launch approval                                                                                                                                                                                                                                                         | Owner                      |
-| B-15 | Apex and `www` DNS moved from the S79 Vercel presentation, then the `atm-web` certificate and `web` live site                                                                                                                                                                 | Owner approval             |
-| B-16 | Off-host copies of the database backups (target and encryption to be chosen)                                                                                                                                                                                                  | Owner decision             |
-| B-17 | `apps/web/src/components/contact-options.tsx` fetches the API through the public edge instead of the loopback ingress. All visitors then share the server's address and one rate-limit bucket. It needs a one-line change to use `readRelayConfig(...).api` like `lib/api.ts` | Development                |
-| B-18 | Gate files switched to `allow all;` for the marketplace and API at launch; the Admin gate stays restricted                                                                                                                                                                    | Operator, at launch        |
+| #    | Blocker                                                                                                                                                                                                                                                                       | Owner of the fix                  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| B-1  | JSK DLT entity ID                                                                                                                                                                                                                                                             | Owner                             |
+| B-2  | JSK DLT template ID                                                                                                                                                                                                                                                           | Owner                             |
+| B-3  | Reviewed SMS provider contract and integration (SMS stays off in production until then)                                                                                                                                                                                       | Owner, then development           |
+| B-4  | Live SMTP delivery verification (readiness proves login only)                                                                                                                                                                                                                 | Owner approval, then P03+         |
+| B-5  | Cloudinary production credentials and verification (`check.mjs --stage=launch` fails without them)                                                                                                                                                                            | Owner                             |
+| B-6  | Decision D-16, private evidence storage (evidence uploads return 503 in production until decided)                                                                                                                                                                             | Owner                             |
+| B-7  | Real suppliers onboarded                                                                                                                                                                                                                                                      | Owner                             |
+| B-8  | Demo data kept out of production (only `db:bootstrap-taxonomy`)                                                                                                                                                                                                               | Operator, verify at launch        |
+| B-9  | Privacy policy                                                                                                                                                                                                                                                                | Owner                             |
+| B-10 | Terms of use                                                                                                                                                                                                                                                                  | Owner                             |
+| B-11 | Final iPhone regression, including the S82 acceptance WebKit rerun that was stopped                                                                                                                                                                                           | Development                       |
+| B-12 | GitHub CI running (section 12)                                                                                                                                                                                                                                                | Owner settings                    |
+| B-13 | Shared-host security posture accepted, or hardened by its owners, or ATM moved to a dedicated server (private P01 audit)                                                                                                                                                      | Owner decision                    |
+| B-14 | Owner launch approval                                                                                                                                                                                                                                                         | Owner                             |
+| B-15 | Apex and `www` DNS moved from the S79 Vercel presentation, then the `atm-web` certificate and `web` live site                                                                                                                                                                 | Owner approval                    |
+| B-16 | Off-host copies of the database backups (target and encryption to be chosen)                                                                                                                                                                                                  | Owner decision                    |
+| B-17 | `apps/web/src/components/contact-options.tsx` fetches the API through the public edge instead of the loopback ingress. All visitors then share the server's address and one rate-limit bucket. It needs a one-line change to use `readRelayConfig(...).api` like `lib/api.ts` | Development                       |
+| B-18 | At launch: open `web-access.conf` and `api-access.conf` and empty `robots.conf` (docs/99 section 7). The Admin gate stays                                                                                                                                                     | Operator, at launch               |
+| B-19 | Phone verification has no SMS delivery in production, and `admin:provision`, Studio and supplier contact all require a verified phone. Until B-1 to B-3 are closed, or the owner approves another audited method, nobody can become Admin                                     | Owner decision, then development  |
+| B-20 | API rate limits count per address (for example 20 sign-ins per minute). Mobile carriers put many users behind one address, so real users could be refused                                                                                                                     | Development, before public launch |
 
 ## 17. P03R: defects found by rehearsal, and their fixes (28 December 2026)
 
@@ -443,3 +445,14 @@ The web build needs about 1.8 GB, close to the 2 GB throttle. If the application
 - certbot issuance and renewal, DNS, and the public path including IPv6
 - SMTP readiness against the live provider
 - start at boot, and the behaviour next to the real workloads
+
+## 18. Access gate without addresses (A9, 28 December 2026)
+
+The owner requires access from any network and device, so the address allowlists of P02 are gone.
+
+- **Marketplace and Admin.** The password is asked for on `/__atm/access` only, over HTTPS, and exchanged for a `__Host-` cookie (Secure, HttpOnly, SameSite=Lax, 30 days). Nothing depends on the client address. This is an extra password gate, not MFA.
+- **Slots.** `scripts/gate-access.sh` manages 12 slots per host, one person each: 24-character random passwords stored as SHA-512 hashes, 256-bit cookie tokens, expiry enforced by the server, and revocation without a reload. A used slot is never given to someone else.
+- **API.** No password gate, because it would break `Authorization: Bearer`, CORS preflight and images. Before launch only health, approved media and contact options are public; web and Admin use loopback.
+- **Forwarding.** Browser Basic credentials are removed before the applications.
+- **Brute force.** The password page allows 60 requests per minute and address with a burst of 30, separately for each host.
+- **Also fixed.** `nginx-site.sh` now restores every ATM file after a rejected change, not only the links. `setup-postgres.sh` no longer enables boot start unless `--enable-at-boot` is given (A3 finding). The API sends `noindex` from Nginx, because the application does so only outside production.

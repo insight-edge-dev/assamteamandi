@@ -218,6 +218,17 @@ expect_failure "nginx-site validates its arguments" "usage" "$scripts/nginx-site
 expect_success "nginx-site dry run does not reload Nginx" "$scripts/nginx-site.sh" api pending
 grep -q 'NOT reloaded' <<<"$LAST" && ok "nginx-site reloads only with --reload" || bad "nginx-site reloads only with --reload" "$LAST"
 
+# Boot start is opt-in, and the access slots refuse unsafe use.
+expect_success "setup-postgres dry run" "$scripts/setup-postgres.sh"
+grep -q 'systemctl enable' <<<"$LAST" && bad "setup-postgres leaves boot start alone" "$LAST" || ok "setup-postgres leaves boot start alone"
+expect_success "setup-postgres --enable-at-boot dry run" "$scripts/setup-postgres.sh" --enable-at-boot
+grep -q 'systemctl enable atm-postgres' <<<"$LAST" && ok "boot start only with --enable-at-boot" || bad "boot start only with --enable-at-boot" "$LAST"
+expect_success "gate-access is a dry run by default" "$scripts/gate-access.sh" grant web 1
+for args in 'grant other 1' 'grant web 13' 'grant web 0' 'grant web' 'grant web 1 --days=91' 'grant web 1 --days=0' 'open web 1' 'grant web ../x'; do
+  # shellcheck disable=SC2086
+  expect_failure "gate-access refuses: $args" "usage" "$scripts/gate-access.sh" $args --apply
+done
+
 # generate-secrets: real run inside the sandbox (needs root for chown).
 if [[ "$(id -u)" == 0 ]]; then
   getent group atmdb >/dev/null || groupadd atmdb 2>/dev/null || addgroup -S atmdb 2>/dev/null

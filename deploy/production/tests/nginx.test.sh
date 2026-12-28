@@ -15,6 +15,9 @@ nginx_suite() {
   cp -r "$kit/nginx/snippets" "$kit/nginx/sites" "$root/atm/"
   for f in "$kit"/nginx/private/*.example; do cp "$f" "$root/atm/private/$(basename "$f" .example)"; done
   sed -i 's#"<INGRESS_EDGE_KEY>"#"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="#' "$root/atm/private/edge-key.conf"
+  mkdir -p "$root/prefix/etc/nginx" && ln -s "$root/atm" "$root/prefix/etc/nginx/atm"
+  gate() { ATM_PREFIX="$root/prefix" bash "$kit/scripts/gate-access.sh" "$@" --apply >/dev/null 2>&1; }
+  gate init || { echo "gate-access init failed"; return 1; }
   for host in web admin api; do
     mkdir -p "$root/le/live/atm-$host"
     openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$host.test" \
@@ -92,15 +95,35 @@ EOF
   cp "$root/neighbours.saved" "$root/conf.d/neighbours.conf"
   # Live behaviour of the edge: start nginx and probe it.
   sed -i "s#listen 80;#listen 8080;#; s#listen \[::\]:80;#listen [::]:8080;#; s#listen 443 ssl;#listen 8443 ssl;#; s#listen \[::\]:443 ssl#listen [::]:8443 ssl#" "$root"/atm/sites/*.conf "$root/conf.d/neighbours.conf"
-  printf 'allow 127.0.0.1;\nallow ::1;\ndeny all;\n' >"$root/atm/private/gate.conf"
-  printf 'deny all;\n' >"$root/atm/private/admin-gate.conf"
   nginx -c "$root/nginx.conf" || { echo "nginx failed to start"; return 1; }
   sleep 1
   local code
-  code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve api.assamteamandi.com:8443:127.0.0.1 https://api.assamteamandi.com:8443/v1/health)"
-  [[ "$code" == 502 ]] && echo "api: allowlisted client reaches the (absent) upstream: 502" || { echo "api probe: $code"; status=1; }
-  code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve admin.assamteamandi.com:8443:127.0.0.1 https://admin.assamteamandi.com:8443/)"
-  [[ "$code" == 403 ]] && echo "admin: not on the admin allowlist: 403" || { echo "admin probe: $code"; status=1; }
+  # Upstreams are absent, so 502 means "let through" and 403 "stopped here".
+  expect() { if [[ "$2" == "$3" ]]; then echo "$1: $2"; else echo "FAILED $1: got $2, expected $3"; status=1; fi; }
+  probe() { local h="$1" p="$2"; shift 2; curl -sk -o /dev/null -w '%{http_code}' --path-as-is --resolve "$h:8443:127.0.0.1" "$@" "https://$h:8443$p"; }
+  local h name password cookie api=api.assamteamandi.com media=/v1/media/11111111-1111-4111-8111-111111111111
+  expect "api pre-launch: health, media, contact options" "$(probe $api /v1/health)$(probe $api $media)$(probe $api /v1/companies/a-b/contact-options)" 502502502
+  expect "api pre-launch: sign-in, admin, readiness, traversal, writes" \
+    "$(probe $api /v1/auth/login)$(probe $api /v1/admin/me)$(probe $api /v1/health/ready)$(probe $api /v1/media/../admin/me)$(probe $api $media -X POST)" 403403403403403
+  for h in web admin; do
+    name=assamteamandi.com
+    [[ "$h" == admin ]] && name=admin.assamteamandi.com
+    expect "$h without a cookie, forged cookie" "$(probe $name /)$(probe $name / -b '__Host-atm_gate=1')" 403403
+    expect "$h password page without a password" "$(probe $name /__atm/access)" 401
+    gate grant $h 1 || { echo "FAILED grant"; status=1; }
+    password="$(sed -n 's/^password: //p' "$root/prefix/etc/atm/access/$h-1.txt")"
+    expect "$h wrong and right password" "$(probe $name /__atm/access -u slot1:wrong)$(probe $name /__atm/access -u "slot1:$password")" 401302
+    cookie="$(curl -sk -D - -o /dev/null -u "slot1:$password" --resolve "$name:8443:127.0.0.1" "https://$name:8443/__atm/access" | sed -n 's/^Set-Cookie: \([^;]*\); Path=\/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax.*/\1/p')"
+    expect "$h with the cookie" "$(probe $name / -b "$cookie")" 502
+    find "$root/atm/gate/on" -name "$h-1.*" -delete && touch "$root/atm/gate/on/$h-1.2020-01-01"
+    expect "$h after the slot expired (server side)" "$(probe $name / -b "$cookie")" 403
+    gate renew $h 1 --days=1 && expect "$h after renewal" "$(probe $name / -b "$cookie")" 502
+    gate revoke $h 1 && expect "$h after revocation: cookie, password" "$(probe $name / -b "$cookie")$(probe $name /__atm/access -u "slot1:$password")" 403401
+    gate grant $h 1 && { echo "FAILED: a used slot was given again"; status=1; }
+    gate renew $h 1 && { echo "FAILED: a revoked slot was reopened"; status=1; }
+    gate grant $h 2 && expect "$h: another slot does not revive the old cookie" "$(probe $name / -b "$cookie")" 403
+  done
+  expect "password guessing is limited" "$(for _ in {1..60}; do probe admin.assamteamandi.com /__atm/access -u slot2:guess; echo; done | grep -c 429 | awk '{print ($1 > 10)}')" 1
   code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve www.assamteamandi.com:8443:127.0.0.1 https://www.assamteamandi.com:8443/x)"
   [[ "$code" == 301 ]] && echo "www redirects to the apex: 301" || { echo "www probe: $code"; status=1; }
   code="$(curl -s -o /dev/null -w '%{http_code}' --resolve api.assamteamandi.com:8080:127.0.0.1 http://api.assamteamandi.com:8080/.well-known/acme-challenge/missing)"

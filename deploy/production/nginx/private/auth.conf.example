@@ -1,6 +1,0 @@
-# /etc/nginx/atm/private/auth.conf (root:root 0600). Optional second gate for
-# the web and Admin hosts only (never the API: it would break CORS preflight).
-# Leave as "auth_basic off;" to rely on the address allowlist alone.
-auth_basic off;
-# auth_basic "Assam Tea Mandi (pre-launch)";
-# auth_basic_user_file /etc/nginx/atm/private/htpasswd;
