@@ -142,7 +142,11 @@ function companyConfig(taxonomy: Taxonomy): MarketConfig {
       })[key] ?? null,
     noun: ['company', 'companies'],
     resultsLabel: 'Company results',
-    emptyAction: { href: '/teas', label: 'Browse the tea catalog' },
+    emptyAction: { href: '/rates', label: 'See wholesale rates' },
+    unpublished: {
+      title: 'The first suppliers are still to come.',
+      body: 'Assam Tea Mandi is in early access. A business appears here only after its details have been independently reviewed, and none has been published yet.',
+    },
   };
 }
 
@@ -248,6 +252,10 @@ function teaConfig(
     noun: ['tea', 'teas'],
     resultsLabel: 'Tea results',
     emptyAction: { href: '/companies', label: 'Browse suppliers' },
+    unpublished: {
+      title: 'The first teas are still to come.',
+      body: 'Assam Tea Mandi is in early access. Teas are listed by reviewed suppliers, with grade, processing and origin, and none has been published yet.',
+    },
   };
 }
 

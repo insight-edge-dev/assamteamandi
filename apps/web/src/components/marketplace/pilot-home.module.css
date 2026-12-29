@@ -1312,6 +1312,12 @@
   transition: transform 180ms var(--h-ease);
 }
 
+.joinSoon {
+  margin: 1.75rem 0 0;
+  color: #f4efe3;
+  font-weight: 600;
+}
+
 .joinCredit {
   margin: 0;
   color: rgb(251 248 239 / 66%);

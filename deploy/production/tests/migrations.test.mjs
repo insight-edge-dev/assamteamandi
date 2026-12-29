@@ -83,9 +83,9 @@ test('keywords inside strings and function bodies do not change the class', () =
   );
 });
 
-test('the 24 repository migrations: none breaking, five conditional', () => {
+test('the 25 repository migrations: none breaking, five conditional', () => {
   const result = classifyDir(real);
-  assert.equal(result.length, 24);
+  assert.equal(result.length, 25);
   assert.deepEqual(
     result.filter((m) => m.class === 'breaking'),
     [],

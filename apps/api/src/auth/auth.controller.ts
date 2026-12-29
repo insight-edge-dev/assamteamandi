@@ -20,7 +20,12 @@ import { Throttle } from '@nestjs/throttler';
 import { PublicRoute } from '../common/public-route';
 import { ErrorDto } from '../common/error.dto';
 import { ApiProblem } from '../common/api-problem';
-import { authConfig, authUnavailable } from './auth.config';
+import {
+  clientNetwork,
+  publicLimit,
+  WindowCounter,
+} from '../common/client-throttle';
+import { authConfig, authUnavailable, registrationOpen } from './auth.config';
 import { AuthSessions, type MarketplaceTokens } from './auth-sessions';
 import { AccountContextDto } from '../contact/contact.dto';
 import { ContactService } from '../contact/contact.service';
@@ -29,7 +34,10 @@ import {
   hasSessionCookie,
   type AuthRequest,
 } from './auth.guards';
-import { MarketplaceAuth } from './self-hosted/marketplace-auth';
+import {
+  MarketplaceAuth,
+  type SessionChannel,
+} from './self-hosted/marketplace-auth';
 import { accountView } from './me.controller';
 import {
   ActionResultDto,
@@ -46,6 +54,9 @@ import {
   ResetPasswordLinkDto,
 } from './auth.dto';
 
+/** Sign-in requests per client network and minute, successful or not. */
+const signInRequests = 120;
+
 @ApiTags('Accounts')
 @ApiResponse({
   status: 503,
@@ -55,13 +66,15 @@ import {
 @Controller('auth')
 @Throttle({ default: { limit: 20, ttl: 60000 } })
 export class AuthController {
+  private readonly failedSignIns = new WindowCounter(20, 60_000);
+  private readonly accountEmails = new WindowCounter(5, 15 * 60_000);
   constructor(
     private readonly sessions: AuthSessions,
     private readonly contacts: ContactService,
     private readonly marketplace: MarketplaceAuth,
   ) {}
   @Get('status')
-  @Throttle({ default: { limit: 300, ttl: 60000 } })
+  @Throttle({ default: { limit: publicLimit, ttl: 60000 } })
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: AuthStatusDto })
@@ -73,10 +86,12 @@ export class AuthController {
       phoneVerificationAvailable:
         config.sessionReady && this.marketplace.phoneReady,
       emailLinks: true,
+      // The owner's switch only: an outage must not read as "not open yet".
+      registrationAvailable: registrationOpen(),
     };
   }
   @Get('csrf')
-  @Throttle({ default: { limit: 120, ttl: 60000 } })
+  @Throttle({ default: { limit: 300, ttl: 60000 } })
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: CsrfDto })
@@ -92,7 +107,9 @@ export class AuthController {
       };
     return { ...this.status(), csrfToken: req.session.csrf };
   }
+  // Read by every account form, so it uses the public budget.
   @Get('context')
+  @Throttle({ default: { limit: publicLimit, ttl: 60000 } })
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: AccountContextDto })
@@ -118,6 +135,12 @@ export class AuthController {
     @Req() req: AuthRequest,
     @Body() body: RegisterDto,
   ): Promise<ActionResultDto> {
+    if (!registrationOpen())
+      throw new ApiProblem(
+        'REGISTRATION_CLOSED',
+        'New accounts are not open yet. Browsing needs no account.',
+        403,
+      );
     if (!req.session) authUnavailable();
     await this.marketplace.signUp(body);
     const email = body.email.toLowerCase();
@@ -145,15 +168,45 @@ export class AuthController {
   }
   @HttpCode(200)
   @Post('login')
+  @Throttle({ default: { limit: signInRequests, ttl: 60000 } })
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: MeDto })
   async login(@Req() req: AuthRequest, @Body() body: LoginDto) {
-    const tokens = await this.marketplace.signIn(
-      body.email.toLowerCase(),
-      body.password,
-    );
+    const tokens = await this.signIn(req, body, 'web');
     return this.establish(req, tokens);
+  }
+  /**
+   * Only failed sign-ins count towards the strict per-network limit, so many
+   * people behind one carrier address can sign in while guessing stays as
+   * limited as before. The per-account lock (10 failures in 15 minutes) is
+   * separate and unchanged.
+   */
+  private async signIn(
+    req: AuthRequest,
+    body: LoginDto,
+    channel: SessionChannel,
+  ) {
+    const release = this.failedSignIns.take(clientNetwork(req.ip));
+    if (!release)
+      throw new ApiProblem(
+        'AUTH_RATE_LIMITED',
+        'Too many sign-in attempts. Wait a few minutes or reset your password.',
+        429,
+      );
+    try {
+      const tokens = await this.marketplace.signIn(
+        body.email.toLowerCase(),
+        body.password,
+        channel,
+      );
+      release();
+      return tokens;
+    } catch (error) {
+      // An outage is not a guess; every client error stays counted.
+      if (!(error instanceof ApiProblem) || error.getStatus() >= 500) release();
+      throw error;
+    }
   }
   private async establish(
     req: AuthRequest,
@@ -192,6 +245,7 @@ export class AuthController {
    */
   @HttpCode(200)
   @Post('token')
+  @Throttle({ default: { limit: signInRequests, ttl: 60000 } })
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: NativeTokenDto })
@@ -205,11 +259,7 @@ export class AuthController {
         'Browser sessions sign in with /v1/auth/login.',
         400,
       );
-    const tokens = await this.marketplace.signIn(
-      body.email.toLowerCase(),
-      body.password,
-      'native',
-    );
+    const tokens = await this.signIn(req, body, 'native');
     await this.marketplace.principal(
       tokens.accessToken,
       tokens.subject,
@@ -248,7 +298,9 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: ActionResultDto })
   async resendEmail(@Body() body: EmailDto) {
-    await this.marketplace.detachedEmailAction('resend', body.email);
+    // Same answer either way: the limit must not reveal or spam an address.
+    if (this.accountEmails.take(body.email.toLowerCase()))
+      await this.marketplace.detachedEmailAction('resend', body.email);
     return {
       ok: true,
       message: 'If verification is pending, check your email for a link.',
@@ -317,7 +369,8 @@ export class AuthController {
   @ApiOkResponse({ type: ActionResultDto })
   async recovery(@Req() req: AuthRequest, @Body() body: EmailDto) {
     if (!req.session) authUnavailable();
-    await this.marketplace.detachedEmailAction('recovery', body.email);
+    if (this.accountEmails.take(body.email.toLowerCase()))
+      await this.marketplace.detachedEmailAction('recovery', body.email);
     return {
       ok: true,
       message: 'If an account matches, check your email for a recovery link.',

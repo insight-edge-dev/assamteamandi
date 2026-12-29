@@ -202,6 +202,12 @@
   white-space: nowrap;
 }
 
+.stepLater {
+  color: var(--ds-on-dark-2);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
 .readiness :where(a, button):focus-visible {
   outline: 2px solid var(--ds-gold-400);
   outline-offset: 2px;

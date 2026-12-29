@@ -16,6 +16,8 @@ const schema = z.object({
     .optional(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   PUBLIC_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(300),
+  // Unset means open, except in production, where it means closed.
+  REGISTRATION_MODE: z.enum(['open', 'closed']).optional(),
   WEB_BASE_URL: httpUrl,
   API_BASE_URL: httpUrl,
   DATABASE_URL: z.string().refine((value) => {

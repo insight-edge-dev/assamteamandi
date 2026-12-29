@@ -364,7 +364,7 @@ systemctl enable atm.target atm-api.service atm-web.service atm-admin.service at
 systemctl enable --now atm-backup.timer atm-prune.timer
 systemd-run --uid=atm --gid=atm --wait --pipe --collect -p EnvironmentFile=/etc/atm/api.env \
   -p WorkingDirectory=/opt/atm/current/apps/api -E PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin \
-  -- node_modules/.bin/tsx scripts/bootstrap-taxonomy.ts --dry-run    # then --confirm=BOOTSTRAP_TAXONOMY
+  -- /opt/atm/current/apps/api/node_modules/.bin/tsx scripts/bootstrap-taxonomy.ts --dry-run    # then --confirm=BOOTSTRAP_TAXONOMY
 /opt/atm/bin/status.sh
 nginx -T > /root/atm-p03/nginx-after.txt 2>&1
 /opt/atm/runtime/node/bin/node /opt/atm/bin/nginx-defaults.mjs /root/atm-p03/nginx-before.txt /root/atm-p03/nginx-after.txt

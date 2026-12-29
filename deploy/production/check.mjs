@@ -84,6 +84,7 @@ const allowed = {
   api: new Set([
     ...Object.keys(fixed.api),
     'PUBLIC_RATE_LIMIT',
+    'REGISTRATION_MODE',
     'DATABASE_URL',
     ...generatedKeys,
     ...smtpKeys,
@@ -285,6 +286,12 @@ export function productionIssues(env, { stage }) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 10000)
       issues.push('api.PUBLIC_RATE_LIMIT');
   }
+  // Unset is safe: production then keeps registration closed.
+  if (
+    set(api.REGISTRATION_MODE) &&
+    !['open', 'closed'].includes(api.REGISTRATION_MODE)
+  )
+    issues.push('api.REGISTRATION_MODE');
   if (
     set(api.AUTH_SMTP_FROM_NAME) &&
     !/^[\p{L}\p{N} .,'&-]{1,80}$/u.test(api.AUTH_SMTP_FROM_NAME)

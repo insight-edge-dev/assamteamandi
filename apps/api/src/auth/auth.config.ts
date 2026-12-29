@@ -36,6 +36,16 @@ export function authConfig() {
   };
 }
 
+/**
+ * Whether new accounts can be created. Production must opt in, so a public
+ * launch never collects registrations by accident. Existing accounts keep
+ * signing in, and recovery keeps working, either way.
+ */
+export function registrationOpen(): boolean {
+  const mode = process.env.REGISTRATION_MODE;
+  return mode ? mode === 'open' : !authConfig().production;
+}
+
 export function authUnavailable(): never {
   throw new ApiProblem(
     'AUTH_NOT_CONFIGURED',

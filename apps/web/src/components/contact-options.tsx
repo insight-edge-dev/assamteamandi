@@ -4,6 +4,7 @@ import {
   Prohibit,
   WarningCircle,
 } from '@phosphor-icons/react/ssr';
+import { getAccess, getContactOptions } from '../lib/api';
 import { ContactButtons } from './contact-actions';
 import ds from './ds/ds.module.css';
 import styles from './ds/contact.module.css';
@@ -29,16 +30,16 @@ export async function ContactOptions({
   let unavailable = false;
   if (!demo) {
     try {
-      const response = await fetch(
-        `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/v1/companies/${encodeURIComponent(companySlug)}/contact-options`,
-        { cache: 'no-store', signal: AbortSignal.timeout(8000) },
-      );
-      if (!response.ok) throw new Error('Unavailable');
-      channels = (await response.json()).channels;
+      // Through lib/api: the visitor's own address is relayed, so visitors
+      // never share one rate-limit budget (B-17).
+      channels = (await getContactOptions(companySlug)).channels;
     } catch {
       unavailable = true;
     }
   }
+  const phoneClosed =
+    channels.length > 0 &&
+    (await getAccess())?.phoneVerificationAvailable === false;
   const state = demo
     ? 'demo'
     : unavailable
@@ -111,6 +112,13 @@ export async function ContactOptions({
             Choose an approved contact method. Sign-in and account verification
             are required before details are shared.
           </p>
+          {phoneClosed && (
+            <p className={styles.text}>
+              <strong>Early access:</strong> phone confirmation is not open yet,
+              so only accounts that are already confirmed can complete a
+              contact. Browsing stays open to everyone.
+            </p>
+          )}
           <ContactButtons
             companySlug={companySlug}
             productId={productId}

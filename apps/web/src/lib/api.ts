@@ -61,6 +61,20 @@ function protectDemo<
   return value;
 }
 
+export type Access = Schemas['AuthStatusDto'];
+/**
+ * What an account can do right now, or null when the API cannot say. Callers
+ * treat null as "normal" and let the page's own checks report any outage.
+ */
+export const getAccess = cache(() =>
+  get<Access>('/auth/status').catch(() => null),
+);
+/** Channel kinds only; destinations are never part of this response. */
+export const getContactOptions = (companySlug: string) =>
+  get<Schemas['ContactOptionsDto']>(
+    `/companies/${encodeURIComponent(companySlug)}/contact-options`,
+  );
+
 export const getTaxonomy = cache(() => get<Taxonomy>('/taxonomy'));
 export const getCompany = cache(async (slug: string) =>
   protectDemo(

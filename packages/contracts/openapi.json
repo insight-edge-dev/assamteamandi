@@ -7297,6 +7297,10 @@
           "phoneVerificationAvailable": {
             "type": "boolean"
           },
+          "registrationAvailable": {
+            "type": "boolean",
+            "description": "False while new accounts are closed (REGISTRATION_MODE)."
+          },
           "emailLinks": {
             "type": "boolean"
           }
@@ -7304,7 +7308,8 @@
         "required": [
           "authenticationAvailable",
           "sessionAvailable",
-          "phoneVerificationAvailable"
+          "phoneVerificationAvailable",
+          "registrationAvailable"
         ]
       },
       "CsrfDto": {
@@ -7319,6 +7324,10 @@
           "phoneVerificationAvailable": {
             "type": "boolean"
           },
+          "registrationAvailable": {
+            "type": "boolean",
+            "description": "False while new accounts are closed (REGISTRATION_MODE)."
+          },
           "emailLinks": {
             "type": "boolean"
           },
@@ -7330,6 +7339,7 @@
           "authenticationAvailable",
           "sessionAvailable",
           "phoneVerificationAvailable",
+          "registrationAvailable",
           "csrfToken"
         ]
       },

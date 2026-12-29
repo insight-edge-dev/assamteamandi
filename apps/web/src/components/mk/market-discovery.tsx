@@ -358,18 +358,32 @@ export function MarketDiscovery({
                 <p className={m.emptyKicker} aria-hidden="true">
                   0 / {config.noun[1]}
                 </p>
-                <h2 className={m.emptyTitle}>No matches this time.</h2>
+                <h2 className={m.emptyTitle}>
+                  {total || active.length
+                    ? 'No matches this time.'
+                    : config.unpublished.title}
+                </h2>
                 <p className={m.emptyText}>
                   {total
                     ? 'There are no results on this page.'
                     : active.length
                       ? `No published ${config.noun[0]} matches every filter. Remove one filter above, or start again.`
-                      : `No ${config.noun[1]} are published yet.`}
+                      : config.unpublished.body}
                 </p>
                 <div className={m.emptyActions}>
-                  <Link prefetch={false} href={path} className={m.btnPrimary}>
-                    Clear filters
-                  </Link>
+                  {total || active.length ? (
+                    <Link prefetch={false} href={path} className={m.btnPrimary}>
+                      Clear filters
+                    </Link>
+                  ) : (
+                    <Link
+                      prefetch={false}
+                      href="/regions/assam"
+                      className={m.btnPrimary}
+                    >
+                      Explore Assam’s tea districts
+                    </Link>
+                  )}
                   <Link
                     prefetch={false}
                     href={config.emptyAction.href}

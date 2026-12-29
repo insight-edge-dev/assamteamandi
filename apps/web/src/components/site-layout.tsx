@@ -4,6 +4,7 @@ import { previewEnabled } from '../lib/preview-concepts';
 import ds from './ds/ds.module.css';
 import styles from './ds/footer.module.css';
 import { OfficialBrandLogo } from './modern-trade/brand-lockup';
+import { legalPagesVisible } from '../lib/business-details';
 import { Navigation } from './navigation';
 import { focus } from './ui';
 
@@ -42,13 +43,25 @@ const footerGroups = [
   {
     title: 'Your account',
     links: [
-      { href: '/account', label: 'Buyer account', gated: true },
-      { href: '/studio', label: 'Manufacturer Studio', gated: true },
+      { href: '/account', label: 'Buyer account' },
+      { href: '/studio', label: 'Manufacturer Studio' },
     ],
   },
 ];
 
+const legalGroup = {
+  title: 'Help and legal',
+  links: [
+    { href: '/support', label: 'Support' },
+    { href: '/privacy', label: 'Privacy Policy' },
+    { href: '/terms', label: 'Terms of Use' },
+  ],
+};
+
 export function SiteFooter() {
+  const groups = legalPagesVisible()
+    ? [...footerGroups, legalGroup]
+    : footerGroups;
   return (
     <footer className={styles.footer}>
       <div className={styles.pathBand}>
@@ -66,20 +79,19 @@ export function SiteFooter() {
           ))}
         </svg>
         <div className={`${ds.container} ${styles.paths}`}>
-          <Link href="/teas" className={styles.path}>
+          <Link href="/teas" prefetch={false} className={styles.path}>
             <span className={styles.pathKicker}>Buying tea</span>
             <span className={styles.pathTitle}>Browse the catalog</span>
             <span className={styles.pathText}>
-              Compare grades, processing and districts. Contact options open
-              after you sign in and verify your account.
+              Compare grades, processing and districts from reviewed suppliers.
             </span>
           </Link>
           <Link href="/studio" prefetch={false} className={styles.path}>
             <span className={styles.pathKicker}>Making or trading tea</span>
             <span className={styles.pathTitle}>Open Manufacturer Studio</span>
             <span className={styles.pathText}>
-              Build a private profile and catalog. It goes public only after an
-              administrator approves it.
+              Where tea businesses prepare a private profile. Nothing goes
+              public without review.
             </span>
           </Link>
         </div>
@@ -95,16 +107,15 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer navigation" className={styles.groups}>
-          {footerGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.title}>
               <h2>{group.title}</h2>
               <ul>
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      {...('gated' in link ? { prefetch: false } : {})}
-                    >
+                    {/* No prefetch: the footer is on every page, so its links
+                        would spend a shared address's request budget. */}
+                    <Link href={link.href} prefetch={false}>
                       {link.label}
                     </Link>
                   </li>

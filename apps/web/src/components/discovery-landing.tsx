@@ -136,7 +136,7 @@ export async function DiscoveryLanding({
                 </Link>
               }
             >
-              Try another tea type or district.
+              Businesses appear here once they have been reviewed.
             </EmptyBlock>
           )}
         </section>
@@ -166,7 +166,7 @@ export async function DiscoveryLanding({
                 </Link>
               }
             >
-              Try another tea type or origin.
+              Teas appear here once a reviewed supplier publishes them.
             </EmptyBlock>
           )}
         </section>

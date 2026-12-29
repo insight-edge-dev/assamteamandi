@@ -2369,12 +2369,16 @@ export interface components {
             authenticationAvailable: boolean;
             sessionAvailable: boolean;
             phoneVerificationAvailable: boolean;
+            /** @description False while new accounts are closed (REGISTRATION_MODE). */
+            registrationAvailable: boolean;
             emailLinks?: boolean;
         };
         CsrfDto: {
             authenticationAvailable: boolean;
             sessionAvailable: boolean;
             phoneVerificationAvailable: boolean;
+            /** @description False while new accounts are closed (REGISTRATION_MODE). */
+            registrationAvailable: boolean;
             emailLinks?: boolean;
             csrfToken: string;
         };

@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { HealthModule } from './health/health.module';
 import { DiscoveryModule } from './discovery/discovery.module';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { ClientThrottlerGuard, publicLimit } from './common/client-throttle';
 import { AuthModule } from './auth/auth.module';
 import { ContactModule } from './contact/contact.controller';
 import { StudioModule } from './studio/studio.controller';
@@ -18,10 +19,8 @@ import { AccountModule } from './account/account.controller';
     AccountModule,
     HealthModule,
     DiscoveryModule,
-    ThrottlerModule.forRoot([
-      { ttl: 60000, limit: Number(process.env.PUBLIC_RATE_LIMIT ?? 300) },
-    ]),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: publicLimit() }]),
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: ClientThrottlerGuard }],
 })
 export class AppModule {}

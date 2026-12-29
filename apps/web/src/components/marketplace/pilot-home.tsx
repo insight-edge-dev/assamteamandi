@@ -7,6 +7,7 @@ import { HeroSearch } from '../ds/hero-search';
 import { initialsOf } from '../ds/cards';
 import { Unavailable } from '../ui';
 import {
+  getAccess,
   getCompanies,
   getReferenceRates,
   getTeas,
@@ -112,6 +113,12 @@ export async function PilotHome() {
     return <Unavailable />;
   }
   const { companies, recent, styles, rates } = data;
+  // Early access: nothing is published yet, so counts and empty registers give
+  // way to one honest explanation. Real listings bring the full page back.
+  const early = companies.total === 0 && recent.total === 0;
+  const access = await getAccess();
+  const accountsClosed = access?.registrationAvailable === false;
+  const contactClosed = access?.phoneVerificationAvailable === false;
   const districts = new Set(companies.items.map((c) => c.region.slug)).size;
   const gradesListed = new Set(
     recent.items.map((t) => t.grade?.slug).filter(Boolean),
@@ -232,8 +239,9 @@ export async function PilotHome() {
             </span>
           </h1>
           <p className={h.lede}>
-            Find tea manufacturers, estates and traders, compare the grades they
-            publish, and contact them directly once you sign in and verify.
+            {early
+              ? 'A directory for the Assam tea trade, now in early access. Explore leaf styles and growing districts. Every supplier is reviewed before it is listed.'
+              : 'Find tea manufacturers, estates and traders, compare the grades they publish, and contact them directly once you sign in and verify.'}
           </p>
           <div className={h.searchWrap}>
             <HeroSearch />
@@ -255,8 +263,9 @@ export async function PilotHome() {
             Start from the leaf
           </h2>
           <p className={h.sectionLede}>
-            Choose a style to see the grades on offer, who lists them and how
-            many teas are published.
+            {early
+              ? 'Choose a style to see how the leaf is made and what it is used for.'
+              : 'Choose a style to see the grades on offer, who lists them and how many teas are published.'}
           </p>
         </header>
         <fieldset className={h.explorer}>
@@ -271,9 +280,11 @@ export async function PilotHome() {
                   defaultChecked={i === 0}
                 />
                 <span className={h.styleName}>{s.label}</span>
-                <span className={h.styleCount}>
-                  {s.total} {s.total === 1 ? 'tea' : 'teas'}
-                </span>
+                {!early && (
+                  <span className={h.styleCount}>
+                    {s.total} {s.total === 1 ? 'tea' : 'teas'}
+                  </span>
+                )}
               </label>
             ))}
           </div>
@@ -329,8 +340,9 @@ export async function PilotHome() {
                   </div>
                 ) : (
                   <p className={h.styleEmpty}>
-                    No {s.label.toLowerCase()} teas are listed yet. Suppliers
-                    add them from Manufacturer Studio.
+                    {early
+                      ? `Reviewed suppliers will list their ${s.key === 'ctc' ? 'CTC' : s.label.toLowerCase()} teas here.`
+                      : `No ${s.label.toLowerCase()} teas are listed yet. Suppliers add them from Manufacturer Studio.`}
                   </p>
                 )}
                 {s.suppliers.length > 0 && (
@@ -348,84 +360,92 @@ export async function PilotHome() {
                     </ul>
                   </div>
                 )}
-                <Link href={`/teas?${s.query}`} className={h.panelCta}>
-                  {s.total
-                    ? `See all ${s.label} teas`
-                    : `Open the ${s.label} catalog`}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
+                {!early && (
+                  <Link href={`/teas?${s.query}`} className={h.panelCta}>
+                    {s.total
+                      ? `See all ${s.label} teas`
+                      : `Open the ${s.label} catalog`}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </div>
           ))}
         </fieldset>
       </section>
 
+      {early && <EarlyAccess />}
+
       {/* 4 · Suppliers */}
-      <section className={h.suppliers} aria-labelledby="suppliers-title">
-        <header className={h.sectionHead}>
-          <p className={h.eyebrow}>Suppliers</p>
-          <h2 id="suppliers-title" className={h.h2}>
-            Who makes and trades it
-          </h2>
-          <Link href="/companies" className={h.headLink}>
-            All {companies.total} suppliers
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </header>
-        <div className={h.supplierGrid}>
-          {lead && (
-            <LeadSupplier
-              company={lead}
-              teas={leadTeas}
-              largest={leadIsLargest}
+      {!early && (
+        <section className={h.suppliers} aria-labelledby="suppliers-title">
+          <header className={h.sectionHead}>
+            <p className={h.eyebrow}>Suppliers</p>
+            <h2 id="suppliers-title" className={h.h2}>
+              Who makes and trades it
+            </h2>
+            <Link href="/companies" className={h.headLink}>
+              All {companies.total} suppliers
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </header>
+          <div className={h.supplierGrid}>
+            {lead && (
+              <LeadSupplier
+                company={lead}
+                teas={leadTeas}
+                largest={leadIsLargest}
+              />
+            )}
+            <SupplierRegister
+              rows={register}
+              districts={[...new Set(register.map((r) => r.district))].sort()}
             />
-          )}
-          <SupplierRegister
-            rows={register}
-            districts={[...new Set(register.map((r) => r.district))].sort()}
-          />
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* 5 · Recently listed teas */}
-      <section className={h.shelf} aria-labelledby="shelf-title">
-        <header className={h.sectionHead}>
-          <p className={h.eyebrow}>Catalog</p>
-          <h2 id="shelf-title" className={h.h2}>
-            Recently listed teas
-          </h2>
-          <Link href="/teas" className={h.headLink}>
-            Full catalog · {recent.total} teas
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </header>
-        <ul className={h.teaTable} aria-label="Recently listed teas">
-          <li className={h.teaHead} aria-hidden="true">
-            <span>Grade</span>
-            <span>Tea</span>
-            <span>Supplier</span>
-            <span>Style</span>
-            <span>Origin</span>
-          </li>
-          {shelf.map((t) => (
-            <li key={t.id}>
-              <Link href={teaPath(t)} className={h.teaRow}>
-                <span className={h.teaGrade}>
-                  {gradeName(t) ?? t.teaType.name}
-                </span>
-                <span className={h.teaTitle}>{t.title}</span>
-                <span className={h.teaCell}>{t.supplier.publicName}</span>
-                <span className={h.teaCell}>
-                  {[t.processingMethod?.name, t.teaType.name]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className={h.teaCell}>{t.origin.name}</span>
-              </Link>
+      {!early && (
+        <section className={h.shelf} aria-labelledby="shelf-title">
+          <header className={h.sectionHead}>
+            <p className={h.eyebrow}>Catalog</p>
+            <h2 id="shelf-title" className={h.h2}>
+              Recently listed teas
+            </h2>
+            <Link href="/teas" className={h.headLink}>
+              Full catalog · {recent.total} teas
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </header>
+          <ul className={h.teaTable} aria-label="Recently listed teas">
+            <li className={h.teaHead} aria-hidden="true">
+              <span>Grade</span>
+              <span>Tea</span>
+              <span>Supplier</span>
+              <span>Style</span>
+              <span>Origin</span>
             </li>
-          ))}
-        </ul>
-      </section>
+            {shelf.map((t) => (
+              <li key={t.id}>
+                <Link href={teaPath(t)} className={h.teaRow}>
+                  <span className={h.teaGrade}>
+                    {gradeName(t) ?? t.teaType.name}
+                  </span>
+                  <span className={h.teaTitle}>{t.title}</span>
+                  <span className={h.teaCell}>{t.supplier.publicName}</span>
+                  <span className={h.teaCell}>
+                    {[t.processingMethod?.name, t.teaType.name]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <span className={h.teaCell}>{t.origin.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 6 · Who it serves, with the live register counts */}
       <section className={h.audience} aria-label="Who Assam Tea Mandi serves">
@@ -452,42 +472,44 @@ export async function PilotHome() {
             </dd>
           </div>
         </dl>
-        <div className={h.ledgerBlock}>
-          <dl className={h.ledger} aria-label="The register today, live">
-            <div>
-              <dt>Suppliers</dt>
-              <dd>{companies.total}</dd>
-            </div>
-            <div>
-              <dt>Teas</dt>
-              <dd>{recent.total}</dd>
-            </div>
-            <div>
-              <dt>Districts</dt>
-              <dd>{districts}</dd>
-            </div>
-            <div>
-              <dt>Grades</dt>
-              <dd>
-                {gradesListed}
-                {gradesPartial && (
-                  <>
-                    +<span className="sr-only"> or more</span>
-                  </>
-                )}
-              </dd>
-            </div>
-          </dl>
-          {demoCount > 0 && (
-            <p className={h.ledgerNote}>
-              {companiesComplete
-                ? `${demoCount === companies.total ? 'All' : demoCount} of ${companies.total}`
-                : `At least ${demoCount}`}{' '}
-              supplier listings are demo records with fictional details, and are
-              labelled as demo wherever they appear.
-            </p>
-          )}
-        </div>
+        {!early && (
+          <div className={h.ledgerBlock}>
+            <dl className={h.ledger} aria-label="The register today, live">
+              <div>
+                <dt>Suppliers</dt>
+                <dd>{companies.total}</dd>
+              </div>
+              <div>
+                <dt>Teas</dt>
+                <dd>{recent.total}</dd>
+              </div>
+              <div>
+                <dt>Districts</dt>
+                <dd>{districts}</dd>
+              </div>
+              <div>
+                <dt>Grades</dt>
+                <dd>
+                  {gradesListed}
+                  {gradesPartial && (
+                    <>
+                      +<span className="sr-only"> or more</span>
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {demoCount > 0 && (
+              <p className={h.ledgerNote}>
+                {companiesComplete
+                  ? `${demoCount === companies.total ? 'All' : demoCount} of ${companies.total}`
+                  : `At least ${demoCount}`}{' '}
+                supplier listings are demo records with fictional details, and
+                are labelled as demo wherever they appear.
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* 7 · How tea is made */}
@@ -510,7 +532,9 @@ export async function PilotHome() {
           </figcaption>
         </figure>
         <div className={h.contactBody}>
-          <p className={h.eyebrow}>Direct B2B contact</p>
+          <p className={h.eyebrow}>
+            Direct B2B contact{contactClosed && ' · not open yet'}
+          </p>
           <h2 id="contact-title" className={h.h2}>
             From listing to conversation
           </h2>
@@ -546,8 +570,13 @@ export async function PilotHome() {
               </div>
             </li>
           </ol>
-          <Link href="/register" className={h.contactCta}>
-            Create a buyer account
+          <Link
+            href={accountsClosed ? '/regions/assam' : '/register'}
+            className={h.contactCta}
+          >
+            {accountsClosed
+              ? 'Explore Assam’s tea districts'
+              : 'Create a buyer account'}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -584,10 +613,16 @@ export async function PilotHome() {
               <span>Buyers can find and contact you</span>
             </li>
           </ol>
-          <Link href="/studio" prefetch={false} className={h.joinCta}>
-            Open Manufacturer Studio
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
+          {contactClosed ? (
+            <p className={h.joinSoon}>
+              New listings are not open during early access.
+            </p>
+          ) : (
+            <Link href="/studio" prefetch={false} className={h.joinCta}>
+              Open Manufacturer Studio
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          )}
           <p className={h.joinCredit}>
             Photograph: {photos.lakhimpur.title} · {photos.lakhimpur.author} ·{' '}
             {photos.lakhimpur.license}
@@ -595,6 +630,29 @@ export async function PilotHome() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Stands in for the supplier register and tea shelf until the first listing. */
+function EarlyAccess() {
+  return (
+    <section className={h.suppliers} aria-labelledby="early-title">
+      <header className={h.sectionHead}>
+        <p className={h.eyebrow}>Early access</p>
+        <h2 id="early-title" className={h.h2}>
+          Reviewed first, listed second
+        </h2>
+        <p className={h.sectionLede}>
+          No supplier or tea is published yet. We would rather show an empty
+          register than an unchecked one, so each business is reviewed before it
+          appears.
+        </p>
+        <Link href="/regions/assam" className={h.headLink}>
+          Explore the districts
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
+    </section>
   );
 }
 

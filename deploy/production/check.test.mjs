@@ -97,6 +97,15 @@ test('Cloudinary is a warning at infrastructure and a blocker at launch', () => 
   ]);
 });
 
+test('registration is closed in the template and only has two values', () => {
+  const env = fixtures();
+  assert.equal(env.api.REGISTRATION_MODE, 'closed');
+  env.api.REGISTRATION_MODE = 'open';
+  assert.deepEqual(check(env).issues, []);
+  env.api.REGISTRATION_MODE = 'yes';
+  assert.ok(check(env).issues.includes('api.REGISTRATION_MODE'));
+});
+
 test('SMTP is required at every stage because the API cannot start without it', () => {
   for (const [name, value, expected] of [
     ['AUTH_SMTP_PASSWORD', '', 'api.AUTH_SMTP_PASSWORD'],

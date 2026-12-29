@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // These specs own the upstream port used by the real API in other specs.
 const upstreamFixtures = [
+  '**/early-access.spec.ts',
   '**/knowledge-public.spec.ts',
   '**/public-rates.spec.ts',
   '**/studio-company-suspension.spec.ts',

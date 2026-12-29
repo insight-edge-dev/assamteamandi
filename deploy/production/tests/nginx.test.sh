@@ -123,6 +123,14 @@ EOF
     gate renew $h 1 && { echo "FAILED: a revoked slot was reopened"; status=1; }
     gate grant $h 2 && expect "$h: another slot does not revive the old cookie" "$(probe $name / -b "$cookie")" 403
   done
+  # Pictures sit behind the same gate, and an error or gate page is not kept.
+  name=assamteamandi.com
+  cache() { probe $name "$1" -D - "${@:2}" | tr -d '\r' | sed -n 's/^Cache-Control: //p'; }
+  expect "pictures without a cookie" "$(probe $name /images/a.webp)$(probe $name /brand/a.svg)$(probe $name "/_next/image?url=a")" 403403403
+  expect "a refused picture is not cached" "$(cache /images/a.webp)" no-store
+  password="$(sed -n 's/^password: //p' "$root/prefix/etc/atm/access/web-2.txt")"
+  cookie="$(curl -sk -D - -o /dev/null -u "slot2:$password" --resolve "$name:8443:127.0.0.1" "https://$name:8443/__atm/access" | sed -n 's/^Set-Cookie: \([^;]*\);.*/\1/p')"
+  expect "a picture error is not cached" "$(probe $name /images/a.webp -b "$cookie")$(cache /images/a.webp -b "$cookie")" 502no-store
   expect "password guessing is limited" "$(for _ in {1..60}; do probe admin.assamteamandi.com /__atm/access -u slot2:guess; echo; done | grep -c 429 | awk '{print ($1 > 10)}')" 1
   code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve www.assamteamandi.com:8443:127.0.0.1 https://www.assamteamandi.com:8443/x)"
   [[ "$code" == 301 ]] && echo "www redirects to the apex: 301" || { echo "www probe: $code"; status=1; }

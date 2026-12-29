@@ -116,6 +116,11 @@ export class AuthStatusDto {
   @ApiProperty({ type: Boolean }) authenticationAvailable!: boolean;
   @ApiProperty({ type: Boolean }) sessionAvailable!: boolean;
   @ApiProperty({ type: Boolean }) phoneVerificationAvailable!: boolean;
+  @ApiProperty({
+    type: Boolean,
+    description: 'False while new accounts are closed (REGISTRATION_MODE).',
+  })
+  registrationAvailable!: boolean;
   @ApiPropertyOptional({ type: Boolean }) emailLinks?: boolean;
 }
 export class CsrfDto extends AuthStatusDto {

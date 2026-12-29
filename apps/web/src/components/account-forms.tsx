@@ -55,7 +55,7 @@ const NOTICE_KEY = 'atm:auth-notice';
 const notices: Record<string, { title: string; body: string }> = {
   'email-confirmed': {
     title: 'Email confirmed',
-    body: 'Sign in to continue. Phone confirmation is the next step.',
+    body: 'Sign in to continue.',
   },
   'email-confirmed-reset': {
     title: 'Email confirmed',
@@ -486,8 +486,9 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
       )}
       {mode === 'verify-phone' && status && !phoneAvailable && (
         <Alert tone="info" title="Phone verification is not available yet.">
-          Your phone must be confirmed before supplier contact. No code will be
-          sent while this service is unavailable.
+          Nothing more is needed from you now. Your email is enough to keep this
+          account; supplier contact, saved lists and Manufacturer Studio open
+          after phone confirmation. No code will be sent until then.
         </Alert>
       )}
       {notice && (
@@ -576,128 +577,131 @@ export function AccountForms({ mode }: { mode: AccountMode }) {
         </div>
       )}
 
-      {!(available && needsActor && meProblem?.signIn) && !linkDead && (
-        <form
-          key={mode === 'professional-profile' ? (me?.id ?? 'pending') : mode}
-          ref={form}
-          onSubmit={submit}
-          aria-busy={busy}
-          className={styles.form}
-        >
-          {mode === 'register' && (
-            <Field label="Full name" name="fullName">
-              <TextInput
-                id="fullName"
-                name="fullName"
-                autoComplete="name"
-                required
-                minLength={2}
-                maxLength={120}
-              />
-            </Field>
-          )}
-          {['register', 'login', 'recovery'].includes(mode) ||
-          (mode === 'verify-email' && !linkToken)
-            ? emailField
-            : null}
-          {(['register', 'login'].includes(mode) ||
-            (mode === 'reset-password' && linkToken)) && (
-            <PasswordField newPassword={mode !== 'login'} />
-          )}
-          {mode === 'register' && phoneField}
-          {mode === 'verify-phone' && (
-            <>
-              {phoneField}
-              {resendButton}
-              <div className={styles.divider}>Then enter the code</div>
-            </>
-          )}
-          {mode === 'verify-phone' && (
-            <CodeField hint="Sent by SMS to the number above. Use the most recent code." />
-          )}
-          {mode === 'professional-profile' && (
-            <>
-              <Field label="What brings you to the tea trade?" name="purpose">
-                <select
-                  name="purpose"
-                  id="purpose"
+      {!(available && needsActor && meProblem?.signIn) &&
+        !linkDead &&
+        !(mode === 'verify-phone' && status && !phoneAvailable) && (
+          <form
+            key={mode === 'professional-profile' ? (me?.id ?? 'pending') : mode}
+            ref={form}
+            onSubmit={submit}
+            aria-busy={busy}
+            className={styles.form}
+          >
+            {mode === 'register' && (
+              <Field label="Full name" name="fullName">
+                <TextInput
+                  id="fullName"
+                  name="fullName"
+                  autoComplete="name"
                   required
-                  defaultValue={me?.professionalProfile?.purpose ?? ''}
-                  className={`${ds.input} min-h-12`}
-                >
-                  <option value="" disabled>
-                    Choose your purpose
-                  </option>
-                  {purposes.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Company" name="companyName" optional>
-                <TextInput
-                  id="companyName"
-                  name="companyName"
-                  autoComplete="organization"
-                  maxLength={160}
-                  defaultValue={me?.professionalProfile?.companyName ?? ''}
-                />
-              </Field>
-              <Field label="City" name="city" optional>
-                <TextInput
-                  id="city"
-                  name="city"
-                  autoComplete="address-level2"
+                  minLength={2}
                   maxLength={120}
-                  defaultValue={me?.professionalProfile?.city ?? ''}
                 />
               </Field>
+            )}
+            {['register', 'login', 'recovery'].includes(mode) ||
+            (mode === 'verify-email' && !linkToken)
+              ? emailField
+              : null}
+            {(['register', 'login'].includes(mode) ||
+              (mode === 'reset-password' && linkToken)) && (
+              <PasswordField newPassword={mode !== 'login'} />
+            )}
+            {mode === 'register' && phoneField}
+            {mode === 'verify-phone' && (
+              <>
+                {phoneField}
+                {resendButton}
+                <div className={styles.divider}>Then enter the code</div>
+              </>
+            )}
+            {mode === 'verify-phone' && (
+              <CodeField hint="Sent by SMS to the number above. Use the most recent code." />
+            )}
+            {mode === 'professional-profile' && (
+              <>
+                <Field label="What brings you to the tea trade?" name="purpose">
+                  <select
+                    name="purpose"
+                    id="purpose"
+                    required
+                    defaultValue={me?.professionalProfile?.purpose ?? ''}
+                    className={`${ds.input} min-h-12`}
+                  >
+                    <option value="" disabled>
+                      Choose your purpose
+                    </option>
+                    {purposes.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Company" name="companyName" optional>
+                  <TextInput
+                    id="companyName"
+                    name="companyName"
+                    autoComplete="organization"
+                    maxLength={160}
+                    defaultValue={me?.professionalProfile?.companyName ?? ''}
+                  />
+                </Field>
+                <Field label="City" name="city" optional>
+                  <TextInput
+                    id="city"
+                    name="city"
+                    autoComplete="address-level2"
+                    maxLength={120}
+                    defaultValue={me?.professionalProfile?.city ?? ''}
+                  />
+                </Field>
+                <p className={styles.note}>
+                  Purpose is required before your first supplier contact.
+                  Company and city are optional and do not grant business
+                  verification.
+                </p>
+              </>
+            )}
+            {mode === 'register' && (
               <p className={styles.note}>
-                Purpose is required before your first supplier contact. Company
-                and city are optional and do not grant business verification.
+                Next, you will confirm your email and phone. Both are required
+                before contacting a supplier; browsing always stays open.
               </p>
-            </>
-          )}
-          {mode === 'register' && (
-            <p className={styles.note}>
-              Next, you will confirm your email and phone. Both are required
-              before contacting a supplier; browsing always stays open.
-            </p>
-          )}
-          {mode === 'recovery' && (
-            <p className={styles.note}>
-              For your privacy, we show the same response whether or not an
-              account uses this email.
-            </p>
-          )}
-          {(!linkPage || linkToken) && mode !== 'recovery' && (
-            <button
-              type="submit"
-              disabled={submitDisabled}
-              className={`${ds.btn} ${ds.primary} ${styles.submit}`}
-            >
-              {busy && <Spinner />}
-              {busy ? busyLabel : idleLabel}
-            </button>
-          )}
-          {mode === 'recovery' && (
-            <button
-              type="submit"
-              disabled={submitDisabled || cooldown > 0}
-              className={`${ds.btn} ${ds.primary} ${styles.submit}`}
-            >
-              {busy && <Spinner />}
-              {busy
-                ? busyLabel
-                : cooldown > 0
-                  ? `Request again in ${cooldown}s`
-                  : 'Request recovery link'}
-            </button>
-          )}
-          {mode === 'verify-email' && !linkToken && resendButton}
-        </form>
-      )}
+            )}
+            {mode === 'recovery' && (
+              <p className={styles.note}>
+                For your privacy, we show the same response whether or not an
+                account uses this email.
+              </p>
+            )}
+            {(!linkPage || linkToken) && mode !== 'recovery' && (
+              <button
+                type="submit"
+                disabled={submitDisabled}
+                className={`${ds.btn} ${ds.primary} ${styles.submit}`}
+              >
+                {busy && <Spinner />}
+                {busy ? busyLabel : idleLabel}
+              </button>
+            )}
+            {mode === 'recovery' && (
+              <button
+                type="submit"
+                disabled={submitDisabled || cooldown > 0}
+                className={`${ds.btn} ${ds.primary} ${styles.submit}`}
+              >
+                {busy && <Spinner />}
+                {busy
+                  ? busyLabel
+                  : cooldown > 0
+                    ? `Request again in ${cooldown}s`
+                    : 'Request recovery link'}
+              </button>
+            )}
+            {mode === 'verify-email' && !linkToken && resendButton}
+          </form>
+        )}
 
       <nav aria-label="Account links" className={styles.links}>
         {context.intentId && (

@@ -581,9 +581,10 @@ test('unconfigured account forms are truthful, password controls and keyboard fo
   await expect(
     page.getByText('Phone verification is not available yet.', { exact: true }),
   ).toBeVisible();
+  // Nothing to fill in while no code can be sent.
   await expect(
     page.getByRole('button', { name: 'Request phone code' }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
 });
 
 const otherTabIntent = '2c47f42a-62fc-433d-8d12-777b27f21732';
@@ -751,8 +752,11 @@ test('strict UI fixtures exercise required registration, refused email link, res
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/account\/verify-phone/);
   await expect(
+    page.getByText('Phone verification is not available yet.', { exact: true }),
+  ).toBeVisible();
+  await expect(
     page.getByRole('button', { name: 'Confirm phone', exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
 });
 test('strict UI fixtures preserve supplier, tea and channel through login and purpose before explicit contact confirmation', async ({
   page,
@@ -865,7 +869,12 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
       ['evidence', `/studio/${id}/evidence`],
     ] as const) {
       await page.goto(path);
-      await expect(page.locator('main').getByRole('alert')).toBeVisible();
+      // The start page invites a guest to sign in; it is not an error.
+      await expect(
+        name === 'start'
+          ? page.getByText('Sign in to use Manufacturer Studio')
+          : page.locator('main').getByRole('alert'),
+      ).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(
         await page.evaluate(

@@ -198,6 +198,7 @@ export function StudioStart({
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [details, setDetails] = useState<Record<string, Detail>>({});
   const [error, setError] = useState('');
+  const [phoneRequired, setPhoneRequired] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -225,6 +226,10 @@ export function StudioStart({
         if (!active) return;
         setAuthRequired(
           reason instanceof AccountError && reason.status === 401,
+        );
+        setPhoneRequired(
+          reason instanceof AccountError &&
+            reason.code === 'PHONE_VERIFICATION_REQUIRED',
         );
         setError(
           reason instanceof AccountError
@@ -470,17 +475,27 @@ export function StudioStart({
       )}
       {error && (
         <Alert
-          tone="error"
+          tone={phoneRequired || authRequired ? 'info' : 'error'}
           title={
             authRequired
               ? 'Sign in to use Manufacturer Studio'
-              : 'Studio is unavailable'
+              : phoneRequired
+                ? 'Studio opens after phone confirmation'
+                : 'Studio is unavailable'
           }
           actions={
-            authRequired ? <Link href="/login">Sign in</Link> : undefined
+            authRequired ? (
+              <Link href="/login">Sign in</Link>
+            ) : phoneRequired ? (
+              <Link href="/account">See your account status</Link>
+            ) : undefined
           }
         >
-          {error}
+          {phoneRequired
+            ? 'A business can be listed only by an account with a confirmed phone. Your account page shows whether that step is open.'
+            : authRequired
+              ? 'Studio is for tea businesses with a confirmed account. Business profiles are prepared here in private and published only after review.'
+              : error}
         </Alert>
       )}
       {ready && regions.length === 0 && (

@@ -39,6 +39,8 @@ export type DiscoveryConfig = {
   noun: [string, string];
   resultsLabel: string;
   emptyAction: { href: string; label: string };
+  /** Shown instead of "no matches" while nothing at all is published. */
+  unpublished: { title: string; body: string };
 };
 
 export function hrefFor(
@@ -336,22 +338,36 @@ export function Discovery({
               <div className={styles.empty}>
                 <LeafBud className={styles.emptyArt} />
                 <div className="grid gap-2">
-                  <h2 className={ds.title}>No matches this time.</h2>
+                  <h2 className={ds.title}>
+                    {total || active.length
+                      ? 'No matches this time.'
+                      : config.unpublished.title}
+                  </h2>
                   <p className={ds.lede}>
                     {total
                       ? 'There are no results on this page.'
                       : active.length
                         ? `No published ${config.noun[0]} matches every filter. Remove one or try a different search.`
-                        : `No ${config.noun[1]} are published yet.`}
+                        : config.unpublished.body}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <Link
-                      prefetch={false}
-                      href={path}
-                      className={`${ds.btn} ${ds.primary}`}
-                    >
-                      Clear filters
-                    </Link>
+                    {total || active.length ? (
+                      <Link
+                        prefetch={false}
+                        href={path}
+                        className={`${ds.btn} ${ds.primary}`}
+                      >
+                        Clear filters
+                      </Link>
+                    ) : (
+                      <Link
+                        prefetch={false}
+                        href="/regions/assam"
+                        className={`${ds.btn} ${ds.primary}`}
+                      >
+                        Explore Assam’s tea districts
+                      </Link>
+                    )}
                     <Link
                       prefetch={false}
                       href={config.emptyAction.href}

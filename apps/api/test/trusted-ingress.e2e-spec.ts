@@ -243,8 +243,8 @@ describe('trusted ingress', () => {
 
   const mutations = [
     ['/auth/register', 20],
-    ['/auth/login', 20],
-    ['/auth/token', 20],
+    ['/auth/login', 120],
+    ['/auth/token', 120],
     ['/auth/email/resend', 20],
     ['/auth/email/confirm-link', 20],
     ['/auth/phone/request', 20],
@@ -284,7 +284,7 @@ describe('trusted ingress', () => {
   );
 
   it('groups missing or invalid relay credentials in the socket fallback bucket', async () => {
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= 120; i++) {
       await api()
         .post('/v1/auth/login')
         .set({

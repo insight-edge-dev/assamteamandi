@@ -204,6 +204,7 @@ export function AccountDashboard() {
             intentId={context.intentId}
             busy={busy}
             onLogout={logout}
+            phoneOpen={status?.phoneVerificationAvailable !== false}
           />
         )}
       </section>
@@ -217,12 +218,14 @@ function Dashboard({
   intentId,
   busy,
   onLogout,
+  phoneOpen,
 }: {
   me: Me;
   setMe: (me: Me) => void;
   intentId: string | undefined;
   busy: boolean;
   onLogout: () => void;
+  phoneOpen: boolean;
 }) {
   const ready = me.nextStep === 'ready';
   const steps = [
@@ -246,6 +249,8 @@ function Dashboard({
     },
   ];
   const completed = steps.filter((step) => step.done).length;
+  // Early access: nobody can confirm a phone, so do not send them to try.
+  const waiting = !me.phoneVerified && !phoneOpen;
   return (
     <div className={styles.layout}>
       <div className={styles.main}>
@@ -259,12 +264,16 @@ function Dashboard({
               <h2 id="readiness-title">
                 {ready
                   ? 'You can contact suppliers'
-                  : 'Finish setup to contact suppliers'}
+                  : waiting
+                    ? 'Your account is ready for early access'
+                    : 'Finish setup to contact suppliers'}
               </h2>
               <p>
                 {ready
                   ? 'Suppliers never receive your details automatically.'
-                  : 'Browsing stays open. Contact unlocks when all three steps are done.'}
+                  : waiting
+                    ? 'Phone confirmation is not open yet. Supplier contact and saved lists open after it; browsing is open now.'
+                    : 'Browsing stays open. Contact unlocks when all three steps are done.'}
               </p>
             </div>
             <div
@@ -294,11 +303,14 @@ function Dashboard({
                     {step.done ? ': complete' : ': not complete'}
                   </span>
                 </span>
-                {!step.done && (
-                  <Link href={step.href} className={styles.stepAction}>
-                    {step.action} <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                )}
+                {!step.done &&
+                  (waiting && step.href !== '/account/verify-email' ? (
+                    <span className={styles.stepLater}>Opens later</span>
+                  ) : (
+                    <Link href={step.href} className={styles.stepAction}>
+                      {step.action} <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  ))}
               </li>
             ))}
           </ol>
@@ -342,7 +354,7 @@ function Dashboard({
                 <dt>Phone</dt>
                 <dd>{phoneOf(me) || 'Not added'}</dd>
                 <dd>
-                  <Status done={me.phoneVerified} />
+                  <Status done={me.phoneVerified} later={!phoneOpen} />
                 </dd>
               </div>
             </dl>
@@ -732,14 +744,21 @@ export function ProfileSection({
   );
 }
 
-export function Status({ done }: { done: boolean }) {
+export function Status({
+  done,
+  later = false,
+}: {
+  done: boolean;
+  /** The step cannot be taken yet, so it must not read as a demand. */
+  later?: boolean;
+}) {
   return done ? (
     <span className={ds.badge} data-tone="verified">
       <SealCheck weight="fill" aria-hidden="true" /> Confirmed
     </span>
   ) : (
-    <span className={ds.badge} data-tone="attention">
-      Confirmation required
+    <span className={ds.badge} data-tone={later ? undefined : 'attention'}>
+      {later ? 'Opens later' : 'Confirmation required'}
     </span>
   );
 }

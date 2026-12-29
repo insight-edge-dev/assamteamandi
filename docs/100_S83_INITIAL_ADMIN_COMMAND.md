@@ -39,7 +39,7 @@ initial_admin() { # request|complete, confirmation, email, phone, operator, reas
   systemd-run --uid=atm --gid=atm --wait --pipe --collect --quiet \
     -p EnvironmentFile=/etc/atm/api.env -p EnvironmentFile=/etc/atm/initial-admin.env \
     -p WorkingDirectory=/opt/atm/current/apps/api -E PATH=/opt/atm/runtime/node/bin:/usr/bin:/bin -- \
-    node_modules/.bin/tsx scripts/initial-admin.ts "$1" --confirm="$2" --email="$3" --phone="$4" --operator="$5" --reason="$6"
+    /opt/atm/current/apps/api/node_modules/.bin/tsx scripts/initial-admin.ts "$1" --confirm="$2" --email="$3" --phone="$4" --operator="$5" --reason="$6"
 }
 key() { sed -n 's/^ADMIN_GRANT_OPERATOR_KEY=//p' /etc/atm/initial-admin.env; }
 
