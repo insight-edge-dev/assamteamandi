@@ -91,7 +91,20 @@ fi
 if ((reload)); then
   # Graceful reload of the shared Nginx: the one shared-service action in the
   # kit, run only after the checks above. Owner approval: docs/98 section 15.
+  workers() { pgrep -P "$(systemctl show nginx.service -p MainPID --value)" | sort; }
+  [[ "$ATM_APPLY" == 1 ]] && workers >"$work/workers.txt"
   run systemctl reload nginx.service
+  if [[ "$ATM_APPLY" == 1 ]]; then
+    # "systemctl reload" succeeds even when Nginx refuses the new files (for
+    # example a zone with another key, which nginx -t cannot see) and keeps
+    # the old ones. New worker processes are the proof that it accepted them.
+    taken=0
+    for _ in {1..20}; do
+      sleep 0.5
+      [[ -z "$(comm -13 "$work/workers.txt" <(workers))" ]] || { taken=1; break; }
+    done
+    ((taken)) || restore "nginx refused the reload and still runs the previous configuration; see /var/log/nginx/error.log"
+  fi
   log "nginx reloaded"
 else
   log "files in place and verified; nginx NOT reloaded (add --reload after approval)"

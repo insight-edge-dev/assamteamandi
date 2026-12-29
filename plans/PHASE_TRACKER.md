@@ -14,7 +14,7 @@ Update this file as Codex works. A phase is not Complete solely because code was
 
 ## Notes and blockers
 
-- S84 early access, 29 December 2026. Local only, on `s84/early-access`; not pushed or deployed. Registration switch (closed in production), limits split by request kind, honest empty states, and draft Privacy, Terms and Support pages that stay hidden in production. 50 simulated visitors behind one address had no visible request refused. Browse-only launch is recommended and awaits owner facts, legal review and approval. See [the S84 report](../docs/101_S84_EARLY_ACCESS_LAUNCH.md).
+- S84 early access, 29 December 2026. `46bf831` is deployed behind the gate; its Nginx limits were refused on reload, and the fix awaits approval. Registration switch (closed in production), limits split by request kind, honest empty states, and draft Privacy, Terms and Support pages that stay hidden in production. 50 simulated visitors behind one address had no visible request refused. Browse-only launch is recommended and awaits owner facts, legal review and approval. See [the S84 report](../docs/101_S84_EARLY_ACCESS_LAUNCH.md).
 
 - ATM-P03R, deployment kit remediation, 28 December 2026, branch `infra/p01-production` (from `2449c4e`). **Kit corrected and rehearsed end to end; stopped for A1.** Local commit only: no server contact, nothing pushed, merged or deployed; A1 to A9 remain unapproved. Details: `docs/98` §17.
   - **Fixed:** K-1 slice allowlist, K-2 `/etc/atm` permissions, K-3 empty first-deploy backup, K-4 slice hierarchy, private Node.js for pnpm setup; also found and fixed by the rehearsal: K-5 first-deploy detection, K-6 rollback after a crash loop, K-7 retry after a failed first deploy, and a guard suite that never returned failure.

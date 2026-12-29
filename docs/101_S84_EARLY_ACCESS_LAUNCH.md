@@ -1,6 +1,6 @@
 # S84: early-access public launch, stage 1
 
-29 December 2026. Branch `s84/early-access`, from `4808512`. Local work only: nothing was pushed or deployed, and no server setting changed.
+29 December 2026. Branch `s84/early-access`, from `4808512`. Stage 1 was local work only; the deployment is recorded at the end.
 
 ## Recommendation
 
@@ -71,3 +71,10 @@ Not done: physical phones, real carrier networks, the full integration and accep
 8. **Watch** for an hour: 429 and 5xx counts, memory, load, neighbour probes.
 
 **Back out:** restore the two private files and reload to close the site again; `rollback.sh` returns to `4808512`.
+
+## Deployment, 29 December 2026
+
+- `46bf831` deployed at 08:04 UTC with `PUBLIC_RATE_LIMIT=1500` and `REGISTRATION_MODE=closed`. The backup taken before it was restored and verified (64 tables, 25 migrations). No migration ran.
+- **The edge limits did not take effect.** Nginx refused the reload at 08:11 UTC because three zones kept their names but changed their keys, and went on with the previous configuration. `nginx -t` cannot detect this, and `systemctl reload` still reports success. The previous ATM files were put back within minutes, without a reload, so later reloads by other sites and Certbot are not blocked.
+- **Fix:** the changed zones have new names (`atm_api_net`, `atm_web_page`, `atm_conn_net`). `nginx-site.sh` now waits for new worker processes and restores the previous files when Nginx refuses. `tests/nginx-reload.test.sh` rehearses the reload from the production files to the new ones and back; it fails on `46bf831` and passes on the fix. Applying it needs the owner's approval for another reload.
+- Behind the gate: 13 of 13 pages on desktop, 320 px, emulated Android and emulated iPhone, no 429 or 5xx, `REGISTRATION_CLOSED` from the live endpoint, legal drafts 404, both gates on. 79 of 79 neighbour checks identical.
